@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796647634969,
+  "lastUpdate": 1796738437698,
   "repoUrl": "https://github.com/nbx-liz/pycatdap",
   "entries": {
     "pycatdap benchmarks": [
@@ -21960,6 +21960,126 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0017759269100318306",
             "extra": "mean: 115.61384200000033 msec\nrounds: 9"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "nbx-liz",
+            "username": "nbx-liz",
+            "email": "nobuyuki.tachibana.0305@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "24529c169c190ccabdcfa10d9a64965b0b073380",
+          "message": "feat(policy): promote managed Git safeguards\n\nPromote the independently reviewed policy-only patch to the default branch for Issue #147 acceptance.",
+          "timestamp": "2026-08-01T22:48:30Z",
+          "url": "https://github.com/nbx-liz/pycatdap/commit/24529c169c190ccabdcfa10d9a64965b0b073380"
+        },
+        "date": 1796738437249,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "benchmarks/bench_catdap1.py::test_catdap1_categorical[100]",
+            "value": 2.834964564856579,
+            "unit": "iter/sec",
+            "range": "stddev: 0.02040984833380428",
+            "extra": "mean: 352.73809499999516 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap1.py::test_catdap1_categorical[1000]",
+            "value": 2.642098245995189,
+            "unit": "iter/sec",
+            "range": "stddev: 0.019068869165089552",
+            "extra": "mean: 378.4870610000098 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap1.py::test_catdap1_categorical[10000]",
+            "value": 1.6261213710615545,
+            "unit": "iter/sec",
+            "range": "stddev: 0.031955460198758744",
+            "extra": "mean: 614.9602470000048 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap1.py::test_catdap1_categorical[100000]",
+            "value": 0.2640862639365667,
+            "unit": "iter/sec",
+            "range": "stddev: 0.07872429682526046",
+            "extra": "mean: 3.786641474999999 sec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[100-5]",
+            "value": 10.84806718798144,
+            "unit": "iter/sec",
+            "range": "stddev: 0.008763484130605086",
+            "extra": "mean: 92.1823199166667 msec\nrounds: 12"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[100-10]",
+            "value": 4.574063742348379,
+            "unit": "iter/sec",
+            "range": "stddev: 0.015657416491676145",
+            "extra": "mean: 218.62397559999636 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[1000-5]",
+            "value": 3.3206027599836103,
+            "unit": "iter/sec",
+            "range": "stddev: 0.016079064908807256",
+            "extra": "mean: 301.15014420000534 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[1000-10]",
+            "value": 1.2920591247805948,
+            "unit": "iter/sec",
+            "range": "stddev: 0.030020633214721492",
+            "extra": "mean: 773.9583900000014 msec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[10000-5]",
+            "value": 0.554911856384042,
+            "unit": "iter/sec",
+            "range": "stddev: 0.044612193623929854",
+            "extra": "mean: 1.8020880046000003 sec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_catdap2.py::test_catdap2_mixed[10000-10]",
+            "value": 0.2172182253852738,
+            "unit": "iter/sec",
+            "range": "stddev: 0.13368494127289685",
+            "extra": "mean: 4.603665269000004 sec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_discovery.py::test_discover_error_slices_adult_like",
+            "value": 0.12346128609269975,
+            "unit": "iter/sec",
+            "range": "stddev: 0.2297372147724046",
+            "extra": "mean: 8.099705030199988 sec\nrounds: 5"
+          },
+          {
+            "name": "benchmarks/bench_pooling.py::test_optimal_binning_bottom_up[1000]",
+            "value": 49.20679119554796,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004469998827209673",
+            "extra": "mean: 20.322398102042392 msec\nrounds: 49"
+          },
+          {
+            "name": "benchmarks/bench_pooling.py::test_optimal_binning_bottom_up[10000]",
+            "value": 30.56735388282888,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0018735319066219248",
+            "extra": "mean: 32.714640718761956 msec\nrounds: 32"
+          },
+          {
+            "name": "benchmarks/bench_pooling.py::test_optimal_binning_bottom_up[100000]",
+            "value": 10.887734328465486,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0065722558594520425",
+            "extra": "mean: 91.84647327273089 msec\nrounds: 11"
           }
         ]
       }
