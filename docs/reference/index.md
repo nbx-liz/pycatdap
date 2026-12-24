@@ -6,7 +6,7 @@ Complete API documentation, automatically generated from docstrings.
 
 - **[catdap1](catdap1.md)** — Pairwise AIC analysis (CATDAP-01)
 - **[catdap2](catdap2.md)** — Subset search analysis (CATDAP-02)
-- **[plotting](plotting.md)** — Visualization functions (v0.2 API)
+- **[plot.matplotlib](plotting.md)** — Visualization functions (matplotlib backend)
 - **[datasets](datasets.md)** — Sample datasets
 
 ## More modules

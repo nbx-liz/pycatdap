@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Deprecated
+
+- `pycatdap.plotting` を非推奨化 (#33, H-0026)。import 時に `DeprecationWarning` を
+  プロセスにつき 1 回発行する。関数の挙動は不変で、旧パスは v1.x の間は動作し、早くとも
+  v2.0 で削除する。
+  - 移行: `from pycatdap.plotting import mosaic_plot` を
+    `from pycatdap.plot.matplotlib import mosaic_plot` に置き換える
+    (`aic_comparison_plot` / `barplot_twoway` も同様)。backend を切り替える場合は
+    `pycatdap.plot` の dispatcher を使う。
+  - 警告をエラーにする設定 (`-W error` 等) では、旧パスの import が例外になる。
+
 ## [0.14.0] — 2026-06-07
 
 ### Added

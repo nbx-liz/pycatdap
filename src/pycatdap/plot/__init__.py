@@ -23,8 +23,9 @@ Or import directly from a backend submodule:
 Backward compatibility
 ----------------------
 
-The legacy v0.2 import path ``pycatdap.plotting`` continues to work and
-delegates to ``pycatdap.plot.matplotlib``.
+The legacy v0.2 import path ``pycatdap.plotting`` is deprecated. It still
+delegates to ``pycatdap.plot.matplotlib`` but emits a ``DeprecationWarning``,
+and may be removed in v2.0.
 """
 
 from __future__ import annotations

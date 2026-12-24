@@ -67,7 +67,7 @@ pycatdap/
 ├── _pooling.py          # 連続変数のカテゴリ化（プーリング）
 ├── _subset_search.py    # 最適部分集合探索
 ├── _contingency.py      # 分割表構築ユーティリティ
-├── plotting.py          # 可視化（モザイクプロット・帯グラフ等）
+├── plot/                # 可視化（matplotlib / plotly）
 └── datasets.py          # サンプルデータセット
 tests/
 ├── test_catdap1.py
@@ -111,7 +111,7 @@ pycatdap/
 ├── _subset_search.py       # 最適部分集合探索（既存）
 ├── _contingency.py         # 分割表構築ユーティリティ（既存）
 ├── datasets.py             # サンプルデータセット（拡張予定）
-├── plotting.py             # v0.2 互換 API（既存、matplotlib）
+├── plotting.py             # v0.2 互換 shim（deprecated、H-0026）
 ├── plot/                   # v0.3+ 拡張可視化 API（H-0001）
 │   ├── matplotlib.py
 │   └── plotly.py
@@ -401,7 +401,7 @@ def build_crosstab(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """
     DataFrameから分割表を構築する。
-    
+
     Returns:
         cross_freq: クロス度数表
         marginal_e: 目的変数の周辺度数
@@ -450,7 +450,7 @@ def optimal_binning(
 ) -> tuple[np.ndarray, list[float]]:
     """
     AIC最小化による最適カテゴリ化のメインルーチン。
-    
+
     Returns:
         categorized: カテゴリ化された値
         boundaries: 区間境界値のリスト
@@ -474,12 +474,12 @@ def search_best_subset(
 ) -> list[SubsetResult]:
     """
     説明変数の最適部分集合を探索する。
-    
+
     手順：
     1. 各単一説明変数のAICを計算しランキング
     2. 上位変数からステップワイズに変数追加
     3. 各ステップで最小AICの組み合わせを記録
-    
+
     Returns:
         AIC昇順にソートされた部分集合のリスト
     """
@@ -507,11 +507,11 @@ def catdap1(
 ) -> Catdap1Result:
     """
     全カテゴリカル変数ペア間の関連度をAICで評価する。
-    
+
     Parameters:
         data: カテゴリカル変数のみからなるDataFrame
         response_names: 目的変数名リスト（Noneなら全変数を順に目的変数とする）
-    
+
     Returns:
         Catdap1Result（二元表、AIC値、AIC順位を含む）
     """
@@ -537,7 +537,7 @@ def catdap2(
 ) -> Catdap2Result:
     """
     目的変数に対する最適説明変数部分集合を探索する。
-    
+
     Parameters:
         data: DataFrame（カテゴリカル・連続変数混在可）
         pool: 各変数のプーリング方式
@@ -549,7 +549,7 @@ def catdap2(
         accuracy: 各変数の離散化の最小幅
         nvar: 多次元分析に保持する変数数
         additional_output: 追加出力する変数組のリスト
-    
+
     Returns:
         Catdap2Result
     """
@@ -567,7 +567,11 @@ class Catdap2Result:
 
 ### 5.7 `plotting.py` / `plot/` — 可視化（H-0001 で拡張）
 
-**既存（v0.2 互換、matplotlib）**:
+正規パスは `pycatdap.plot`（backend dispatcher）と `pycatdap.plot.matplotlib`。
+`pycatdap.plotting` は下記 3 関数を再エクスポートする shim で、v1.0 から import 時に
+`DeprecationWarning` をプロセスにつき 1 回発行し、早くとも v2.0 で削除する（H-0026）。
+
+**v0.2 からの 3 関数（`plot.matplotlib`）**:
 ```python
 def mosaic_plot(table, ax=None, **kwargs): ...
 def barplot_twoway(table, ax=None, **kwargs): ...

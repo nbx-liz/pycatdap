@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
+
 import matplotlib
 import pandas as pd
 import pytest
@@ -79,6 +83,59 @@ class TestBackwardCompatibilityShim:
         from pycatdap.plotting import mosaic_plot as legacy
 
         assert canonical is legacy
+
+
+class TestLegacyPathDeprecation:
+    """Importing pycatdap.plotting warns once per process (H-0026).
+
+    Each case runs in a fresh interpreter, because the warning is emitted when
+    the module is first imported and the test process may have it cached.
+    ``-W always`` disables Python's own de-duplication, so a second emission
+    would be counted.
+    """
+
+    MESSAGE = "pycatdap.plotting is deprecated"
+
+    @staticmethod
+    def _run(script: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-W", "always::DeprecationWarning", str(script)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    def test_warns_once_and_points_at_the_importer(self, tmp_path: Path) -> None:
+        (tmp_path / "second_user.py").write_text(
+            "from pycatdap.plotting import barplot_twoway\n"
+        )
+        script = tmp_path / "first_user.py"
+        script.write_text(
+            "from pycatdap.plotting import mosaic_plot\n"
+            "from pycatdap.plotting import aic_comparison_plot\n"
+            "import second_user\n"
+        )
+
+        stderr = self._run(script).stderr
+
+        assert stderr.count(self.MESSAGE) == 1
+        assert f"{script}:1: DeprecationWarning" in stderr
+        assert "pycatdap.plot.matplotlib" in stderr
+
+    def test_canonical_path_does_not_load_the_shim(self, tmp_path: Path) -> None:
+        script = tmp_path / "canonical_user.py"
+        script.write_text(
+            "import sys\n"
+            "import pycatdap\n"
+            "from pycatdap.plot import mosaic_plot\n"
+            "from pycatdap.plot.matplotlib import mosaic_plot\n"
+            "print('pycatdap.plotting' in sys.modules)\n"
+        )
+
+        result = self._run(script)
+
+        assert result.stdout.strip() == "False"
+        assert self.MESSAGE not in result.stderr
 
 
 class TestToPlotlyJson:
