@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,8 @@ class TestAtomicWriteText:
 
         def reader() -> None:
             while not stop_event.is_set():
+                if os.name == "nt":  # an open file cannot be replaced there
+                    time.sleep(0.001)
                 try:
                     content = dest.read_text(encoding="utf-8")
                 except (FileNotFoundError, PermissionError):  # Windows: mid-replace
