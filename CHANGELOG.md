@@ -25,6 +25,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
     `pycatdap.plot` の dispatcher を使う。
   - 警告をエラーにする設定 (`-W error` 等) では、旧パスの import が例外になる。
 
+### Fixed
+
+- 連続変数の自動ビニングが、最小の 2 水準を必ず同じビンに入れていた不具合を修正 (#185)。
+  0/1 の列が応答を完全に予測する場合でも ΔAIC が 0 になっていた。初期ビンの幅を仕様
+  (BLUEPRINT §5.3) どおり `accuracy` に揃え、各水準が別のビンから始まるようにした。
+  - **数値への影響**: `catdap2` (`pool` 0 / 1)、`target_summary`、`target_analysis`、`profile`、
+    `error_analysis`、slice discovery、AIC calibration の自動ビンと ΔAIC が変わりうる。整数で
+    コード化した列で差が大きい。同梱データの数値列 28 件では 7 件が変化した
+    (例: heart の `cp` は -35.84 → -82.54、`restecg` は 0.00 → -6.11、`chol` は
+    -54.83 → -43.08)。R との照合テストの結果は変わらない。
+  - 境界値は、隣り合う観測値の中点になる (例: 1.0033 → 0.5)。観測値と境界が一致しない
+    ため、`catdap2` と `target_summary` の区間の解釈も一致する。
+- 回帰の `error_analysis` / `residual_label` / `abs_residual_pool` / `discover_error_slices` が、
+  残差に浮動小数点の誤差があるだけで `MemoryError` になる不具合を修正 (#188)。150 行のデータで
+  12 億個の初期ビンを作っていた。残差に欠損や無限大がある場合は、内容の分かる
+  `ValueError` を送出する。
+
 ## [0.14.0] — 2026-06-07
 
 ### Added

@@ -102,6 +102,9 @@ def _initial_bins(
 ) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64]]:
     """Divide the value range into fine-grained bins of width *accuracy*.
 
+    The first bin is centred on the smallest value. Values on an evenly spaced
+    scale of step *accuracy* therefore sit in the middle of their own bin.
+
     Returns
     -------
     bin_codes : ndarray of int
@@ -111,14 +114,16 @@ def _initial_bins(
     """
     vmin, vmax = float(values.min()), float(values.max())
 
-    if vmax - vmin < accuracy:
+    # The tolerance keeps two values one step apart in separate bins when the
+    # subtraction rounds down (4.4 - 4.3 < 0.1).
+    if vmax - vmin < accuracy * (1.0 - 1e-9):
         # All values in a single bin
         return np.zeros(len(values), dtype=np.intp), np.array([vmin, vmax + accuracy])
 
-    n_bins = max(1, int(np.ceil((vmax - vmin) / accuracy)))
-    edges: npt.NDArray[np.float64] = np.linspace(
-        vmin, vmax + accuracy * 0.01, n_bins + 1
-    ).astype(np.float64)
+    n_bins = int(np.floor((vmax - vmin) / accuracy + 0.5)) + 1
+    edges: npt.NDArray[np.float64] = (
+        vmin - accuracy / 2.0 + accuracy * np.arange(n_bins + 1, dtype=np.float64)
+    )
     # np.digitize returns 1-based indices; subtract 1, clip to valid range
     codes = np.clip(np.digitize(values, edges[1:-1]), 0, n_bins - 1).astype(np.intp)
     return codes, edges
@@ -165,6 +170,24 @@ def _encode_response(
     """Encode response labels to integer codes."""
     uniq, codes = np.unique(response, return_inverse=True)
     return codes.astype(np.intp), uniq
+
+
+def _centre_boundaries(
+    values: npt.NDArray[np.float64],
+    boundaries: list[float],
+) -> list[float]:
+    """Move each boundary to the midpoint of the observed values around it.
+
+    Bin membership does not change. A boundary that equals an observed value
+    would be ambiguous, because bin codes are left-closed and the interval
+    labels built by :func:`pandas.cut` are right-closed.
+    """
+    if not boundaries:
+        return []
+    observed = np.unique(values)
+    upper = np.searchsorted(observed, np.asarray(boundaries), side="left")
+    midpoints = (observed[upper - 1] + observed[upper]) / 2.0
+    return [float(b) for b in midpoints]
 
 
 def _codes_from_boundaries(
@@ -255,7 +278,7 @@ def equal_pooling(
             changed = True
 
     # Build boundaries (internal edges, excluding first and last)
-    boundaries = sorted(float(e) for e in edges[1:-1])
+    boundaries = _centre_boundaries(values, sorted(float(e) for e in edges[1:-1]))
     codes = _codes_from_boundaries(values, boundaries)
     return PoolingResult(codes=codes, boundaries=boundaries)
 
@@ -332,7 +355,7 @@ def unequal_pooling(
         edges = np.delete(edges, best_idx + 1)
         current_aic += best_delta
 
-    boundaries = sorted(float(e) for e in edges[1:-1])
+    boundaries = _centre_boundaries(values, sorted(float(e) for e in edges[1:-1]))
     codes = _codes_from_boundaries(values, boundaries)
     return PoolingResult(codes=codes, boundaries=boundaries)
 
@@ -361,8 +384,8 @@ def optimal_binning(
         ``'top_down'`` uses equal pooling.
     accuracy : float or None
         Minimum bin width.  If ``None``, auto-detected from the data as the
-        smallest non-zero gap between sorted values, capped so the initial grid
-        never exceeds :data:`_MAX_AUTO_BINS` bins (a ``UserWarning`` is emitted
+        smallest non-zero gap between sorted values, capped at 1/256 of the
+        value range to bound the size of the initial grid (a ``UserWarning`` is emitted
         when the cap applies — see issue #164). Pass an explicit value for finer
         control on high-cardinality continuous data.
 
