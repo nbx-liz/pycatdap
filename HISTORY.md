@@ -4595,7 +4595,7 @@ permissive データセット(heart_disease/titanic/iris/german_credit/penguins)
 ## 2026-12-24: `pycatdap.plotting` の deprecation（v1.0 API 整理）
 
 - ID: `H-0026`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | docs`
 - Related: Issue #33、`BLUEPRINT.md §5.7`、`PLAN.md §5.5`、H-0001 / H-0002(v0.2 import path の維持)
 
@@ -4676,9 +4676,9 @@ v0.2 の `pycatdap.plotting` は 3 関数(`aic_comparison_plot` / `barplot_twowa
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
-- Notes: 実装は承認後。v1.0.0 のリリース時期と `Development Status` classifier の変更は本
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer 承認。v1.0.0 のリリース時期と `Development Status` classifier の変更は本
   Proposal の対象外。
 
 ### Migration
