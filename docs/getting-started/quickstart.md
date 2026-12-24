@@ -44,7 +44,7 @@ for subset in result.subsets[:5]:
 ## 3. Plot the result
 
 ```python
-from pycatdap.plotting import aic_comparison_plot
+from pycatdap.plot.matplotlib import aic_comparison_plot
 import matplotlib.pyplot as plt
 
 aic_comparison_plot(result)

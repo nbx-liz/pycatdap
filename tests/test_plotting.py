@@ -10,7 +10,11 @@ matplotlib.use("Agg")  # Non-interactive backend for testing
 
 from pycatdap.catdap1 import catdap1
 from pycatdap.catdap2 import catdap2
-from pycatdap.plotting import aic_comparison_plot, barplot_twoway, mosaic_plot
+from pycatdap.plot.matplotlib import (
+    aic_comparison_plot,
+    barplot_twoway,
+    mosaic_plot,
+)
 
 
 @pytest.fixture()
