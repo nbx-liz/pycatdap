@@ -5,6 +5,16 @@ on:
     branches: [main, develop]
   push:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"  # weekly: new releases of the dependencies
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -45,10 +55,90 @@ jobs:
       - name: Test (pytest)
         run: |
           if [ "${{ github.base_ref }}" = "main" ]; then
-            uv run pytest tests/ -m "" --cov=pycatdap --cov-report=term-missing --cov-fail-under=80 -q
+            uv run pytest tests/ -m "" --cov=pycatdap --cov-report=term-missing --cov-branch --cov-fail-under=96 -q
           else
-            uv run pytest tests/ -m "not slow" --cov=pycatdap --cov-report=term-missing --cov-fail-under=80 -q
+            uv run pytest tests/ -m "not slow" --cov=pycatdap --cov-report=term-missing --cov-branch --cov-fail-under=96 -q
           fi
+
+  platforms:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev --extra plot --extra plotly
+
+      - name: Test (pytest)
+        run: uv run pytest tests/ -m "not slow" --no-cov -q
+
+  latest-deps:
+    name: Tests (latest dependencies)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install the newest releases, not the locked ones
+        run: |
+          uv sync --frozen --dev --extra plot --extra plotly
+          uv pip install --upgrade numpy pandas scipy matplotlib statsmodels plotly jinja2
+          uv pip list
+
+      - name: Test (pytest)
+        run: uv run --no-sync pytest tests/ -m "not slow" --no-cov -q
+
+  interop:
+    name: Interop (pysubgroup)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      # pysubgroup requires numpy<2, so it can never be part of the lock file.
+      - name: Install pysubgroup
+        run: |
+          uv sync --frozen --dev --extra plot --extra plotly
+          uv pip install pysubgroup
+
+      - name: Test the bridge and its documentation
+        run: >-
+          uv run --no-sync pytest --no-cov -q
+          tests/test_measures_pysubgroup.py tests/test_doc_snippets.py
+          tests/test_docstring_examples.py
+
+  workflow-lint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Run actionlint
+        run: uvx --from actionlint-py==1.7.12.24 actionlint
 
   quality-lowest-deps:
     name: Quality (lowest-direct deps)
@@ -115,3 +205,6 @@ jobs:
 
       - name: Execute tutorial notebooks
         run: uv run pytest --nbmake docs/tutorials/ --no-cov -q
+
+      - name: Run the documentation examples that need scikit-learn
+        run: uv run pytest tests/test_doc_snippets.py --no-cov -q

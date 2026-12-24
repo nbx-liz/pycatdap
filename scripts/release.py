@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release helper: validate CHANGELOG, create release commit, push, and open PR.
+"""Release helper: validate the CHANGELOG and open the release PR.
 
 Usage:
     python scripts/release.py <version>
@@ -59,9 +59,11 @@ def main() -> None:
         print(f"Error: tag {tag} already exists")
         sys.exit(1)
 
-    # Push develop
-    print("Pushing develop...")
-    run("git push origin develop")
+    # develop is protected, so the release commit must already be on GitHub
+    run("git fetch origin develop")
+    if run("git rev-parse HEAD") != run("git rev-parse origin/develop"):
+        print("Error: develop differs from origin/develop; pull or merge first")
+        sys.exit(1)
 
     # Create PR to main
     print("Creating release PR...")
@@ -72,7 +74,7 @@ def main() -> None:
     )
     print(f"Release PR created: {pr_url}")
     print("\nNext steps:")
-    print("  1. Review and merge the PR (squash merge)")
+    print("  1. Review the PR and merge it with a merge commit (not squash)")
     print(f"  2. auto-release.yml will create tag {tag} and GitHub Release")
     print("  3. release.yml will publish to TestPyPI then PyPI")
 
