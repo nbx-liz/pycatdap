@@ -136,11 +136,12 @@ def test_enumeration_skips_candidates_with_an_infrequent_parent() -> None:
     frame = pd.DataFrame(rows, columns=["a", "b", "c"])
     errors = np.zeros(len(frame), dtype=bool)
 
-    cells, _, _, truncated = enumerate_cells(
+    cells, n_evaluated, n_pruned, truncated = enumerate_cells(
         frame, ["a", "b", "c"], errors, max_vars=3, min_support=1
     )
 
-    assert not truncated
+    # 5 single + 8 pair + 2 triple cells; the other 2 triples are never generated.
+    assert (n_evaluated, n_pruned, truncated) == (15, 2, False)
     assert max(len(c.conditions) for c in cells) == 3
     assert all(c.size == 5 or c.size == 10 for c in cells)
 
@@ -190,13 +191,17 @@ def _classification_result() -> Any:
     return pycatdap.error_analysis(df, truth, pred)
 
 
-def test_result_accepts_categorical_confusion_columns() -> None:
+def test_result_freezes_numpy_columns_and_leaves_extension_columns() -> None:
     result = _classification_result()
-    confusion = pd.DataFrame({"count": pd.Categorical([1, 2])}, index=["TP", "FN"])
+    confusion = pd.DataFrame(
+        {"kind": pd.Categorical(["a", "b"]), "count": [1, 2]}, index=["TP", "FN"]
+    )
 
     replaced = dataclasses.replace(result, confusion=confusion)
 
-    assert replaced.confusion is confusion
+    assert replaced.confusion is not None
+    assert not replaced.confusion["count"].values.flags.writeable
+    assert replaced.confusion["kind"].tolist() == ["a", "b"]
 
 
 def test_crosstab_confusion_is_summed_per_row_in_plotly_json() -> None:
