@@ -32,7 +32,7 @@ git checkout -b feat/<feature-name>
 3. 最小限のコードで実装（GREEN）
 4. テストが通ることを確認
 5. リファクタリング（IMPROVE）
-6. カバレッジ 80%+ を確認
+6. カバレッジ 96%+（分岐を含む）を確認
 
 ### 2. 品質チェック
 
@@ -45,7 +45,7 @@ make ci    # lint, format-check, typecheck, test を一括実行
 | Lint | `uv run ruff check .` | エラーなし（`D` で public 関数の docstring 欠落も検出） |
 | Format | `uv run ruff format --check .` | 差分なし |
 | Type | `uv run mypy src/pycatdap/` | strict, エラーなし（型注釈欠落を検出） |
-| Test | `uv run pytest --cov-fail-under=80` | カバレッジ 80%+ |
+| Test | `make test` | カバレッジ 96%+（分岐を含む） |
 
 `pre-commit install` 済みなら、上記の `ruff`（lint + format）と `mypy --strict`
 は push 前のフックで自動実行される。docstring 規約は NumPy convention

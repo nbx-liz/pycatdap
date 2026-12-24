@@ -9,7 +9,7 @@ install:
 # fetchers are network-bound (OpenML) and hang for hours when scikit-learn is
 # installed locally — run them explicitly via ``make test-slow``.
 test:
-	uv run pytest -m "not slow" --cov=$(PACKAGE) --cov-fail-under=80 -q
+	uv run pytest -m "not slow" --cov=$(PACKAGE) --cov-branch --cov-fail-under=96 -q
 
 test-slow:
 	uv run pytest -m slow -v
@@ -17,7 +17,7 @@ test-slow:
 # Full suite (slow included). Run in a network-available, sklearn-free env to
 # match the release-PR CI path; otherwise the network-bound fetchers may hang.
 test-all:
-	uv run pytest --cov=$(PACKAGE) --cov-fail-under=80 -q
+	uv run pytest --cov=$(PACKAGE) --cov-branch --cov-fail-under=96 -q
 
 # Performance benchmarks (Issue #29, H-0021). Lives outside ``testpaths`` so it
 # never runs in ``make ci``/``make test``. ``-o addopts=""`` drops the default

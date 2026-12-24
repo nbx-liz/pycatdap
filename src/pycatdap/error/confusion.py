@@ -1,4 +1,4 @@
-"""Phase I confusion visualization + AIC dispatchers (H-0012 PR-H1).
+"""Confusion visualization + AIC dispatchers.
 
 Public API entries:
 
@@ -36,7 +36,7 @@ def plot_confusion(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Confusion matrix heatmap (H-0012 Phase I).
+    """Confusion matrix heatmap.
 
     Multi-class capable: any N×N matrix renders. For binary tasks this is
     the standard 2×2 confusion display; for multi-class it mirrors
@@ -60,6 +60,14 @@ def plot_confusion(
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
         Backend-specific figure object.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import plot_confusion
+    >>> ax = plot_confusion(np.array([0, 0, 1, 1]), np.array([0, 1, 1, 1]))
+    >>> [text.get_text() for text in ax.texts]
+    ['1', '1', '0', '2']
     """
     return _get_backend_module(backend).plot_confusion(
         y_true, y_pred, labels=labels, normalize=normalize, **kwargs
@@ -78,12 +86,12 @@ def plot_confusion_by_slice(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Per-category small-multiples of confusion matrices (H-0012 Phase I).
+    """Per-category small-multiples of confusion matrices.
 
     Returns ``matplotlib.figure.Figure`` (matplotlib) or
     ``plotly.graph_objects.Figure`` (plotly). The matplotlib path is an
     **intentional exception** to the project-wide ``Axes`` rule (multi-
-    panel grid; see H-0012 §F-bis).
+    panel grid).
 
     Parameters
     ----------
@@ -108,6 +116,16 @@ def plot_confusion_by_slice(
     Returns
     -------
     matplotlib.figure.Figure | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import plot_confusion_by_slice
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> fig = plot_confusion_by_slice(df, df["Survived"], pred, "Age")
+    >>> [ax.get_title() for ax in fig.axes if ax.get_title()]
+    ['Age = Adult', 'Age = Child']
     """
     return _get_backend_module(backend).plot_confusion_by_slice(
         df,
@@ -125,7 +143,7 @@ def confusion_aic(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
 ) -> float:
-    r"""Return ΔAIC of the predictions against the true labels (H-0012 Phase I).
+    r"""Return ΔAIC of the predictions against the true labels.
 
     Implements the sign convention of pycatdap's existing
     :func:`pycatdap._aic.compute_delta_aic`:
@@ -136,9 +154,7 @@ def confusion_aic(
 
     A **negative** return value indicates that the predictions are
     informative about the true labels (matching the convention used by
-    ``catdap1`` / ``target_analysis.ranking``). Issue #18 phrased this
-    as "positive when informative" — see H-0012 §A5 for the rationale
-    behind keeping the existing project-wide negative-is-good convention.
+    ``catdap1`` / ``target_analysis.ranking``).
 
     Parameters
     ----------
@@ -150,6 +166,14 @@ def confusion_aic(
     float
         ΔAIC value. Negative → predictions are informative; positive →
         predictions are uninformative (worse than chance under AIC).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import confusion_aic
+    >>> y_true = np.array([0, 1] * 20)
+    >>> bool(confusion_aic(y_true, y_true) < 0)  # informative predictions
+    True
     """
     y_true_arr = np.asarray(y_true)
     y_pred_arr = np.asarray(y_pred)

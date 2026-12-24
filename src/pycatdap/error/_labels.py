@@ -1,7 +1,6 @@
 """Error labeling utilities (H-0010, Phase G).
 
 All public functions return a ``pd.Series`` with categorical dtype.
-No result dataclass is introduced (Phase H introduces those).
 
 Numerical conventions:
 - AIC pooling reuses :mod:`pycatdap._pooling`
@@ -97,6 +96,7 @@ def error_label(
 
     Examples
     --------
+    >>> from pycatdap.error import error_label
     >>> labels = error_label([0, 1, 0, 1], [0, 1, 1, 1])
     >>> labels.tolist()
     ['correct', 'correct', 'incorrect', 'correct']
@@ -118,9 +118,8 @@ def confusion_label(
 ) -> pd.Series:
     """Label each prediction as ``"TP" | "FP" | "FN" | "TN"``.
 
-    Binary classification only in v0.7.0. Multiclass support is
-    deferred per H-0010 §C (see ``NotImplementedError`` message for the
-    follow-up issue reference).
+    Binary classification only. For more than two classes use
+    :func:`multiclass_confusion_label`.
 
     Parameters
     ----------
@@ -144,6 +143,12 @@ def confusion_label(
     ValueError
         When ``positive`` is explicitly given but is not one of the
         unique values, or when the inputs have different lengths.
+
+    Examples
+    --------
+    >>> from pycatdap.error import confusion_label
+    >>> confusion_label([1, 1, 0, 0], [1, 0, 1, 0]).tolist()
+    ['TP', 'FN', 'FP', 'TN']
     """
     y_true_arr, y_pred_arr = _as_arrays(y_true, y_pred)
 
@@ -217,6 +222,15 @@ def multiclass_confusion_label(
     Mapping[class_label, pd.Series]
         Read-only mapping of class label to its OvR confusion-label Series
         (categorical, categories ``{"TP", "FP", "FN", "TN"}``).
+
+    Examples
+    --------
+    >>> from pycatdap.error import multiclass_confusion_label
+    >>> labels = multiclass_confusion_label(["a", "b", "c"], ["a", "c", "c"])
+    >>> list(labels)
+    ['a', 'b', 'c']
+    >>> labels["c"].tolist()
+    ['TN', 'FP', 'TP']
     """
     y_true_arr, y_pred_arr = _as_arrays(y_true, y_pred)
     resolved = (
@@ -273,6 +287,15 @@ def residual_label(
     ------
     ValueError
         On unknown ``method`` or length mismatch.
+
+    Examples
+    --------
+    >>> from pycatdap.error import residual_label
+    >>> y_true = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    >>> y_pred = [1.5, 1.8, 3.9, 3.0, 5.1, 7.5, 6.0, 8.2]
+    >>> labels = residual_label(y_true, y_pred, method="quantile", n_bins=2)
+    >>> labels.value_counts(sort=False).tolist()
+    [4, 4]
     """
     y_true_arr, y_pred_arr = _as_arrays(y_true, y_pred)
     residuals = y_true_arr.astype(np.float64) - y_pred_arr.astype(np.float64)
@@ -359,6 +382,16 @@ def abs_residual_pool(
     pd.Series
         Categorical Series whose labels reflect the AIC-pooled
         absolute-residual bins.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import abs_residual_pool
+    >>> df = pycatdap.datasets.load_penguins().dropna()
+    >>> pred = df.groupby("species")["body_mass_g"].transform("mean")
+    >>> pooled = abs_residual_pool(df["body_mass_g"], pred)
+    >>> len(pooled), bool(1 <= len(pooled.cat.categories) <= 4)
+    (334, True)
     """
     y_true_arr, y_pred_arr = _as_arrays(y_true, y_pred)
     abs_resid = np.abs(y_true_arr.astype(np.float64) - y_pred_arr.astype(np.float64))

@@ -177,7 +177,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 3. **TDD (RED → GREEN → REFACTOR)**:
    - テスト先行(`tests/test_<module>.py`)
    - 実装最小化
-   - リファクタリング、80%+ coverage 維持
+   - リファクタリング、96%+ coverage(分岐を含む)維持
 4. **code-reviewer agent でレビュー**
 5. **PR を develop へ作成**(squash merge)
 6. **slow tests を手動実行**(release 前の最終確認)

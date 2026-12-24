@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - ドキュメントを拡充した。how-to ガイド 9 件、FAQ、v1.0 移行ガイド、バージョニング方針を追加し、
   API reference が全ての公開名を網羅するようにした。README と docs のコード例は CI で実行する。
+- 全ての公開関数とクラスの docstring に実行例を追加した。例は doctest として CI で実行する。
 - `CITATION.cff` を追加した。原典の引用を Katsura & Sakamoto (1980) に訂正した。
 
 ### Changed
 
+- PyPI の `Development Status` を `4 - Beta` に変更した。
+- 開発: カバレッジの基準を 96%(分岐を含む)に引き上げた。CI に Windows / macOS、最新の依存版、
+  pysubgroup 連携、workflow の検査、CodeQL を追加した。
 - v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
   `pycatdap.plot.__all__` から `_resolve_pair_response` / `_resolve_target_kind` を外し、
   `pycatdap.datasets` と両 plot backend に `__all__` を追加した。名前を指定した import は
@@ -51,6 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   そのまま出力されていた。
 - 連続目的変数の `plot_target` を修正 (#190)。matplotlib の `box` / `violin` が `bins=` を無視して
   いた。`hist` の凡例に欠損値の群が表示されなかった。
+- `error_analysis` に `y_true` / `y_pred` / `y_proba` を列名で渡したとき、その列自体を要因の候補から
+  除くよう修正 (#192)。これらの列が `feature_ranking` の上位を占め、本来の要因を隠していた。
+- `AICMeasure` のエラー文と文書を、`pysubgroup<2` を案内するよう修正 (#195)。API が変わった
+  pysubgroup 2 を入れた環境で、インストール済みなのに再インストールを促していた。
+- Windows で、他のプログラムが開いているレポートを `to_html(path)` で上書きすると
+  `PermissionError` になる不具合を修正 (#194)。最長 2 秒待って再試行する。書き込みに失敗したときは
+  一時ファイルを残さない。
+- 箱ひげ図が、対応下限の matplotlib 3.7 / 3.8 で `TypeError` になる不具合を修正 (#192)。
 
 ## [0.14.0] — 2026-06-07
 

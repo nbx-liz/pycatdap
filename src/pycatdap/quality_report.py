@@ -1,4 +1,4 @@
-"""Focused data-quality scan (H-0008 PR-D2).
+"""Focused data-quality scan.
 
 Companion to :func:`pycatdap.profile`: shares the same warning logic
 via :func:`pycatdap._quality._scan_quality` but skips the heavier
@@ -40,6 +40,15 @@ class QualityReport:
         every default check.
     n_rows, n_cols : int
         Shape of the inspected frame.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> report = pycatdap.quality_report(pycatdap.datasets.load_titanic())
+    >>> report.n_rows, report.n_cols
+    (2201, 4)
+    >>> report.passed
+    True
     """
 
     warnings: list[QualityWarning]
@@ -191,7 +200,7 @@ class QualityReport:
         }
 
     def to_plotly_json(self) -> dict[str, Any]:
-        """Return a Plotly figure spec dict (DP-4).
+        """Return a Plotly figure spec dict.
 
         QualityReport has no numerical figures, but the warnings list
         renders as a Plotly Table for LizyStudio / react-plotly.js
@@ -269,11 +278,12 @@ def quality_report(
 
     Examples
     --------
+    >>> import pandas as pd
     >>> import pycatdap
-    >>> df = pycatdap.datasets.load_titanic()
-    >>> qr = pycatdap.quality_report(df)
-    >>> isinstance(qr.passed, bool)
-    True
+    >>> df = pd.DataFrame({"id": range(100), "constant": ["a"] * 100})
+    >>> report = pycatdap.quality_report(df)
+    >>> [(w.column, w.kind) for w in report.warnings]
+    [('id', 'high_cardinality'), ('constant', 'constant')]
     """
     n_rows, n_cols = df.shape
 

@@ -1,6 +1,6 @@
 # Upgrading to 1.0
 
-This page is for users of 0.14. Most code runs without changes. Check these four points.
+This page is for users of 0.14. Most code runs without changes. Check these five points.
 
 ## 1. Results for numeric columns can differ
 
@@ -18,7 +18,13 @@ A boundary returned in `intervals` is now the midpoint between two neighbouring 
 
 **What to do**: nothing, unless you compare boundaries exactly.
 
-## 3. `pycatdap.plotting` is deprecated
+## 3. `error_analysis` no longer ranks the label columns
+
+When you give `y_true`, `y_pred` or `y_proba` as a column name, that column is no longer a candidate cause ([#192](https://github.com/nbx-liz/pycatdap/issues/192)). In 0.14 it usually took the first place in `feature_ranking`.
+
+**What to do**: nothing, unless your code expects those columns in the ranking.
+
+## 4. `pycatdap.plotting` is deprecated
 
 It still works, and emits a `DeprecationWarning` when it is imported.
 
@@ -32,7 +38,7 @@ from pycatdap.plot.matplotlib import mosaic_plot
 
 `aic_comparison_plot` and `barplot_twoway` move in the same way.
 
-## 4. `import *` brings in fewer names
+## 5. `import *` brings in fewer names
 
 `from pycatdap.datasets import *` no longer imports `pd` or `Path`. In `pycatdap.error` and `pycatdap.plot`, three private helpers are no longer exported.
 

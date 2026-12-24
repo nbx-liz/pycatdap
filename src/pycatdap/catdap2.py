@@ -39,6 +39,16 @@ class Catdap2Result:
         categorical-only analyses.
     tway_tables : Mapping[str, pd.DataFrame]
         Two-way tables for each single explanatory variable.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.catdap2(df, response_name="Survived")
+    >>> result.aic_order
+    ['Sex', 'Class', 'Age']
+    >>> bool(result.aic["aic"].min() < 0)
+    True
     """
 
     base_aic: float
@@ -70,9 +80,7 @@ class Catdap2Result:
 
         Notes
         -----
-        Implements the contract from BLUEPRINT.md §5.7 / DP-4 (LizyStudio
-        integration). The subset-trajectory visualization will be added
-        in v0.3+ (Issue #12 / #20).
+        Suitable for ``react-plotly.js`` and any Plotly renderer.
         """
         variables = [str(v) for v in self.aic["variable"].tolist()]
         values = [float(v) for v in self.aic["aic"].to_numpy()]
@@ -214,6 +222,16 @@ def catdap2(
     ------
     ValueError
         If inputs are invalid.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.catdap2(df, response_name="Survived")
+    >>> result.aic_order
+    ['Sex', 'Class', 'Age']
+    >>> list(result.tway_tables["Sex"].shape)
+    [2, 2]
     """
     if response_name is None:
         if data.empty:

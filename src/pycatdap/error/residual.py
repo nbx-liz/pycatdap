@@ -1,4 +1,4 @@
-"""Phase J residual visualization dispatchers (H-0012 PR-H2).
+"""Residual visualization dispatchers.
 
 Public API entries:
 
@@ -35,7 +35,7 @@ def residual_plot(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Residual diagnostic plot (H-0012 Phase J).
+    """Residual diagnostic plot.
 
     Three styles via ``kind=``:
 
@@ -65,6 +65,15 @@ def residual_plot(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import residual_plot
+    >>> y_true = np.arange(20.0)
+    >>> ax = residual_plot(y_true, y_true + np.tile([-1.0, 1.0], 10))
+    >>> ax.get_xlabel(), ax.get_ylabel()
+    ('Predicted', 'Residual (y_true − y_pred)')
     """
     return _get_backend_module(backend).residual_plot(
         y_true, y_pred, kind=kind, color_by=color_by, **kwargs
@@ -81,7 +90,7 @@ def residual_by_category(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Box plot of residuals stratified by ``var`` (H-0012 Phase J).
+    """Box plot of residuals stratified by ``var``.
 
     When ``var`` is continuous numeric:
 
@@ -112,6 +121,16 @@ def residual_by_category(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import residual_by_category
+    >>> df = pycatdap.datasets.load_penguins().dropna()
+    >>> pred = df.groupby("species")["body_mass_g"].transform("mean")
+    >>> ax = residual_by_category(df, df["body_mass_g"], pred, "species")
+    >>> [label.get_text() for label in ax.get_xticklabels()]
+    ['Adelie', 'Chinstrap', 'Gentoo']
     """
     return _get_backend_module(backend).residual_by_category(
         df, y_true, y_pred, var, bins=bins, **kwargs
@@ -126,7 +145,7 @@ def residual_pool_plot(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """AIC-pooled |residual| histogram with boundary overlay (H-0012 Phase J).
+    """AIC-pooled |residual| histogram with boundary overlay.
 
     Reuses :func:`pycatdap.error.residual_label`'s ``method="aic_pool"``
     pipeline to derive the bin boundaries, then renders an absolute-
@@ -147,6 +166,15 @@ def residual_pool_plot(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import residual_pool_plot
+    >>> y_true = np.arange(40.0)
+    >>> ax = residual_pool_plot(y_true, y_true + np.tile([1.0, -5.0], 20))
+    >>> ax.get_xlabel()
+    '|residual|'
     """
     return _get_backend_module(backend).residual_pool_plot(
         y_true, y_pred, n_bins=n_bins, **kwargs

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -14,19 +16,19 @@ class TestAtomicWriteText:
     def test_writes_file_with_content(self, tmp_path: Path) -> None:
         dest = tmp_path / "out.html"
         atomic_write_text(dest, "hello")
-        assert dest.read_text() == "hello"
+        assert dest.read_text(encoding="utf-8") == "hello"
 
     def test_creates_parent_directory(self, tmp_path: Path) -> None:
         dest = tmp_path / "nested" / "dir" / "out.html"
         atomic_write_text(dest, "hello")
         assert dest.exists()
-        assert dest.read_text() == "hello"
+        assert dest.read_text(encoding="utf-8") == "hello"
 
     def test_overwrites_existing_file(self, tmp_path: Path) -> None:
         dest = tmp_path / "out.html"
         dest.write_text("old content")
         atomic_write_text(dest, "new content")
-        assert dest.read_text() == "new content"
+        assert dest.read_text(encoding="utf-8") == "new content"
 
     def test_no_tmp_leftover_after_success(self, tmp_path: Path) -> None:
         dest = tmp_path / "out.html"
@@ -37,7 +39,7 @@ class TestAtomicWriteText:
     def test_accepts_string_path(self, tmp_path: Path) -> None:
         dest = str(tmp_path / "out.html")
         atomic_write_text(dest, "hello")
-        assert Path(dest).read_text() == "hello"
+        assert Path(dest).read_text(encoding="utf-8") == "hello"
 
     def test_encoding_round_trip_utf8(self, tmp_path: Path) -> None:
         dest = tmp_path / "utf8.html"
@@ -60,9 +62,11 @@ class TestAtomicWriteText:
 
         def reader() -> None:
             while not stop_event.is_set():
+                if os.name == "nt":  # an open file cannot be replaced there
+                    time.sleep(0.001)
                 try:
-                    content = dest.read_text()
-                except FileNotFoundError:
+                    content = dest.read_text(encoding="utf-8")
+                except (FileNotFoundError, PermissionError):  # Windows: mid-replace
                     continue
                 if content == "":
                     empty_observations.append(True)
@@ -99,7 +103,7 @@ class TestPublicWritersAreAtomic:
         # No leftover .tmp
         tmp = out.with_suffix(out.suffix + ".tmp")
         assert not tmp.exists()
-        assert out.read_text().startswith("<!DOCTYPE html>")
+        assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
 
     def test_target_summary_to_html_atomic(self, tmp_path: Path) -> None:
         import pandas as pd
@@ -116,7 +120,7 @@ class TestPublicWritersAreAtomic:
         pycatdap.target_summary(df, target="y", explanatory="x").to_html(path=out)
         tmp = out.with_suffix(out.suffix + ".tmp")
         assert not tmp.exists()
-        assert out.read_text().startswith("<!DOCTYPE html>")
+        assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
 
 
 @pytest.mark.parametrize("size", [0, 1, 100, 10_000])
@@ -124,4 +128,40 @@ def test_atomic_write_various_sizes(tmp_path: Path, size: int) -> None:
     dest = tmp_path / f"size_{size}.txt"
     content = "X" * size
     atomic_write_text(dest, content)
-    assert dest.read_text() == content
+    assert dest.read_text(encoding="utf-8") == content
+
+
+def test_write_waits_for_a_reader_that_holds_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows raises PermissionError while the destination is open (#194)."""
+    dest = tmp_path / "report.html"
+    real_replace = os.replace
+    refusals = iter([PermissionError("in use"), PermissionError("in use")])
+
+    def replace(src: Path, dst: Path) -> None:
+        error = next(refusals, None)
+        if error is not None:
+            raise error
+        real_replace(src, dst)
+
+    monkeypatch.setattr("pycatdap._io.os.replace", replace)
+    atomic_write_text(dest, "new")
+    assert dest.read_text(encoding="utf-8") == "new"
+
+
+def test_failed_write_keeps_the_old_report_and_no_temporary_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dest = tmp_path / "report.html"
+    dest.write_text("old", encoding="utf-8")
+
+    def refuse(src: Path, dst: Path) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr("pycatdap._io.os.replace", refuse)
+    monkeypatch.setattr("pycatdap._io._REPLACE_TIMEOUT_SECONDS", 0.02)
+    with pytest.raises(PermissionError):
+        atomic_write_text(dest, "new")
+    assert [p.name for p in tmp_path.iterdir()] == ["report.html"]
+    assert dest.read_text(encoding="utf-8") == "old"

@@ -1,4 +1,4 @@
-"""Target-driven analysis API (H-0008 PR-D3).
+"""Target-driven analysis API.
 
 ``target_analysis(df, response)`` ranks every non-response column by
 ΔAIC against ``response`` and keeps the full :class:`TargetSummary`
@@ -43,18 +43,28 @@ class TargetAnalysisResult:
     ranking : pd.DataFrame
         Columns ``variable / delta_aic / kind / n_obs`` for every
         non-response column, sorted ascending by ``delta_aic`` (most
-        informative first). **Read-only** since v0.6.1 (H-0009): the
+        informative first). **Read-only** since v0.6.1: the
         underlying numpy buffer is frozen via ``.flags.writeable``.
         Call ``ranking.copy()`` before mutating.
     top_summaries : Mapping[str, TargetSummary | RegressionTargetSummary]
         Full :func:`pycatdap.target_summary` objects for the top-K
         most informative columns, keyed by column name. Immutable since
-        v0.6.1 (H-0009) — wrapped in ``types.MappingProxyType``.
+        v0.6.1 — wrapped in ``types.MappingProxyType``.
     response_card : VariableCard
         :class:`pycatdap.VariableCard` describing the response column
         itself (kind, n_obs, n_missing, n_unique, top value, etc.).
     n_rows, n_cols : int
         Shape of the inspected frame.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.target_analysis(df, "Survived")
+    >>> list(result.ranking["variable"])
+    ['Sex', 'Class', 'Age']
+    >>> result.response_card.n_unique
+    2
     """
 
     response: str
@@ -187,7 +197,7 @@ class TargetAnalysisResult:
         }
 
     def to_plotly_json(self) -> dict[str, Any]:
-        """Return per-section Plotly figure specs (DP-4).
+        """Return per-section Plotly figure specs.
 
         ``ranking`` renders as a Plotly bar chart of ΔAIC; each entry
         of ``top_summaries`` reuses its native ``to_plotly_json()``.
@@ -307,9 +317,11 @@ def target_analysis(
     --------
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
-    >>> r = pycatdap.target_analysis(df, response="Survived", top_k=3)
-    >>> r.response == "Survived"
-    True
+    >>> result = pycatdap.target_analysis(df, "Survived", top_k=2)
+    >>> list(result.ranking["variable"])
+    ['Sex', 'Class', 'Age']
+    >>> list(result.top_summaries)
+    ['Sex', 'Class']
     """
     if response not in df.columns:
         msg = f"target_analysis: response column not found: {response!r}"
