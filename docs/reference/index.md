@@ -1,20 +1,16 @@
-# API Reference
+# API reference
 
-Complete API documentation, automatically generated from docstrings.
+Every public name is listed here. [Versioning and deprecations](../project/versioning.md) explains which changes a release can make to them.
 
-## Modules
-
-- **[catdap1](catdap1.md)** — Pairwise AIC analysis (CATDAP-01)
-- **[catdap2](catdap2.md)** — Subset search analysis (CATDAP-02)
-- **[plot.matplotlib](plotting.md)** — Visualization functions (matplotlib backend)
-- **[datasets](datasets.md)** — Sample datasets
-
-## More modules
-
-The package also ships these modules (reference pages are being expanded):
-
-- `plot.matplotlib` / `plot.plotly` — dual-backend visualization
-- `profile` — one-call EDA report
-- `target_analysis` / `quality_report` / `suite` — target-driven analysis and CI-integrable checks
-- `measures` — pluggable interestingness measures (AIC / Cramér's V / mutual information)
-- `error` — ML error analysis (labelling, `error_analysis()`, visualisation, calibration, slice discovery, cohort comparison & drift)
+| Page | Contents |
+|---|---|
+| [catdap1](catdap1.md) | CATDAP-01: ΔAIC for pairs of variables |
+| [catdap2](catdap2.md) | CATDAP-02: bins and the best set of variables |
+| [Exploratory analysis](eda.md) | `profile`, `describe`, `target_analysis`, `target_summary`, `association_matrix`, `quality_report` |
+| [error](error.md) | Model errors: slices, confusion, residuals, calibration, cohorts and drift |
+| [plot](plot.md) | Figures with a choice of backend |
+| [plot.matplotlib](plotting.md) | matplotlib figures |
+| [plot.plotly](plotly.md) | Plotly figures |
+| [measures](measures.md) | Association measures and their registry |
+| [suite](suite.md) | Data checks for CI |
+| [datasets](datasets.md) | Bundled and downloadable datasets |

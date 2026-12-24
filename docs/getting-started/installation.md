@@ -1,66 +1,39 @@
 # Installation
 
-## Standard installation
-
 ```bash
 pip install pycatdap
 ```
 
-This installs the core CATDAP-01 / CATDAP-02 functionality with `numpy` and `pandas` as the only required dependencies.
+pycatdap supports Python 3.10 to 3.13. It needs only NumPy and pandas.
 
-## With visualization support
+## Optional extras
 
-```bash
-pip install "pycatdap[plot]"
-```
+| Command | Adds | Needed for |
+|---|---|---|
+| `pip install "pycatdap[plot]"` | matplotlib, statsmodels | static figures |
+| `pip install "pycatdap[plotly]"` | Plotly, Jinja2 | interactive figures, `to_html()` |
+| `pip install "pycatdap[data]"` | scikit-learn | the `fetch_*` datasets, which download data |
+| `pip install "pycatdap[all]"` | all of the above | |
+| `pip install "pycatdap[tutorial]"` | seaborn | tutorial 05 |
 
-Adds `matplotlib` and `statsmodels` for the existing v0.2 plotting API.
+SciPy is used when it is installed. The results are the same without it.
 
-## With Plotly backend (recommended for interactive use)
+pysubgroup is not an extra. See [pysubgroup interoperability](../interop/pysubgroup.md).
 
-```bash
-pip install "pycatdap[plotly]"
-```
-
-Adds `plotly` and `jinja2` for interactive figures and HTML reports. Required for the modern EDA workflow (`profile()`, `aic_heatmap()`, `error_analysis()`).
-
-!!! note "Future extras"
-    The following extras will become available as the roadmap progresses:
-
-    - `pycatdap[widget]` — anywidget for interactive Jupyter widgets
-    - `pycatdap[data]` — `requests` and `scikit-learn` for `fetch_*` data loaders
-    - `pycatdap[all]` — everything
-
-## Supported Python versions
-
-- Python 3.10
-- Python 3.11
-- Python 3.12
-- Python 3.13
-
-## Verifying the installation
+## Check the installation
 
 ```python
 import pycatdap
+
 print(pycatdap.__version__)
 ```
 
-## Development install (from source)
+## Install from source
 
 ```bash
-git clone https://github.com/nbx-liz/pycatdap
+git clone https://github.com/nbx-liz/pycatdap.git
 cd pycatdap
 uv sync --all-groups
 ```
 
-This installs all development dependencies, including documentation tooling (`docs` group).
-
-## Optional: R `catdap` for cross-validation
-
-If you want to run the R cross-validation suite (`pytest -m slow`), you'll need R with the `catdap` package:
-
-```r
-install.packages("catdap")
-```
-
-These tests are excluded from default CI but required before release tags.
+[Contributing](../project/contributing.md) describes the development workflow (in Japanese).

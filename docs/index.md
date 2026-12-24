@@ -1,41 +1,57 @@
 # pycatdap
 
-**AIC-based EDA and ML error analysis library for categorical data.**
+<!-- snippet: requires=plotly,jinja2 -->
 
-`pycatdap` is a Python implementation of CATDAP (CATegorical Data Analysis Program), originally developed by Sakamoto & Katsura (1980) at the Institute of Statistical Mathematics. It extends the classic CATDAP toolkit with modern EDA and ML error analysis workflows.
+**Find out which variables matter, and where a model fails, with one criterion: AIC.**
 
-## What makes pycatdap unique
+pycatdap is a Python implementation of CATDAP (CATegorical Data Analysis Program), the method that Katsura and Sakamoto published at the Institute of Statistical Mathematics in 1980. It adds data profiling and error analysis for machine learning models.
 
-Unlike `ydata-profiling`, `Skrub`, `DivExplorer`, or `pysubgroup`, pycatdap provides:
-
-- **AIC-based variable relevance ranking** — captures the trade-off between information and complexity (unlike Cramér's V or mutual information)
-- **AIC-optimal continuous binning** — principled binning of continuous variables (vs. arbitrary equal-width or quantile binning)
-- **Subset optimization (CATDAP-02)** — discovers the best combination of explanatory variables (unlike feature importance ranking)
-- **Model-agnostic ML error analysis** — works with predictions from any framework (sklearn, LightGBM, XGBoost, PyTorch)
+```bash
+pip install "pycatdap[plotly]"
+```
 
 ## At a glance
 
-=== "EDA"
+=== "Rank variables"
 
     ```python
     import pycatdap
 
     df = pycatdap.datasets.load_titanic()
-    profile = pycatdap.profile(df, response="Survived")
-    profile.to_html("titanic_eda.html")
+    result = pycatdap.target_analysis(df, response="Survived")
+    print(result.ranking[["variable", "delta_aic"]].round(1).to_string(index=False))
     ```
 
-=== "ML error analysis"
+    ```text title="Output"
+    variable  delta_aic
+         Sex     -432.5
+       Class     -174.9
+         Age      -17.6
+    ```
+
+=== "Create a report"
 
     ```python
     import pycatdap
 
-    result = pycatdap.error_analysis(
-        df=test_df,
-        y_true=y_test,
-        y_pred=model.predict(X_test),
-    )
-    result.show()  # in Jupyter
+    df = pycatdap.datasets.load_titanic()
+    pycatdap.profile(df, response="Survived").to_html("titanic.html")
+    ```
+
+=== "Analyse model errors"
+
+    ```python
+    import numpy as np
+    import pycatdap
+
+    df = pycatdap.datasets.load_titanic()
+    y_pred = np.where(df["Sex"] == "Female", "Yes", "No")  # your model here
+    result = pycatdap.error_analysis(df.drop(columns="Survived"), df["Survived"], y_pred)
+    print(result.n_incorrect, "errors in", result.n_rows, "rows")
+    ```
+
+    ```text title="Output"
+    493 errors in 2201 rows
     ```
 
 === "Classic CATDAP"
@@ -43,37 +59,29 @@ Unlike `ydata-profiling`, `Skrub`, `DivExplorer`, or `pysubgroup`, pycatdap prov
     ```python
     import pycatdap
 
-    df = pycatdap.datasets.load_heart_disease()
-    cat = df[["target", "sex", "cp", "exang", "thal"]]
-    r = pycatdap.catdap1(cat, response_names=["target"])
-    print(r.aic_order)
+    df = pycatdap.datasets.load_titanic()
+    print(pycatdap.catdap1(df, response_names=["Survived"]).aic_order["Survived"])
     ```
 
-## Navigating these docs
+    ```text title="Output"
+    ['Sex', 'Class', 'Age']
+    ```
 
-This documentation follows the [Diátaxis framework](https://diataxis.fr/):
+A ΔAIC below zero means that the variable helps to explain the response. More negative is better. [Interpret ΔAIC values](how-to/interpret-delta-aic.md) explains the details.
 
-- **[Getting Started](getting-started/installation.md)** — install and run your first analysis in 5 minutes
-- **[Tutorials](tutorials/index.md)** — step-by-step learning paths for each feature area
-- **[How-to Guides](how-to/index.md)** — solutions to specific tasks
-- **[API Reference](reference/index.md)** — complete function and class documentation (auto-generated)
-- **[Explanation](explanation/index.md)** — concepts, mathematical foundations, design rationale
+## Find your way
 
-## Project status
+- **[Getting started](getting-started/installation.md)**: install pycatdap and run a first analysis.
+- **[Tutorials](tutorials/index.md)**: complete analyses in notebooks.
+- **[How-to guides](how-to/index.md)**: short recipes for one task.
+- **[API reference](reference/index.md)**: every public function and class.
+- **[Explanation](explanation/index.md)**: the statistics and the design.
+- **[FAQ](faq.md)**: short answers to common questions.
 
-- Version: see [PyPI](https://pypi.org/project/pycatdap/)
-- Roadmap: [project/roadmap](project/roadmap.md)
-- Issues: [GitHub Issues](https://github.com/nbx-liz/pycatdap/issues)
+## Why AIC
+
+Cramér's V and mutual information tend to grow when a column has more categories. AIC charges for every extra parameter, so columns with different numbers of categories can be compared directly, and so can different ways to bin a numeric column. [AIC foundations](explanation/aic-foundations.md) gives the formulas.
 
 ## Citation
 
-If you use pycatdap in research, please cite:
-
-```bibtex
-@article{sakamoto1980categorical,
-  title={Categorical Data Analysis by AIC},
-  author={Sakamoto, Yosiyuki and Katsura, Koichi},
-  journal={Mathematical Sciences},
-  year={1980}
-}
-```
+Cite the software with [`CITATION.cff`](https://github.com/nbx-liz/pycatdap/blob/main/CITATION.cff), and the original method with the [references](explanation/aic-foundations.md#references).

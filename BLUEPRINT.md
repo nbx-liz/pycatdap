@@ -90,9 +90,9 @@ tests/
 | statsmodels | モザイクプロット（`graphics.mosaicplot`） | 任意 | `[plot]` |
 | plotly | インタラクティブ可視化（LizyStudio 統合用、H-0001） | 任意 | `[plotly]` |
 | jinja2 | HTML レポート生成（`profile.to_html()`, H-0001） | 任意 | `[plotly]` |
-| anywidget | Jupyter インタラクティブウィジェット（pooling slider 等） | 任意 | `[widget]` |
+| anywidget | Jupyter インタラクティブウィジェット（pooling slider 等） | 未提供（構想） | なし |
 
-`pycatdap[all]` で全 extras を一括導入できる。
+`pycatdap[all]` で `[plot]` / `[plotly]` / `[data]` を一括導入できる。
 
 ---
 

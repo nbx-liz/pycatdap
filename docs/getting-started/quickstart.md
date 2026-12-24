@@ -36,10 +36,12 @@ result = pycatdap.catdap2(
 )
 
 print(f"Base AIC (no explanatory): {result.base_aic:.2f}")
-print(f"Best subsets ranked by AIC:")
-for subset in result.subsets[:5]:
+print("Best subsets ranked by AIC:")
+for subset in sorted(result.subsets, key=lambda s: s.aic)[:5]:
     print(f"  AIC={subset.aic:.2f}, vars={subset.variables}")
 ```
+
+`subsets` is grouped by the number of variables, so sort it by `aic` to get the best combination overall.
 
 ## 3. Plot the result
 
@@ -53,8 +55,6 @@ plt.show()
 
 ## What's next?
 
-- **EDA workflow** — see [Tutorials](../tutorials/index.md) for `profile()` and other higher-level EDA APIs (coming in v0.3+)
-- **ML error analysis** — `error_analysis(df, y_true, y_pred)` for slice discovery and cohort analysis (coming in v0.7+)
-- **Visualization** — Plotly backend, AIC heatmap, association plot (coming in v0.3+)
-
-Track progress on the [roadmap](../project/roadmap.md).
+- [Interpret ΔAIC values](../how-to/interpret-delta-aic.md) explains what the numbers mean.
+- The [tutorials](../tutorials/index.md) go through complete analyses, from data profiling to model errors.
+- The [how-to guides](../how-to/index.md) solve single tasks.

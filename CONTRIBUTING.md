@@ -66,6 +66,18 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
 - `develop` ブランチへ squash merge
 - PR テンプレートのチェックリストを完了させる
 
+## ドキュメント
+
+- `README.md` と `docs/` の Python コードは CI で実行される（`tests/test_doc_snippets.py`）。
+  出力例は手で書かず、次のコマンドで生成する。
+
+  ```bash
+  uv run python scripts/doc_snippets.py --write docs/how-to/<page>.md
+  ```
+
+- 公開 API を追加したら `docs/reference/` に項目を追加する（`tests/test_docs_coverage.py` が検査）。
+- サイトの確認: `uv run --group docs mkdocs serve`
+
 ## コーディング規約
 
 - すべてのファイルに `from __future__ import annotations` を記述
@@ -138,7 +150,7 @@ git add docs/r_reference/*.csv
 1. `CHANGELOG.md` に `## [X.Y.Z]` セクションを追加
 2. `develop` にコミット & push
 3. `python scripts/release.py X.Y.Z` を実行
-4. 作成されたPRをレビュー & squash merge
+4. 作成された PR をレビューし、**merge commit** でマージ（squash しない。`develop` ブランチは削除しない）
 5. auto-release.yml がタグ作成 → release.yml が PyPI に公開
 
 ## 実装フェーズ

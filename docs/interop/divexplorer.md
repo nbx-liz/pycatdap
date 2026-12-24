@@ -66,10 +66,7 @@ delta_aic` and differ in the trailing columns:
 | `n_error_in_slice` | — | ✓ | Count of errors inside the slice |
 
 ```python
-import pycatdap as pc
-from pycatdap.error import discover_error_slices
-
-result = discover_error_slices(features_df, y_true, y_pred, max_vars=2)
+result = discover_error_slices(df[["Class", "Sex", "Age"]], y_true, y_pred, max_vars=2)
 flat = result.to_divexplorer_format()
 # columns: description, size, error_rate, delta_aic, measure_value, n_error_in_slice
 ```

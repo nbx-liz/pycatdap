@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- ドキュメントを拡充した。how-to ガイド 9 件、FAQ、v1.0 移行ガイド、バージョニング方針を追加し、
+  API reference が全ての公開名を網羅するようにした。README と docs のコード例は CI で実行する。
+- `CITATION.cff` を追加した。原典の引用を Katsura & Sakamoto (1980) に訂正した。
+
 ### Changed
 
 - v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
@@ -41,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   残差に浮動小数点の誤差があるだけで `MemoryError` になる不具合を修正 (#188)。150 行のデータで
   12 億個の初期ビンを作っていた。残差に欠損や無限大がある場合は、内容の分かる
   `ValueError` を送出する。
+- `target_summary(...).to_html()` の見出しで列名を escape するよう修正 (#190)。HTML を含む列名が
+  そのまま出力されていた。
+- 連続目的変数の `plot_target` を修正 (#190)。matplotlib の `box` / `violin` が `bins=` を無視して
+  いた。`hist` の凡例に欠損値の群が表示されなかった。
 
 ## [0.14.0] — 2026-06-07
 
