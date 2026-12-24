@@ -300,36 +300,34 @@ def _residual_label_aic_pool(
 ) -> pd.Series:
     """AIC-driven binning of residuals.
 
-    Strategy: quantile-bin into ``n_bins`` initial categories, then use
-    those categories as the "response" for AIC pooling on the residual
-    values themselves. The final categorical labels are the resulting
-    bin labels.
+    The quantile bins of the residuals serve as the "response", and AIC
+    pooling merges neighbouring bins that do not differ enough.
 
-    For small inputs where qcut would degenerate, fall back to a single
-    bin.
+    Pooling starts from the quantile bins themselves. Starting from one bin
+    per distinct residual gives the same result, because merging two bins of
+    the same quantile always lowers the AIC and is always preferred. That
+    grid is unbounded, though: residuals that differ by floating-point noise
+    asked for billions of bins (#188).
     """
     if len(residuals) == 0:
         return pd.Series(pd.Categorical([]), name="residual_label")
-
-    # Quantile bin labels as the "response".
-    try:
-        initial = pd.qcut(residuals, q=n_bins, duplicates="drop")
-    except ValueError:
-        return pd.Series(
-            pd.Categorical(["all"] * len(residuals), categories=["all"]),
-            name="residual_label",
-        )
+    if not np.isfinite(residuals).all():
+        msg = "residuals must be finite; drop rows with missing or infinite values"
+        raise ValueError(msg)
 
     from pycatdap._pooling import equal_pooling
 
-    response = np.asarray(initial.astype(str))
-    accuracy = (
-        float(np.diff(np.sort(np.unique(residuals))).min())
-        if len(np.unique(residuals)) > 1
-        else 1.0
+    # Constant residuals give no quantile bin (code -1) or a single one.
+    quantile_codes = pd.Series(
+        pd.qcut(residuals, q=n_bins, labels=False, duplicates="drop")
     )
-    accuracy = max(accuracy, 1e-9)
-    result = equal_pooling(residuals, response, accuracy=accuracy)
+    if quantile_codes.nunique() < 2:
+        return pd.Series(
+            pd.Categorical(["bin_0"] * len(residuals), categories=["bin_0"]),
+            name="residual_label",
+        )
+    codes = quantile_codes.to_numpy()
+    result = equal_pooling(codes.astype(np.float64), codes, accuracy=1.0)
 
     # Build labels from the pooled bin codes.
     n_codes = int(result.codes.max()) + 1 if len(result.codes) > 0 else 0
