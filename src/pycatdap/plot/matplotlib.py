@@ -458,7 +458,7 @@ def _plot_target_regression(
                 work,
                 target=target,
                 explanatory=explanatory,
-                bins=None,
+                bins=bins,
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
@@ -588,7 +588,8 @@ def _plot_target_regression(
                 work.loc[x_str == g, target].to_numpy(dtype=float),
                 bins=20,
                 alpha=0.5,
-                label=str(g),
+                # matplotlib leaves labels that start with "_" out of legends
+                label="(missing)" if g == "_missing_" else str(g),
             )
         ax.set_xlabel(str(target))
         ax.set_ylabel("Frequency")

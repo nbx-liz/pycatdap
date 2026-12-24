@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from html import escape
 from pathlib import Path
 from typing import Any, Literal
 
@@ -134,7 +135,7 @@ class TargetSummary:
         str
             HTML document containing the four tables stacked vertically.
         """
-        title = f"target_summary: {self.target} × {self.explanatory}"
+        title = escape(f"target_summary: {self.target} × {self.explanatory}")
         head = (
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
             f"<title>{title}</title>"
@@ -298,7 +299,9 @@ class RegressionTargetSummary:
 
     def to_html(self, path: str | Path | None = None) -> str:
         """Render the regression summary as a standalone HTML string."""
-        title = f"target_summary (regression): {self.target} × {self.explanatory}"
+        title = escape(
+            f"target_summary (regression): {self.target} × {self.explanatory}"
+        )
         head = (
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
             f"<title>{title}</title>"
