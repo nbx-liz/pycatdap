@@ -5,9 +5,10 @@ quality-function interface, so AIC can drive pysubgroup's subgroup
 discovery (``BeamSearch`` / ``SimpleDFS``).
 
 pysubgroup is an **optional** dependency. Importing this module raises a
-clear :class:`ImportError` pointing at the ``pycatdap[subgroup]`` extra
-when pysubgroup is absent; :mod:`pycatdap.measures` only imports it lazily
-(via ``__getattr__``) so the package never hard-depends on pysubgroup.
+clear :class:`ImportError` with the install command when pysubgroup is absent
+or is version 2, which has a different API; :mod:`pycatdap.measures` only
+imports it lazily (via ``__getattr__``) so the package never hard-depends on
+pysubgroup.
 
 Scope
 -----
@@ -28,12 +29,13 @@ import numpy as np
 try:
     from pysubgroup import SimplePositivesQF
 except ImportError as exc:  # pragma: no cover - exercised via sys.modules mask
-    # pysubgroup is intentionally NOT a pycatdap extra: it pins ``numpy<2.0.0``,
+    # pysubgroup is intentionally NOT a pycatdap extra: 0.x pins ``numpy<2.0.0``,
     # and uv's universal lock would propagate that cap to every install. Users
-    # opt in explicitly with ``pip install pysubgroup``. See HISTORY H-0018.
+    # opt in explicitly. pysubgroup 2 removed the base class used here, so it
+    # ends up in this branch too (#195). See HISTORY H-0018.
     msg = (
-        "pysubgroup is required for AICMeasure. Install it explicitly with: "
-        "pip install pysubgroup"
+        "AICMeasure requires pysubgroup 0.x; version 2 is not supported. "
+        "Install it explicitly with: pip install 'pysubgroup<2'"
     )
     raise ImportError(msg) from exc
 

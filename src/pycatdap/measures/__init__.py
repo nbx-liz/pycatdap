@@ -39,7 +39,7 @@ def __getattr__(name: str) -> Any:
     ``import pycatdap.measures`` free of any hard dependency on pysubgroup;
     accessing ``AICMeasure`` without pysubgroup installed raises the
     bridge module's ``ImportError`` telling the user to
-    ``pip install pysubgroup``.
+    ``pip install 'pysubgroup<2'``.
     """
     if name == "AICMeasure":
         from pycatdap.measures._pysubgroup import AICMeasure

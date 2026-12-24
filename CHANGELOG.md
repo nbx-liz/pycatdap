@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   いた。`hist` の凡例に欠損値の群が表示されなかった。
 - `error_analysis` に `y_true` / `y_pred` / `y_proba` を列名で渡したとき、その列自体を要因の候補から
   除くよう修正 (#192)。これらの列が `feature_ranking` の上位を占め、本来の要因を隠していた。
+- `AICMeasure` のエラー文と文書を、`pysubgroup<2` を案内するよう修正 (#195)。API が変わった
+  pysubgroup 2 を入れた環境で、インストール済みなのに再インストールを促していた。
+- Windows で、他のプログラムが開いているレポートを `to_html(path)` で上書きすると
+  `PermissionError` になる不具合を修正 (#194)。最長 2 秒待って再試行する。書き込みに失敗したときは
+  一時ファイルを残さない。
 - 箱ひげ図が、対応下限の matplotlib 3.7 / 3.8 で `TypeError` になる不具合を修正 (#192)。
 
 ## [0.14.0] — 2026-06-07

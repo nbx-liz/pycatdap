@@ -105,5 +105,15 @@ def test_bridge_import_error_names_pip_install(
     monkeypatch.setitem(sys.modules, "pysubgroup", None)
     monkeypatch.delitem(sys.modules, _BRIDGE, raising=False)
 
-    with pytest.raises(ImportError, match="pip install pysubgroup"):
+    with pytest.raises(ImportError, match="pip install 'pysubgroup<2'"):
         importlib.import_module(_BRIDGE)
+
+
+def test_pysubgroup_2_is_reported_as_unsupported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """pysubgroup 2 is importable but has no ``SimplePositivesQF`` (#195)."""
+    monkeypatch.setitem(sys.modules, "pysubgroup", types.ModuleType("pysubgroup"))
+    monkeypatch.delitem(sys.modules, "pycatdap.measures._pysubgroup", raising=False)
+    with pytest.raises(ImportError, match="version 2 is not supported"):
+        _ = pycatdap.measures.AICMeasure

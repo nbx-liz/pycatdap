@@ -115,11 +115,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      # pysubgroup requires numpy<2, so it can never be part of the lock file.
+      # pysubgroup 0.x requires numpy<2, so it can never be part of the lock file.
       - name: Install pysubgroup
         run: |
           uv sync --frozen --dev --extra plot --extra plotly
-          uv pip install pysubgroup
+          uv pip install "pysubgroup<2"
 
       - name: Test the bridge and its documentation
         run: >-
