@@ -61,7 +61,7 @@ class TestReturnType:
         html = result.to_html(path)
         assert isinstance(html, str)
         assert path.exists()
-        assert path.read_text() == html
+        assert path.read_text(encoding="utf-8") == html
 
 
 class TestStructure:

@@ -125,7 +125,7 @@ class TestSerialization:
         result = describe(mixed_df)
         result.to_html(path)
         assert path.exists()
-        assert "<table" in path.read_text()
+        assert "<table" in path.read_text(encoding="utf-8")
 
     def test_to_plotly_json_structure(self, mixed_df: pd.DataFrame) -> None:
         result = describe(mixed_df)
