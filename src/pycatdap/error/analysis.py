@@ -77,7 +77,7 @@ def error_analysis(
     ----------
     df : DataFrame
         Source frame.  All columns except those referenced by string
-        ``y_true``/``y_pred`` participate as candidate explanatories.
+        ``y_true``/``y_pred``/``y_proba`` participate as candidate explanatories.
     y_true, y_pred : str | pd.Series | np.ndarray | Sequence
         Ground-truth and predicted labels.  Either a column name in
         ``df`` or an array of equal length.
@@ -193,7 +193,12 @@ def error_analysis(
         )
         raise ValueError(msg)
 
-    df_labeled = df.assign(**{response_name: label_series.values})
+    # Columns that hold the labels define the error; ranking them as candidate
+    # causes would put them at the top of every result.
+    label_columns = {v for v in (y_true, y_pred, y_proba) if isinstance(v, str)}
+    df_labeled = df.drop(columns=list(label_columns)).assign(
+        **{response_name: label_series.values}
+    )
     ta = target_analysis(
         df_labeled,
         response=response_name,

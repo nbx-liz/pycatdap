@@ -1,4 +1,4 @@
-"""Regression tests for HTML escaping and continuous-target plots (#190)."""
+"""Regression tests for HTML escaping and continuous-target plots (#190, #192)."""
 
 from __future__ import annotations
 
@@ -56,3 +56,37 @@ def test_regression_hist_legend_names_the_missing_group(frame: pd.DataFrame) -> 
     assert legend is not None
     assert [t.get_text() for t in legend.get_texts()] == ["(missing)", "a", "b"]
     plt.close(ax.figure)
+
+
+def test_boxplots_do_not_need_a_recent_matplotlib(
+    frame: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """matplotlib before 3.9 has no ``tick_labels`` argument (#192)."""
+    original = matplotlib.axes.Axes.boxplot
+
+    def old_boxplot(self, x, **kwargs):  # type: ignore[no-untyped-def]
+        assert "tick_labels" not in kwargs
+        return original(self, x, **kwargs)
+
+    monkeypatch.setattr(matplotlib.axes.Axes, "boxplot", old_boxplot)
+    axes = [
+        pycatdap.plot_target(frame, target="label", explanatory="x", kind="box"),
+        pycatdap.plot_target(frame, target="y", explanatory="label", kind="box"),
+        pycatdap.error.residual_by_category(frame, frame["y"], frame["x"], "label"),
+    ]
+    for ax in axes:
+        assert [t.get_text() for t in ax.get_xticklabels()] == ["a", "b"]
+        plt.close(ax.figure)
+
+
+def test_error_analysis_does_not_rank_the_label_columns(frame: pd.DataFrame) -> None:
+    """Label columns given by name are not candidate causes (#192)."""
+    data = frame.rename(columns={HOSTILE: "group"}).assign(
+        pred="a", proba=np.linspace(0, 1, len(frame))
+    )
+    by_name = pycatdap.error_analysis(data, "label", "pred", y_proba="proba")
+    assert set(by_name.feature_ranking["variable"]) == {"group", "x", "y"}
+    by_array = pycatdap.error_analysis(
+        data[["group", "x", "y"]], data["label"], data["pred"]
+    )
+    pd.testing.assert_frame_equal(by_name.feature_ranking, by_array.feature_ranking)
