@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
+  `pycatdap.plot.__all__` から `_resolve_pair_response` / `_resolve_target_kind` を外し、
+  `pycatdap.datasets` と両 plot backend に `__all__` を追加した。名前を指定した import は
+  従来どおり動作する。`from pycatdap.datasets import *` は loader だけを取り込む。
+
 ### Deprecated
 
 - `pycatdap.plotting` を非推奨化 (#33, H-0026)。import 時に `DeprecationWarning` を
