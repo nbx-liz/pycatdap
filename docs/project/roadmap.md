@@ -37,7 +37,7 @@ shipped. Version 1.0.0 fixes the public API.
 | v0.13.0 | Datasets D5 ([#25](https://github.com/nbx-liz/pycatdap/issues/25)) + interop: pysubgroup AICMeasure ([#31](https://github.com/nbx-liz/pycatdap/issues/31)), DivExplorer schema ([#32](https://github.com/nbx-liz/pycatdap/issues/32)) | ✅ released |
 | v0.14.0 | Performance benchmarks ([#29](https://github.com/nbx-liz/pycatdap/issues/29)), `optimal_binning` bin cap ([#164](https://github.com/nbx-liz/pycatdap/issues/164)), GPL data un-bundled ([#156](https://github.com/nbx-liz/pycatdap/issues/156), breaking) | ✅ released |
 | v1.0.0 | Stable public API and [versioning policy](versioning.md), corrected automatic bins ([#185](https://github.com/nbx-liz/pycatdap/issues/185)), complete reference and how-to guides | ✅ released |
-| v1.1.0 | Faster `optimal_binning`, meaning of `pool=0` ([#186](https://github.com/nbx-liz/pycatdap/issues/186)), order of `drift_ranking` ([#187](https://github.com/nbx-liz/pycatdap/issues/187)) | planned |
+| v1.1.0 | Faster `optimal_binning`, meaning of `pool=0` ([#186](https://github.com/nbx-liz/pycatdap/issues/186)), order of `drift_ranking` ([#187](https://github.com/nbx-liz/pycatdap/issues/187)), pysubgroup 2 ([#195](https://github.com/nbx-liz/pycatdap/issues/195)) | planned |
 
 ## Cross-cutting themes
 

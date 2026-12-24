@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-25
+
+公開 API を確定した最初の安定版。数値列の自動ビンと ΔAIC が 0.14 と変わりうる。変更点と対応は
+[移行ガイド](https://nbx-liz.github.io/pycatdap/project/upgrading-to-1.0/)を参照。
+
 ### Added
 
 - ドキュメントを拡充した。how-to ガイド 9 件、FAQ、v1.0 移行ガイド、バージョニング方針を追加し、
@@ -17,12 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - PyPI の `Development Status` を `4 - Beta` に変更した。
+- 開発: twine を 7.0.0 に更新した (#180)。Dependabot の対象を `develop` に変更した (#177)。
 - 開発: カバレッジの基準を 96%(分岐を含む)に引き上げた。CI に Windows / macOS、最新の依存版、
   pysubgroup 連携、workflow の検査、CodeQL を追加した。
 - v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
   `pycatdap.plot.__all__` から `_resolve_pair_response` / `_resolve_target_kind` を外し、
   `pycatdap.datasets` と両 plot backend に `__all__` を追加した。名前を指定した import は
   従来どおり動作する。`from pycatdap.datasets import *` は loader だけを取り込む。
+
+### Security
+
+- ドキュメントサイトから、第三者のスクリプト `polyfill.io` の読み込みを削除した (#182)。Python パッケージには
+  影響しない。
 
 ### Deprecated
 
