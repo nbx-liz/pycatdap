@@ -4,7 +4,7 @@
 > 個別の仕様変更は [HISTORY.md](HISTORY.md)、機能設計は [BLUEPRINT.md](BLUEPRINT.md) を参照。
 > 実績は [CHANGELOG.md](CHANGELOG.md) を参照。
 
-最終更新: 2026-12-24
+最終更新: 2026-12-25
 
 ---
 
@@ -50,14 +50,15 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | v0.12.3 | R cross-validation 実照合の有効化(参照 CSV 同梱) | [#10](https://github.com/nbx-liz/pycatdap/issues/10), [#30](https://github.com/nbx-liz/pycatdap/issues/30) | ✅ released 2026-06-05 |
 | v0.13.0 | Datasets D5 + interop(pysubgroup AICMeasure / DivExplorer 0.2.x スキーマ、H-0017/18/19) | [#25](https://github.com/nbx-liz/pycatdap/issues/25), [#31](https://github.com/nbx-liz/pycatdap/issues/31), [#32](https://github.com/nbx-liz/pycatdap/issues/32) | ✅ released 2026-06-07 |
 | v0.14.0 | 性能ベンチマーク(H-0021/22/23) + `optimal_binning` 自動ビン数上限(H-0024) + GPL データ同梱解除(H-0025、BREAKING) | [#29](https://github.com/nbx-liz/pycatdap/issues/29), [#161](https://github.com/nbx-liz/pycatdap/issues/161), [#164](https://github.com/nbx-liz/pycatdap/issues/164), [#156](https://github.com/nbx-liz/pycatdap/issues/156) | ✅ released 2026-06-07 |
+| v1.0.0 | 公開 API の確定(H-0026/27)、自動ビニングの修正、文書・CI の拡充 | [#33](https://github.com/nbx-liz/pycatdap/issues/33), [#185](https://github.com/nbx-liz/pycatdap/issues/185) | ✅ released 2026-12-25 |
 
-### マイルストーン一覧(今後の計画 — 2026-12-24 更新)
+### マイルストーン一覧(今後の計画 — 2026-12-25 更新)
 
-残る open issue は [#33](https://github.com/nbx-liz/pycatdap/issues/33)(v1.0)と [#11](https://github.com/nbx-liz/pycatdap/issues/11)(メタ)のみ。
+残る open issue は下表の 3 件。
 
 | Version | テーマ | 主要 Issue | Change Gate | 状態 |
 |---|---|---|---|---|
-| v1.0.0 | API 整理(`plotting.*` → `plot.matplotlib.*` deprecation) | [#33](https://github.com/nbx-liz/pycatdap/issues/33) | 要(公開 API) | 🟡 planned |
+| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 2 対応 | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195) | 要(公開 API) | 🟡 planned |
 
 注(改訂):
 - v0.11.0 / v0.12.0 は 2026-05-28 レビューで分割予定だったが、最終的に **Phase L は
@@ -158,7 +159,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 | Issue | テーマ | 状態(2026-12-24) |
 |---|---|---|
-| [#33](https://github.com/nbx-liz/pycatdap/issues/33) | API 整理(`plotting.*` → `plot.matplotlib.*`、deprecation) | 🟡 構造は完了(M)。`plot/` パッケージ出荷済・内部移行済・`plotting.py` は既に再エクスポート shim。残=once-per-session `DeprecationWarning` 化 + docs/notebook 4 ファイル移行 + Proposal。v1.0 ゲート |
+| [#33](https://github.com/nbx-liz/pycatdap/issues/33) | API 整理(`plotting.*` → `plot.matplotlib.*`、deprecation) | ✅ closed(v1.0.0、H-0026)。旧パスは `DeprecationWarning` を出して動作し、早くとも v2.0 で削除 |
 
 ### 3.9 メタ
 
