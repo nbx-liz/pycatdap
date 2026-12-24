@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from pycatdap.measures import _registry
+
 PUBLIC_MODULES = (
     "pycatdap",
     "pycatdap.datasets",
@@ -22,7 +24,8 @@ PUBLIC_MODULES = (
     "pycatdap.suite",
 )
 
-# Type aliases: there is nothing to run.
+# Type aliases: there is nothing to run. Every other public name must be a
+# module, a dunder, a function or a class.
 EXEMPT = {
     ("pycatdap.measures", "Measure"),
     ("pycatdap.plot", "Backend"),
@@ -65,9 +68,15 @@ def _public_objects() -> Iterator[tuple[str, str, object]]:
         for name in module.__all__:
             if (module_name, name) == PYSUBGROUP_NAME and not find_spec("pysubgroup"):
                 continue
+            if (module_name, name) in EXEMPT or name.startswith("__"):
+                continue
             obj = getattr(module, name)
-            if inspect.isfunction(obj) or inspect.isclass(obj):
-                yield module_name, name, obj
+            if inspect.ismodule(obj):
+                continue
+            assert inspect.isfunction(obj) or inspect.isclass(obj), (
+                f"{module_name}.{name}: classify this public name"
+            )
+            yield module_name, name, obj
 
 
 def _collect() -> list[doctest.DocTest]:
@@ -108,6 +117,8 @@ def test_docstring_example(test: doctest.DocTest) -> None:
 
         matplotlib.use("Agg")
 
+    # The ``register`` example must not leak a measure into later tests.
+    registry = dict(_registry._REGISTRY)
     report: list[str] = []
     globs = dict(test.globs)
     try:
@@ -122,6 +133,8 @@ def test_docstring_example(test: doctest.DocTest) -> None:
         )
         result = doctest.DocTestRunner().run(copy, out=report.append)
     finally:
+        _registry._REGISTRY.clear()
+        _registry._REGISTRY.update(registry)
         if has_matplotlib:
             import matplotlib.pyplot as plt
 
@@ -141,7 +154,7 @@ def _docstring(module_name: str, name: str) -> str:
 def _names_needing_examples() -> list[tuple[str, str]]:
     names = {(module, name) for module, name, _ in _public_objects()}
     names.add(PYSUBGROUP_NAME)
-    return sorted(names - EXEMPT)
+    return sorted(names)
 
 
 @pytest.mark.parametrize(("module_name", "name"), _names_needing_examples())
