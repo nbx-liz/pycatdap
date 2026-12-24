@@ -6,6 +6,7 @@ instructions is raised if the library is missing.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -401,7 +402,7 @@ def plot_target(
         ax.set_ylabel(str(explanatory))
         ax.set_title(f"{explanatory} by {target}")
     elif resolved == "box":
-        ax.boxplot(data, tick_labels=groups)
+        _boxplot(ax, data, groups)
         ax.set_xlabel(str(target))
         ax.set_ylabel(str(explanatory))
         ax.set_title(f"{explanatory} by {target}")
@@ -417,6 +418,17 @@ def plot_target(
         raise ValueError(msg)
 
     return ax
+
+
+def _boxplot(ax: Axes, data: Sequence[Any], labels: Sequence[Any]) -> None:
+    """Draw labelled boxes on every supported matplotlib version.
+
+    ``boxplot(labels=)`` was renamed to ``tick_labels=`` in matplotlib 3.9, so
+    the labels are set on the axis instead.
+    """
+    ax.boxplot(data)
+    ax.set_xticks(range(1, len(labels) + 1))
+    ax.set_xticklabels([str(label) for label in labels])
 
 
 def _plot_target_regression(
@@ -458,7 +470,7 @@ def _plot_target_regression(
                 work,
                 target=target,
                 explanatory=explanatory,
-                bins=None,
+                bins=bins,
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
@@ -497,7 +509,7 @@ def _plot_target_regression(
             ]
 
         if kind == "box":
-            ax.boxplot(data, tick_labels=labels)
+            _boxplot(ax, data, labels)
         else:
             ax.violinplot(data, showmeans=True, showmedians=False)
             ax.set_xticks(range(1, len(labels) + 1))
@@ -588,7 +600,8 @@ def _plot_target_regression(
                 work.loc[x_str == g, target].to_numpy(dtype=float),
                 bins=20,
                 alpha=0.5,
-                label=str(g),
+                # matplotlib leaves labels that start with "_" out of legends
+                label="(missing)" if g == "_missing_" else str(g),
             )
         ax.set_xlabel(str(target))
         ax.set_ylabel("Frequency")
@@ -1308,9 +1321,7 @@ def residual_by_category(
         _fig: Figure
         _fig, ax = plt.subplots()
 
-    # Matplotlib 3.9+ uses `tick_labels=` and `orientation=`; pass via a
-    # version-tolerant kwarg dict so we don't trip new deprecations.
-    ax.boxplot(group_data, tick_labels=group_labels)
+    _boxplot(ax, group_data, group_labels)
     ax.axhline(0, color="black", linewidth=1)
     ax.set_xlabel(var)
     ax.set_ylabel("Residual (y_true − y_pred)")
