@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import re
 from pathlib import Path
 from types import ModuleType
@@ -45,3 +46,17 @@ def test_public_names_are_documented(module_name: str) -> None:
         and not _documented_paths(module_name, name) & DIRECTIVES
     ]
     assert not missing, f"no reference entry in docs/reference for {missing}"
+
+
+def test_tutorials_store_no_outputs() -> None:
+    """The site build runs the notebooks; stored outputs would go stale."""
+    tutorials = Path(__file__).parents[1] / "docs" / "tutorials"
+    notebooks = sorted(tutorials.glob("*.ipynb"))
+    assert notebooks
+    stored = [
+        path.name
+        for path in notebooks
+        for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]
+        if cell.get("outputs")
+    ]
+    assert stored == []

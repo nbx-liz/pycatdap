@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - PyPI の `Development Status` を `4 - Beta` に変更した。
 - 開発: twine を 7.0.0 に更新した (#180)。Dependabot の対象を `develop` に変更した (#177)。
+  GitHub Actions を更新した (#171, #172, #176)。Git hook による保護を追加した。
 - 開発: カバレッジの基準を 96%(分岐を含む)に引き上げた。CI に Windows / macOS、最新の依存版、
   pysubgroup 連携、workflow の検査、CodeQL を追加した。
 - v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
@@ -66,6 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   そのまま出力されていた。
 - 連続目的変数の `plot_target` を修正 (#190)。matplotlib の `box` / `violin` が `bins=` を無視して
   いた。`hist` の凡例に欠損値の群が表示されなかった。
+- ドキュメントサイトのチュートリアルに、実行結果の表とグラフが表示されていなかった問題を修正。
+  サイトのビルド時に notebook を実行する。
 - `error_analysis` に `y_true` / `y_pred` / `y_proba` を列名で渡したとき、その列自体を要因の候補から
   除くよう修正 (#192)。これらの列が `feature_ranking` の上位を占め、本来の要因を隠していた。
 - `AICMeasure` のエラー文と文書を、`pysubgroup<2` を案内するよう修正 (#195)。API が変わった
