@@ -5,8 +5,6 @@ imported directly.
 
 Examples
 --------
->>> import matplotlib
->>> matplotlib.use("Agg")
 >>> import pandas as pd
 >>> from pycatdap.plot import barplot_twoway
 >>> table = pd.DataFrame([[30, 10], [5, 25]], index=["no", "yes"])
@@ -73,8 +71,6 @@ def aic_comparison_plot(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> from pycatdap.plot import aic_comparison_plot
     >>> df = pycatdap.datasets.load_titanic()
@@ -112,8 +108,6 @@ def barplot_twoway(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pandas as pd
     >>> from pycatdap.plot import barplot_twoway
     >>> table = pd.DataFrame(
@@ -150,8 +144,6 @@ def mosaic_plot(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pandas as pd
     >>> from pycatdap.plot import mosaic_plot
     >>> table = pd.DataFrame(
@@ -194,8 +186,6 @@ def plot_variable(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> ax = pycatdap.plot_variable(df, "Class")
@@ -306,8 +296,6 @@ def plot_target(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> ax = pycatdap.plot_target(df, "Survived", "Sex")
@@ -403,8 +391,6 @@ def plot_pair(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> ax = pycatdap.plot_pair(df, "Sex", "Survived")
@@ -459,8 +445,6 @@ def aic_heatmap(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> ax = pycatdap.aic_heatmap(pycatdap.catdap1(df))
@@ -515,8 +499,6 @@ def association_plot(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> summary = pycatdap.target_summary(df, "Survived", "Sex")
@@ -553,8 +535,6 @@ def plot_missing(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> ax = pycatdap.plot_missing(pycatdap.datasets.load_penguins())
     >>> labels = [label.get_text() for label in ax.get_xticklabels()]

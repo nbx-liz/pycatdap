@@ -1,7 +1,7 @@
 """Result containers.
 
 Defines :class:`Slice` and :class:`ErrorAnalysisResult`, the data
-classes returned by :func:`pycatdap.error_analysis` (Phase H, v0.8.0).
+classes returned by :func:`pycatdap.error_analysis`.
 
 Both apply the v0.6.1 H-0009 immutable pattern from day 1:
 
@@ -14,10 +14,6 @@ Both apply the v0.6.1 H-0009 immutable pattern from day 1:
 - ``residual_pooling`` is normalised to ``MappingProxyType`` inside
   ``__post_init__`` so user-supplied ``dict`` inputs are not held by
   reference
-
-The ``error_analysis()`` wrapper that actually constructs these objects
-lands in PR-G2; PR-G1 only contracts the dataclasses and their
-serialisation helpers.
 """
 
 from __future__ import annotations

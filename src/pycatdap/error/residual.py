@@ -68,8 +68,6 @@ def residual_plot(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import residual_plot
     >>> y_true = np.arange(20.0)
@@ -126,8 +124,6 @@ def residual_by_category(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> from pycatdap.error import residual_by_category
     >>> df = pycatdap.datasets.load_penguins().dropna()
@@ -173,8 +169,6 @@ def residual_pool_plot(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import residual_pool_plot
     >>> y_true = np.arange(40.0)

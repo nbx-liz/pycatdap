@@ -8,7 +8,8 @@ _detect_task → label_fn → target_analysis(label_col) → ErrorAnalysisResult
 ```
 
 Single-variable slice extraction is performed locally; multivariable
-subgroup discovery is reserved for Phase L (Issue #20).
+subgroup discovery is handled by
+:func:`pycatdap.error.discover_error_slices`.
 
 Implementation safeguards from cross-check 2026-05-28
 (H-0011 §F):

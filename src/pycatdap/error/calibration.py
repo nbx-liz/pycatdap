@@ -8,9 +8,9 @@ Public API entries:
 - :func:`expected_calibration_error` — bin-weighted ``|observed − predicted|``
 - :func:`maximum_calibration_error` — worst-bin ``|observed − predicted|``
 
-Binary classification only (v0.10.0); regression + multi-class calibration
-are deferred to v0.11.0 (H-0013 §G). The probability axis is partitioned by
-``strategy=``:
+Regression and multi-class (one-vs-rest) counterparts are provided by the
+``regression_calibration_*`` and ``multiclass_*`` functions. For binary
+classification the probability axis is partitioned by ``strategy=``:
 
 - ``"aic"`` (default): AIC-optimal pooling via
   :func:`pycatdap._pooling.optimal_binning`, using a **bounded** initial grid
@@ -463,8 +463,6 @@ def calibration_curve(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import calibration_curve
     >>> y_true = np.repeat([0, 1, 0, 1], [18, 2, 2, 18])
@@ -673,8 +671,6 @@ def regression_calibration_curve(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import regression_calibration_curve
     >>> y_pred = np.arange(100.0)
@@ -883,8 +879,6 @@ def multiclass_calibration_curve(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import multiclass_calibration_curve
     >>> y_true = np.array([0, 1, 2] * 10)

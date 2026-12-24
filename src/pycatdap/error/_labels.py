@@ -1,7 +1,6 @@
 """Error labeling utilities (H-0010, Phase G).
 
 All public functions return a ``pd.Series`` with categorical dtype.
-No result dataclass is introduced (Phase H introduces those).
 
 Numerical conventions:
 - AIC pooling reuses :mod:`pycatdap._pooling`

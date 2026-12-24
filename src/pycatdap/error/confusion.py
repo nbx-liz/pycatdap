@@ -63,8 +63,6 @@ def plot_confusion(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import numpy as np
     >>> from pycatdap.error import plot_confusion
     >>> ax = plot_confusion(np.array([0, 0, 1, 1]), np.array([0, 1, 1, 1]))
@@ -121,8 +119,6 @@ def plot_confusion_by_slice(
 
     Examples
     --------
-    >>> import matplotlib
-    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> from pycatdap.error import plot_confusion_by_slice
     >>> df = pycatdap.datasets.load_titanic()

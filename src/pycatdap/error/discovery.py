@@ -260,7 +260,7 @@ def discover_error_slices(
       2-category contingency / measure / support-pruning machinery is shared.
 
     Continuous explanatory columns are AIC-binned. The search is support-pruned
-    (Apriori) . Pruning is
+    (Apriori). Pruning is
     on support, not on ΔAIC, which has no monotone bound.
 
     Parameters
