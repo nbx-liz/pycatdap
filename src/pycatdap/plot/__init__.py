@@ -1,31 +1,19 @@
-"""pycatdap.plot — visualization with selectable backend.
+"""Visualization with a selectable matplotlib (default) or plotly backend.
 
-This package provides the canonical pycatdap visualization API (v0.3+).
-Two backends are supported:
+Every function takes a ``backend`` keyword; the backend modules can also be
+imported directly.
 
-- ``matplotlib`` (default) — static figures, compatible with notebooks and scripts
-- ``plotly`` — interactive figures, ideal for LizyStudio and standalone HTML
-
-Usage
------
-
-Top-level dispatchers select the backend via the ``backend`` keyword:
-
->>> from pycatdap.plot import mosaic_plot
->>> ax = mosaic_plot(table, backend="matplotlib")
->>> fig = mosaic_plot(table, backend="plotly")
-
-Or import directly from a backend submodule:
-
->>> from pycatdap.plot.matplotlib import mosaic_plot
->>> ax = mosaic_plot(table)
-
-Backward compatibility
-----------------------
-
-The legacy v0.2 import path ``pycatdap.plotting`` is deprecated. It still
-delegates to ``pycatdap.plot.matplotlib`` but emits a ``DeprecationWarning``,
-and may be removed in v2.0.
+Examples
+--------
+>>> import matplotlib
+>>> matplotlib.use("Agg")
+>>> import pandas as pd
+>>> from pycatdap.plot import barplot_twoway
+>>> table = pd.DataFrame([[30, 10], [5, 25]], index=["no", "yes"])
+>>> len(barplot_twoway(table, backend="matplotlib").patches)
+4
+>>> len(barplot_twoway(table, backend="plotly").data)
+2
 """
 
 from __future__ import annotations
@@ -82,6 +70,18 @@ def aic_comparison_plot(
     object
         - matplotlib backend: ``matplotlib.axes.Axes``
         - plotly backend: ``plotly.graph_objs.Figure``
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> from pycatdap.plot import aic_comparison_plot
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.catdap1(df, response_names=["Survived"])
+    >>> ax = aic_comparison_plot(result, "Survived")
+    >>> len(ax.patches)  # one bar per explanatory variable
+    3
     """
     return _get_backend_module(backend).aic_comparison_plot(
         result, response=response, **kwargs
@@ -109,6 +109,19 @@ def barplot_twoway(
     -------
     object
         Backend-specific figure/axes object.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pandas as pd
+    >>> from pycatdap.plot import barplot_twoway
+    >>> table = pd.DataFrame(
+    ...     [[30, 10], [5, 25]], index=["no", "yes"], columns=["a", "b"]
+    ... )
+    >>> ax = barplot_twoway(table)
+    >>> len(ax.patches)  # one bar segment per cell
+    4
     """
     return _get_backend_module(backend).barplot_twoway(table, **kwargs)
 
@@ -134,6 +147,19 @@ def mosaic_plot(
     -------
     object
         Backend-specific figure/axes object.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pandas as pd
+    >>> from pycatdap.plot import mosaic_plot
+    >>> table = pd.DataFrame(
+    ...     [[30, 10], [5, 25]], index=["no", "yes"], columns=["a", "b"]
+    ... )
+    >>> ax = mosaic_plot(table)
+    >>> len(ax.patches)  # one tile per cell
+    4
     """
     return _get_backend_module(backend).mosaic_plot(table, **kwargs)
 
@@ -165,6 +191,16 @@ def plot_variable(
     -------
     object
         Backend-specific figure/axes object.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> ax = pycatdap.plot_variable(df, "Class")
+    >>> len(ax.patches)  # one bar per class
+    4
     """
     return _get_backend_module(backend).plot_variable(df, col, kind=kind, **kwargs)
 
@@ -231,23 +267,26 @@ def plot_target(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Plot a target × explanatory relationship (H-0004).
+    """Plot a target × explanatory relationship.
 
     Auto-dispatch (``kind='auto'``):
 
-    - categorical target × categorical explanatory -> stacked bar / mosaic
+    - categorical target × categorical explanatory -> stacked bar
     - categorical/boolean target × continuous explanatory -> violin (mpl) / box (plotly)
+    - continuous target × categorical explanatory -> box
+    - continuous target × continuous explanatory -> scatter
 
     Parameters
     ----------
     df : DataFrame
         Source data.
     target : str
-        Target (response) column. Must be categorical.
+        Target (response) column. Categorical, boolean, or continuous.
     explanatory : str
         Explanatory column. May be categorical or continuous.
-    kind : {'auto', 'stacked', 'mosaic', 'violin', 'box', 'hist'}
-        Plot kind. ``'auto'`` dispatches by dtype.
+    kind : str
+        ``'auto'`` (dispatch by dtype), ``'stacked'``, ``'mosaic'``,
+        ``'violin'``, ``'box'``, ``'hist'``, ``'scatter'`` or ``'bin_means'``.
     bins : int, sequence of float, or None
         Binning for continuous explanatory.
     backend : {'matplotlib', 'plotly'}
@@ -264,6 +303,16 @@ def plot_target(
     --------
     pycatdap.target_summary : underlying cross-tabulation with proportions
         and Pearson residuals.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> ax = pycatdap.plot_target(df, "Survived", "Sex")
+    >>> ax.get_title()
+    'Survived × Sex'
     """
     return _get_backend_module(backend).plot_target(
         df, target=target, explanatory=explanatory, kind=kind, bins=bins, **kwargs
@@ -275,7 +324,7 @@ def _resolve_pair_response(
     x: str,
     y: str,
 ) -> tuple[str, str]:
-    """Decide which of (x, y) is the response (target) side (H-0006).
+    """Decide which of (x, y) is the response (target) side.
 
     Returns ``(target, explanatory)``. Rule:
 
@@ -317,10 +366,10 @@ def plot_pair(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Plot a symmetric x × y pair (H-0006 Phase B).
+    """Plot a symmetric x × y pair.
 
     Decides which side is the response based on dtypes, then delegates
-    to :func:`plot_target`. The decision rule (H-0006):
+    to :func:`plot_target`. The decision rule:
 
     - discrete × discrete → ``y`` is the response
     - discrete × continuous → discrete side is the response
@@ -354,9 +403,13 @@ def plot_pair(
 
     Examples
     --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> ax = pycatdap.plot_pair(df, "Sex", "Survived")
+    >>> ax.get_title()
+    'Survived × Sex'
     """
     target, explanatory = _resolve_pair_response(df, x, y)
     return plot_target(
@@ -377,7 +430,7 @@ def aic_heatmap(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Diverging ΔAIC heatmap (H-0006).
+    """Diverging ΔAIC heatmap.
 
     Parameters
     ----------
@@ -403,6 +456,16 @@ def aic_heatmap(
     pycatdap.association_matrix : build the m × m ΔAIC matrix to feed in.
     pycatdap.catdap1 : produces a ``Catdap1Result`` whose ``.aic`` is the
         natural input for this function.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> ax = pycatdap.aic_heatmap(pycatdap.catdap1(df))
+    >>> [label.get_text() for label in ax.get_xticklabels()]
+    ['Class', 'Sex', 'Age', 'Survived']
     """
     return _get_backend_module(backend).aic_heatmap(
         result, threshold=threshold, **kwargs
@@ -416,7 +479,7 @@ def association_plot(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """vcd-style heatmap of Pearson standardized residuals (H-0006).
+    """vcd-style heatmap of Pearson standardized residuals.
 
     Parameters
     ----------
@@ -449,6 +512,17 @@ def association_plot(
     See Also
     --------
     pycatdap.target_summary : computes ``pearson_residuals`` to feed in.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> summary = pycatdap.target_summary(df, "Survived", "Sex")
+    >>> ax = pycatdap.association_plot(summary)
+    >>> [label.get_text() for label in ax.get_xticklabels()]
+    ['Female', 'Male']
     """
     return _get_backend_module(backend).association_plot(
         table, threshold=threshold, **kwargs
@@ -476,6 +550,16 @@ def plot_missing(
     -------
     object
         Backend-specific figure/axes object.
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import pycatdap
+    >>> ax = pycatdap.plot_missing(pycatdap.datasets.load_penguins())
+    >>> labels = [label.get_text() for label in ax.get_xticklabels()]
+    >>> len(labels), labels[-1]
+    (7, 'sex')
     """
     return _get_backend_module(backend).plot_missing(df, **kwargs)
 

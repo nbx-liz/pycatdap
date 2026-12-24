@@ -1,6 +1,6 @@
-"""Phase H one-call wrapper :func:`error_analysis` (H-0011 PR-G2).
+"""One-call wrapper :func:`error_analysis`.
 
-Composes Phase G labelling (H-0010) with :func:`pycatdap.target_analysis`
+Composes error labelling with :func:`pycatdap.target_analysis`
 (H-0008) into a single ML-error-analysis entry point:
 
 ```
@@ -68,7 +68,7 @@ def error_analysis(
 ) -> ErrorAnalysisResult:
     """ML error analysis one-call wrapper.
 
-    Composes Phase G error labelling (:mod:`pycatdap.error`) with
+    Composes error labelling (:mod:`pycatdap.error`) with
     :func:`pycatdap.target_analysis` to rank explanatory variables by
     how strongly they associate with model error, plus surface single-
     variable slices where one error category concentrates.
@@ -120,11 +120,13 @@ def error_analysis(
     --------
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
-    >>> from pycatdap.error import error_label
-    >>> df["pred"] = df["Survived"]  # toy: perfect model
-    >>> r = pycatdap.error_analysis(df, "Survived", "pred", task="classification")
-    >>> r.task
-    'classification'
+    >>> y_true = df.pop("Survived")
+    >>> y_pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> result = pycatdap.error_analysis(df, y_true, y_pred)
+    >>> list(result.feature_ranking["variable"])
+    ['Sex', 'Class', 'Age']
+    >>> result.top_slices[0].variable, result.top_slices[0].category
+    ('Sex', 'Female')
     """
     y_true_arr, y_pred_arr = _resolve_label_arrays(df, y_true, y_pred)
     if len(y_true_arr) != len(df):

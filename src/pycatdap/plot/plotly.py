@@ -365,11 +365,12 @@ def plot_target(
     df : DataFrame
         Source data.
     target : str
-        Target (response) column. Must be categorical.
+        Target (response) column. Categorical, boolean, or continuous.
     explanatory : str
         Explanatory column. May be categorical or continuous.
-    kind : {'auto', 'stacked', 'mosaic', 'violin', 'box', 'hist'}
-        Plot kind. ``'auto'`` dispatches by dtype.
+    kind : str
+        ``'auto'`` (dispatch by dtype), ``'stacked'``, ``'mosaic'``,
+        ``'violin'``, ``'box'``, ``'hist'``, ``'scatter'`` or ``'bin_means'``.
     bins : int, sequence of float, or None
         Binning for continuous explanatory.
 
@@ -893,7 +894,7 @@ def plot_confusion(
     show_values: bool = True,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Confusion matrix heatmap (H-0012 Phase I, Plotly backend).
+    """Confusion matrix heatmap (Plotly backend).
 
     See :func:`pycatdap.plot.matplotlib.plot_confusion` for the parameter
     contract. ``cmap`` is renamed ``colorscale`` to match Plotly conventions.
@@ -967,7 +968,7 @@ def plot_confusion_by_slice(
     colorscale: str = "Blues",
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Per-category small-multiples of confusion matrices (H-0012 Phase I, Plotly)."""
+    """Per-category small-multiples of confusion matrices (Plotly)."""
     go = _import_plotly()
     from plotly.subplots import make_subplots
 
@@ -1050,7 +1051,7 @@ def residual_plot(
     color_by: pd.Series | npt.NDArray[Any] | None = None,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Residual diagnostic plot (H-0012 Phase J, Plotly backend).
+    """Residual diagnostic plot (Plotly backend).
 
     See :func:`pycatdap.plot.matplotlib.residual_plot` for the parameter
     contract.
@@ -1132,7 +1133,7 @@ def residual_by_category(
     bins: int | None = None,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Box plot of residuals stratified by ``var`` (H-0012 Phase J, Plotly)."""
+    """Box plot of residuals stratified by ``var`` (Plotly)."""
     go = _import_plotly()
     from pycatdap.plot.matplotlib import (
         _bin_labels_from_edges,
@@ -1202,7 +1203,7 @@ def residual_pool_plot(
     n_bins: int = 4,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """AIC-pooled |residual| histogram with boundary lines (H-0012 Phase J, Plotly)."""
+    """AIC-pooled |residual| histogram with boundary lines (Plotly)."""
     go = _import_plotly()
     from pycatdap.error._labels import _residual_label_aic_pool
     from pycatdap.plot.matplotlib import _residual_values
@@ -1248,7 +1249,7 @@ def calibration_curve(
     n_bins: int = 10,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Reliability diagram (H-0013 Phase K, Plotly backend).
+    """Reliability diagram (Plotly backend).
 
     See :func:`pycatdap.error.calibration_curve` for the parameter contract.
     Wilson 95% CIs render as asymmetric ``error_y`` bars.
@@ -1304,7 +1305,7 @@ def regression_calibration_curve(
     n_quantiles: int = 10,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Regression calibration diagram (H-0015 PR-M3, Plotly backend).
+    """Regression calibration diagram (Plotly backend).
 
     Plots per-band ``pred_mean`` vs ``actual_mean`` with a ``y = x`` reference
     over the data range (not clamped to ``[0, 1]``) and a normal CI on the
@@ -1364,7 +1365,7 @@ def multiclass_calibration_curve(
     n_bins: int = 10,
     **kwargs: Any,  # noqa: ARG001
 ) -> _go.Figure:
-    """Multi-class one-vs-rest reliability diagram (H-0015 PR-M3, Plotly).
+    """Multi-class one-vs-rest reliability diagram (Plotly).
 
     Overlays one reliability curve per class on a shared ``[0, 1]`` square with
     a single ``y = x`` reference. See

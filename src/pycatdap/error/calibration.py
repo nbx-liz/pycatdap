@@ -1,4 +1,4 @@
-"""Phase K calibration metrics + reliability-diagram dispatch (H-0013 PR-K1).
+"""Calibration metrics + reliability-diagram dispatch.
 
 Public API entries:
 
@@ -264,7 +264,7 @@ def calibration_table(
     strategy: Strategy = "aic",
     n_bins: int = 10,
 ) -> pd.DataFrame:
-    """Per-bin reliability table behind the calibration curve (H-0013 Phase K).
+    """Per-bin reliability table behind the calibration curve.
 
     Parameters
     ----------
@@ -281,6 +281,16 @@ def calibration_table(
     pandas.DataFrame
         Columns ``bin_low, bin_high, n, prob_pred, prob_true, ci_low, ci_high``.
         One row per occupied bin (Wilson 95% CI on ``prob_true``).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import calibration_table
+    >>> y_true = np.repeat([0, 1, 0, 1], [18, 2, 2, 18])
+    >>> y_proba = np.repeat([0.2, 0.8], 20)
+    >>> table = calibration_table(y_true, y_proba, strategy="equal_width", n_bins=2)
+    >>> table["prob_true"].round(2).tolist()
+    [0.1, 0.9]
     """
     return _calibration_table(y_true, y_proba, strategy=strategy, n_bins=n_bins)
 
@@ -289,7 +299,7 @@ def brier_score(
     y_true: npt.NDArray[Any] | pd.Series,
     y_proba: npt.NDArray[Any] | pd.Series,
 ) -> float:
-    """Brier score for binary probabilities (H-0013 Phase K).
+    """Brier score for binary probabilities.
 
     ``mean((y_proba - y_true) ** 2)`` — equals
     :func:`sklearn.metrics.brier_score_loss` for binary inputs. Lower is better
@@ -303,6 +313,13 @@ def brier_score(
     Returns
     -------
     float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import brier_score
+    >>> round(brier_score(np.array([0, 1, 1, 0]), np.array([0.1, 0.9, 0.8, 0.2])), 3)
+    0.025
     """
     yt_int, yp = _validate_binary_proba(y_true, y_proba)
     return float(np.mean((yp - yt_int) ** 2))
@@ -315,7 +332,7 @@ def expected_calibration_error(
     strategy: Strategy = "aic",
     n_bins: int = 10,
 ) -> float:
-    r"""Compute the Expected Calibration Error (H-0013 Phase K).
+    r"""Compute the Expected Calibration Error.
 
     .. math::
 
@@ -338,6 +355,18 @@ def expected_calibration_error(
     Returns
     -------
     float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import expected_calibration_error
+    >>> y_true = np.repeat([0, 1, 0, 1], [18, 2, 2, 18])
+    >>> y_proba = np.repeat([0.2, 0.8], 20)
+    >>> ece = expected_calibration_error(
+    ...     y_true, y_proba, strategy="equal_width", n_bins=2
+    ... )
+    >>> round(ece, 2)
+    0.1
     """
     table = _calibration_table(y_true, y_proba, strategy=strategy, n_bins=n_bins)
     if table.empty:  # pragma: no cover - unreachable post-validation
@@ -355,7 +384,7 @@ def maximum_calibration_error(
     strategy: Strategy = "aic",
     n_bins: int = 10,
 ) -> float:
-    r"""Maximum Calibration Error (H-0013 Phase K).
+    r"""Maximum Calibration Error.
 
     .. math::
 
@@ -377,6 +406,18 @@ def maximum_calibration_error(
     Returns
     -------
     float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import maximum_calibration_error
+    >>> y_true = np.repeat([0, 1, 0, 1], [18, 2, 8, 12])
+    >>> y_proba = np.repeat([0.2, 0.8], 20)
+    >>> mce = maximum_calibration_error(
+    ...     y_true, y_proba, strategy="equal_width", n_bins=2
+    ... )
+    >>> round(mce, 2)  # the worse of the two bins
+    0.2
     """
     table = _calibration_table(y_true, y_proba, strategy=strategy, n_bins=n_bins)
     if table.empty:  # pragma: no cover - unreachable post-validation
@@ -394,7 +435,7 @@ def calibration_curve(
     backend: Backend = "matplotlib",
     **kwargs: Any,
 ) -> Any:
-    """Reliability diagram with Wilson confidence intervals (H-0013 Phase K).
+    """Reliability diagram with Wilson confidence intervals.
 
     Plots observed positive-rate against mean predicted probability per bin,
     with a ``y = x`` perfect-calibration reference and binomial (Wilson) error
@@ -419,6 +460,18 @@ def calibration_curve(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import numpy as np
+    >>> from pycatdap.error import calibration_curve
+    >>> y_true = np.repeat([0, 1, 0, 1], [18, 2, 2, 18])
+    >>> y_proba = np.repeat([0.2, 0.8], 20)
+    >>> ax = calibration_curve(y_true, y_proba, strategy="equal_width", n_bins=2)
+    >>> ax.get_xlabel(), ax.get_ylabel()
+    ('Mean predicted probability', 'Observed frequency')
     """
     return _get_backend_module(backend).calibration_curve(
         y_true, y_proba, strategy=strategy, n_bins=n_bins, **kwargs
@@ -488,6 +541,15 @@ def regression_calibration_table(
     ------
     ValueError
         On length mismatch, no finite pairs, or ``n_quantiles < 1``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import regression_calibration_table
+    >>> y_pred = np.arange(100.0)
+    >>> table = regression_calibration_table(y_pred + 2.0, y_pred, n_quantiles=4)
+    >>> (table["actual_mean"] - table["pred_mean"]).round(2).tolist()
+    [2.0, 2.0, 2.0, 2.0]
     """
     if n_quantiles < 1:
         msg = f"n_quantiles must be >= 1 (got {n_quantiles})"
@@ -557,6 +619,14 @@ def regression_calibration_error(
     Returns
     -------
     float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import regression_calibration_error
+    >>> y_pred = np.arange(100.0)
+    >>> round(regression_calibration_error(y_pred + 2.0, y_pred), 2)
+    2.0
     """
     table = regression_calibration_table(y_true, y_pred, n_quantiles=n_quantiles)
     if table.empty:  # pragma: no cover - unreachable post-validation
@@ -600,6 +670,17 @@ def regression_calibration_curve(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import numpy as np
+    >>> from pycatdap.error import regression_calibration_curve
+    >>> y_pred = np.arange(100.0)
+    >>> ax = regression_calibration_curve(y_pred + 2.0, y_pred, n_quantiles=4)
+    >>> ax.get_xlabel(), ax.get_ylabel()
+    ('Mean predicted value', 'Mean actual value')
     """
     return _get_backend_module(backend).regression_calibration_curve(
         y_true, y_pred, n_quantiles=n_quantiles, **kwargs
@@ -687,6 +768,18 @@ def multiclass_calibration_table(
     ValueError
         If ``y_proba`` is not 2D or its column count disagrees with the
         class count.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import multiclass_calibration_table
+    >>> y_true = np.array([0, 1, 2] * 10)
+    >>> y_proba = np.eye(3)[y_true] * 0.7 + 0.1
+    >>> tables = multiclass_calibration_table(y_true, y_proba, strategy="equal_width")
+    >>> list(tables)
+    [0, 1, 2]
+    >>> tables[0]["prob_true"].tolist()
+    [0.0, 1.0]
     """
     yt, proba, resolved = _validate_multiclass_proba(y_true, y_proba, classes)
     tables = {
@@ -722,6 +815,18 @@ def multiclass_expected_calibration_error(
     Returns
     -------
     float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap.error import multiclass_expected_calibration_error
+    >>> y_true = np.array([0, 1, 2] * 10)
+    >>> y_proba = np.eye(3)[y_true] * 0.7 + 0.1
+    >>> ece = multiclass_expected_calibration_error(
+    ...     y_true, y_proba, strategy="equal_width"
+    ... )
+    >>> round(ece, 2)
+    0.13
     """
     yt, proba, resolved = _validate_multiclass_proba(y_true, y_proba, classes)
     per_class = [
@@ -775,6 +880,18 @@ def multiclass_calibration_curve(
     Returns
     -------
     matplotlib.axes.Axes | plotly.graph_objects.Figure
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import numpy as np
+    >>> from pycatdap.error import multiclass_calibration_curve
+    >>> y_true = np.array([0, 1, 2] * 10)
+    >>> y_proba = np.eye(3)[y_true] * 0.7 + 0.1
+    >>> ax = multiclass_calibration_curve(y_true, y_proba, strategy="equal_width")
+    >>> ax.get_legend_handles_labels()[1]
+    ['perfect', 'class 0', 'class 1', 'class 2']
     """
     return _get_backend_module(backend).multiclass_calibration_curve(
         y_true, y_proba, classes=classes, strategy=strategy, n_bins=n_bins, **kwargs

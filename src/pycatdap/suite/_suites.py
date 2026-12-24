@@ -1,4 +1,4 @@
-"""Preset suite bundles (H-0008 PR-D5).
+"""Preset suite bundles.
 
 A *suite* is a bound (DataFrame, response, list[Check]) triple plus a
 ``.run()`` method that executes every check and packages the per-check
@@ -25,7 +25,7 @@ from pycatdap.suite._checks import (
 
 
 def _default_checks() -> list[Check]:
-    """Default bundle for AICIndependenceSuite."""
+    """Return the default bundle for AICIndependenceSuite."""
     return [
         ConstantColumnCheck(),
         HighCardinalityCheck(),
@@ -56,8 +56,8 @@ class AICIndependenceSuite:
     >>> df = pycatdap.datasets.load_titanic()
     >>> suite = pycatdap.suite.AICIndependenceSuite(df, response="Survived")
     >>> result = suite.run()
-    >>> isinstance(result.passed, bool)
-    True
+    >>> len(result.checks), result.passed
+    (4, True)
     """
 
     name: str = "AICIndependenceSuite"

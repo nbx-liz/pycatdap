@@ -2,7 +2,7 @@
 
 This shim re-exports the matplotlib backend functions so that existing v0.2
 user code continues to work. Importing it emits a ``DeprecationWarning`` once
-per process (H-0026). It is kept throughout v1.x and may be removed in v2.0.
+per process. It is kept throughout v1.x and may be removed in v2.0.
 
 >>> from pycatdap.plot.matplotlib import mosaic_plot  # canonical
 >>> from pycatdap.plot import mosaic_plot  # backend dispatcher

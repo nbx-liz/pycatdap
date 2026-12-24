@@ -1,4 +1,4 @@
-"""Standard checks for :mod:`pycatdap.suite` (H-0008 PR-D5).
+"""Standard checks for :mod:`pycatdap.suite`.
 
 Each check is a ``@dataclass(frozen=True)`` with its thresholds as
 constructor arguments — no eval, no string DSL, no mid-run mutation.
@@ -34,11 +34,33 @@ class ConstantColumnCheck:
 
     A constant column carries no information for AIC modelling and is
     almost always a data-collection bug.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from pycatdap.suite import ConstantColumnCheck
+    >>> df = pd.DataFrame({"a": [1, 1, 1], "b": [1, 2, 3]})
+    >>> ConstantColumnCheck().run(df).affected_columns
+    ('a',)
     """
 
     name: str = "ConstantColumnCheck"
 
     def run(self, df: pd.DataFrame, *, response: str | None = None) -> CheckResult:
+        """Flag columns with at most one distinct non-null value.
+
+        Parameters
+        ----------
+        df : DataFrame
+            Frame to inspect. Not modified.
+        response : str or None
+            Ignored by this check.
+
+        Returns
+        -------
+        CheckResult
+            A ``"warning"``-severity result listing the constant columns.
+        """
         affected = [str(col) for col in df.columns if df[col].nunique(dropna=True) <= 1]
         passed = not affected
         return CheckResult(
@@ -62,6 +84,14 @@ class HighCardinalityCheck:
     The default thresholds mirror :data:`pycatdap._quality._DEFAULT_QUALITY_THRESHOLDS`:
     a column triggers when ``n_unique > max_categories`` AND
     ``n_unique / n_obs > max_ratio``.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from pycatdap.suite import HighCardinalityCheck
+    >>> df = pd.DataFrame({"id": range(20), "group": [0, 1] * 10})
+    >>> HighCardinalityCheck(max_categories=10).run(df).affected_columns
+    ('id',)
     """
 
     name: str = "HighCardinalityCheck"
@@ -69,6 +99,20 @@ class HighCardinalityCheck:
     max_ratio: float = 0.5
 
     def run(self, df: pd.DataFrame, *, response: str | None = None) -> CheckResult:
+        """Flag columns that exceed both cardinality thresholds.
+
+        Parameters
+        ----------
+        df : DataFrame
+            Frame to inspect. Not modified.
+        response : str or None
+            Ignored by this check.
+
+        Returns
+        -------
+        CheckResult
+            An ``"info"``-severity result listing the flagged columns.
+        """
         affected: list[str] = []
         worst_ratio = 0.0
         for col in df.columns:
@@ -109,12 +153,42 @@ class IndependenceCheck:
     that ΔAIC ≤ 0 means the column is informative (adding it improves
     the AIC); ΔAIC > 0 means the column is noise that doesn't recoup
     the model-complexity penalty.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from pycatdap.suite import IndependenceCheck
+    >>> df = pd.DataFrame({"y": ["a", "b"] * 20, "copy": ["a", "b"] * 20})
+    >>> df["noise"] = ["p", "p", "q", "q"] * 10
+    >>> IndependenceCheck().run(df, response="y").affected_columns
+    ('noise',)
     """
 
     name: str = "IndependenceCheck"
     delta_aic_max: float = 0.0
 
     def run(self, df: pd.DataFrame, *, response: str | None = None) -> CheckResult:
+        """Flag columns whose ΔAIC against the response is too high.
+
+        Parameters
+        ----------
+        df : DataFrame
+            Frame to inspect. Not modified.
+        response : str or None
+            Response column. Required.
+
+        Returns
+        -------
+        CheckResult
+            A ``"warning"``-severity result listing the flagged columns.
+
+        Raises
+        ------
+        ValueError
+            If ``response`` is ``None``.
+        KeyError
+            If ``response`` is not a column of ``df``.
+        """
         resp = _require_response(response, df, self.name)
         affected: list[str] = []
         worst_delta_aic = float("-inf")
@@ -156,6 +230,15 @@ class PoolingSuggestionCheck:
     equal-frequency binning (``bins=4``). When the optimal AIC beats
     the fixed AIC by more than ``min_improvement``, the column is
     suggested for explicit pooling.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.suite import PoolingSuggestionCheck
+    >>> df = pycatdap.datasets.load_iris()
+    >>> result = PoolingSuggestionCheck().run(df, response="Species")
+    >>> result.severity, result.affected_columns
+    ('info', ('Sepal.Length', 'Sepal.Width', 'Petal.Length', 'Petal.Width'))
     """
 
     name: str = "PoolingSuggestionCheck"
@@ -163,6 +246,27 @@ class PoolingSuggestionCheck:
     fixed_bins: int = 4
 
     def run(self, df: pd.DataFrame, *, response: str | None = None) -> CheckResult:
+        """Flag continuous columns that gain from AIC-optimal binning.
+
+        Parameters
+        ----------
+        df : DataFrame
+            Frame to inspect. Not modified.
+        response : str or None
+            Response column. Required.
+
+        Returns
+        -------
+        CheckResult
+            An ``"info"``-severity result listing the suggested columns.
+
+        Raises
+        ------
+        ValueError
+            If ``response`` is ``None``.
+        KeyError
+            If ``response`` is not a column of ``df``.
+        """
         resp = _require_response(response, df, self.name)
         affected: list[str] = []
         worst_improvement = 0.0

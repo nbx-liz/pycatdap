@@ -57,7 +57,7 @@ class AICMeasure(SimplePositivesQF):
     -----
     Use with ``pysubgroup.BeamSearch`` or ``pysubgroup.SimpleDFS``. Apriori
     / DFS are unsupported: they need ``optimistic_estimate``, which ΔAIC
-    cannot provide soundly (H-0014 §C).
+    cannot provide soundly.
 
     Examples
     --------

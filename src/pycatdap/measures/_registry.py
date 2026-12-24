@@ -1,4 +1,4 @@
-"""Tiny registry for pluggable association measures (H-0008 PR-D4).
+"""Tiny registry for pluggable association measures.
 
 A measure is any callable matching the signature
 ``Callable[[npt.NDArray[np.float64]], float]`` — i.e. it takes a 2D
@@ -42,6 +42,16 @@ def register(name: str, fn: Measure) -> None:
         Lookup key for :func:`get`.
     fn : Callable[[npt.NDArray[np.float64]], float]
         The measure callable.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap import measures
+    >>> def largest_cell(table):
+    ...     return float(table.max() / table.sum())
+    >>> measures.register("largest_cell", largest_cell)
+    >>> measures.get("largest_cell")(np.array([[3.0, 1.0], [0.0, 0.0]]))
+    0.75
     """
     _REGISTRY[name] = fn
 
@@ -63,6 +73,14 @@ def get(name: str) -> Measure:
     ------
     KeyError
         If ``name`` is not registered.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from pycatdap import measures
+    >>> cramers_v = measures.get("cramers_v")
+    >>> cramers_v(np.array([[10.0, 0.0], [0.0, 10.0]]))
+    1.0
     """
     if name not in _REGISTRY:
         msg = f"measure {name!r} is not registered"
@@ -71,7 +89,14 @@ def get(name: str) -> Measure:
 
 
 def list_measures() -> list[str]:
-    """Return the sorted list of registered measure names."""
+    """Return the sorted list of registered measure names.
+
+    Examples
+    --------
+    >>> from pycatdap import measures
+    >>> {"aic", "cramers_v", "mutual_info"} <= set(measures.list_measures())
+    True
+    """
     return sorted(_REGISTRY.keys())
 
 

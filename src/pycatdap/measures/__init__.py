@@ -1,25 +1,7 @@
-"""Pluggable association measures (H-0008 PR-D4, BLUEPRINT §5.11).
+"""Pluggable association measures over 2D contingency tables.
 
-Each measure has the uniform signature
-``Callable[[npt.NDArray[np.float64]], float]`` — it takes a 2D
-contingency table of frequencies and returns a single association
-score.
-
-Standard measures provided
---------------------------
-- :func:`aic` — ΔAIC (negative = informative)
-- :func:`cramers_v` — Cramér's V (0..1, 0 = independent)
-- :func:`mutual_info` — mutual information in nats (≥ 0, 0 = independent)
-
-Registry
---------
-- :func:`register` — register a custom measure under a name
-- :func:`get` — look up a measure by name
-- :func:`list_measures` — list registered measure names
-
-The three standard measures register themselves at import time, so
-:func:`pycatdap.measures.get("aic")` returns :func:`aic` without any
-extra setup.
+Ships :func:`aic`, :func:`cramers_v` and :func:`mutual_info`, plus a registry
+(:func:`register`, :func:`get`, :func:`list_measures`) for custom measures.
 """
 
 from __future__ import annotations

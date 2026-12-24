@@ -1,4 +1,4 @@
-"""Phase H result containers (H-0011 PR-G1).
+"""Result containers.
 
 Defines :class:`Slice` and :class:`ErrorAnalysisResult`, the data
 classes returned by :func:`pycatdap.error_analysis` (Phase H, v0.8.0).
@@ -43,9 +43,8 @@ class Slice:
     It captures where a single error category is disproportionately
     concentrated.
 
-    Phase H surfaces single-variable slices only; multivariable subgroup
-    discovery is the responsibility of Phase L
-    (``discover_error_slices``).
+    These slices cover a single variable; for multivariable subgroups use
+    :func:`pycatdap.error.discover_error_slices`.
 
     Attributes
     ----------
@@ -71,6 +70,18 @@ class Slice:
     delta_aic : float
         ΔAIC of the parent variable against the label column. Shared by
         all slices on the same variable.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> y_true = df.pop("Survived")
+    >>> y_pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> top = pycatdap.error_analysis(df, y_true, y_pred).top_slices[0]
+    >>> top.variable, top.category, top.error_category
+    ('Sex', 'Female', 'FP')
+    >>> float(round(top.error_rate, 2))
+    0.27
     """
 
     variable: str
@@ -85,10 +96,10 @@ class Slice:
 
 @dataclass(frozen=True)
 class ErrorAnalysisResult:
-    """Result container for :func:`pycatdap.error_analysis` (H-0011).
+    """Result container for :func:`pycatdap.error_analysis`.
 
     Mirrors the immutability discipline established by
-    :class:`pycatdap.TargetAnalysisResult` (H-0009): every container
+    :class:`pycatdap.TargetAnalysisResult`: every container
     field is locked down at construction time so downstream code cannot
     silently mutate the result.
 
@@ -98,7 +109,7 @@ class ErrorAnalysisResult:
         The task auto-detected by ``_detect_task`` or supplied by the
         caller via ``task=``.
     label_kind : {"error_label", "confusion_label", "residual_label"}
-        Which Phase G labeller produced the synthetic response column.
+        Which labeller produced the synthetic response column.
     response_name : str
         Name of the synthetic label column injected into ``df`` before
         the internal ``target_analysis()`` call.
@@ -138,10 +149,22 @@ class ErrorAnalysisResult:
         :func:`pycatdap.error_analysis` wrapper always supplies them.
     y_proba : ndarray or None
         Positive-class probabilities for binary classification, retained
-        so the :meth:`calibration_curve` delegation method can render
-        (H-0013 Phase K). Frozen at construction; defaults to ``None`` —
+        so the :meth:`calibration_curve` delegation method can render.
+        Frozen at construction; defaults to ``None`` —
         :func:`pycatdap.error_analysis` only populates it when the caller
         passes ``y_proba=``. Calibration requires 0/1-encoded ``y_true``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> y_true = df.pop("Survived")
+    >>> y_pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> result = pycatdap.error_analysis(df, y_true, y_pred)
+    >>> result.task, result.n_correct, result.n_incorrect
+    ('classification', 1708, 493)
+    >>> list(result.to_divexplorer_format().columns)[:3]
+    ['description', 'size', 'error_rate']
     """
 
     task: Literal["classification", "regression"]
@@ -290,7 +313,7 @@ class ErrorAnalysisResult:
     # ------------------------------------------------------------------
 
     def to_plotly_json(self) -> dict[str, Any]:
-        """Return per-section Plotly figure specs (DP-4).
+        """Return per-section Plotly figure specs.
 
         Sections:
         - ``feature_ranking``: horizontal bar of ΔAIC per variable
@@ -512,9 +535,8 @@ class ErrorAnalysisResult:
     ) -> Any:
         """Plot the confusion matrix using the stored ``y_true`` / ``y_pred``.
 
-        Works for both binary and multi-class classification (per
-        H-0012 §F-ter: "the wrapper falls back to ``error_label`` on
-        multi-class, but the heatmap renders any N×N matrix").
+        Works for both binary and multi-class classification: the heatmap renders
+        any N×N matrix.
 
         Parameters
         ----------
@@ -604,8 +626,8 @@ class ErrorAnalysisResult:
         """Plot a calibration reliability diagram from the stored labels.
 
         Binary classification only, and only when probabilities were
-        supplied to :func:`pycatdap.error_analysis` via ``y_proba=``
-        (H-0013 Phase K). ``y_true`` must be 0/1-encoded.
+        supplied to :func:`pycatdap.error_analysis` via ``y_proba=``.
+        ``y_true`` must be 0/1-encoded.
 
         Parameters
         ----------

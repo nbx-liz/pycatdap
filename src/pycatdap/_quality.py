@@ -1,7 +1,7 @@
-"""Shared quality-scan helpers (H-0008 PR-D1).
+"""Shared quality-scan helpers.
 
 Lifted out of :mod:`pycatdap.profile` so that the upcoming
-:func:`pycatdap.quality_report` (H-0008 PR-D2) and :mod:`pycatdap.suite`
+:func:`pycatdap.quality_report` and :mod:`pycatdap.suite`
 (PR-D5) can reuse the same warning logic without circular imports.
 
 This module is intentionally side-effect-free: callers build their
@@ -46,6 +46,15 @@ class QualityWarning:
     metric : float
         The numeric value that triggered the warning (e.g. missing rate,
         cardinality ratio).
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> import pycatdap
+    >>> df = pd.DataFrame({"constant": ["a"] * 10, "x": [0, 1] * 5})
+    >>> warning = pycatdap.quality_report(df).warnings[0]
+    >>> warning.column, warning.kind, warning.severity
+    ('constant', 'constant', 'warning')
     """
 
     severity: WarningSeverity

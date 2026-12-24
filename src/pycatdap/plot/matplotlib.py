@@ -311,21 +311,22 @@ def plot_target(
 
     Auto-dispatch by dtype combination (when ``kind='auto'``):
 
-    - categorical target × categorical explanatory (≤ 8 levels) -> stacked bar
-    - categorical target × categorical explanatory (> 8 levels) -> mosaic
-    - categorical target × continuous explanatory -> grouped violin
-    - boolean target × continuous explanatory -> overlaid histograms
+    - categorical target × categorical explanatory -> stacked bar
+    - categorical/boolean target × continuous explanatory -> grouped violin
+    - continuous target × categorical explanatory -> box
+    - continuous target × continuous explanatory -> scatter
 
     Parameters
     ----------
     df : DataFrame
         Source data.
     target : str
-        Target (response) column. Must be categorical.
+        Target (response) column. Categorical, boolean, or continuous.
     explanatory : str
         Explanatory column. May be categorical or continuous.
-    kind : {'auto', 'stacked', 'mosaic', 'violin', 'box', 'hist'}
-        Plot kind. ``'auto'`` dispatches by dtype.
+    kind : str
+        ``'auto'`` (dispatch by dtype), ``'stacked'``, ``'mosaic'``,
+        ``'violin'``, ``'box'``, ``'hist'``, ``'scatter'`` or ``'bin_means'``.
     bins : int, sequence of float, or None
         Binning for continuous explanatory (passed to
         :func:`pycatdap.target_summary` when relevant).
@@ -640,7 +641,7 @@ def aic_heatmap(
     cmap: str = "RdYlGn_r",
     **kwargs: Any,
 ) -> Axes:
-    """Diverging ΔAIC heatmap (H-0006).
+    """Diverging ΔAIC heatmap.
 
     Parameters
     ----------
@@ -656,7 +657,7 @@ def aic_heatmap(
         Pass ``None`` to disable.
     cmap : str
         Diverging colormap name. Default ``'RdYlGn_r'`` paints negative
-        (informative) ΔAIC green and positive red, matching Issue #13.
+        (informative) ΔAIC green and positive red.
     **kwargs
         Forwarded to :meth:`matplotlib.axes.Axes.imshow`.
 
@@ -772,7 +773,7 @@ def association_plot(
     cmap: str = "RdBu_r",
     **kwargs: Any,
 ) -> Axes:
-    """vcd-style heatmap of Pearson standardized residuals (H-0006).
+    """vcd-style heatmap of Pearson standardized residuals.
 
     Parameters
     ----------
@@ -963,7 +964,7 @@ def plot_confusion(
     show_values: bool = True,
     **kwargs: Any,
 ) -> Axes:
-    """Confusion matrix heatmap (H-0012 Phase I, matplotlib backend).
+    """Confusion matrix heatmap (matplotlib backend).
 
     Multi-class capable (N×N grid for any N).
 
@@ -1053,12 +1054,12 @@ def plot_confusion_by_slice(
     cmap: str = "Blues",
     **kwargs: Any,  # noqa: ARG001
 ) -> Figure:
-    """Per-category small-multiples of confusion matrices (H-0012 Phase I).
+    """Per-category small-multiples of confusion matrices.
 
     Multi-panel grid: one confusion matrix per category of ``var``.
 
     Returns ``matplotlib.figure.Figure`` (intentional exception to the
-    Axes convention — see H-0012 §F-bis). Does NOT accept ``ax=``.
+    Axes convention). Does NOT accept ``ax=``.
 
     Parameters
     ----------
@@ -1068,7 +1069,7 @@ def plot_confusion_by_slice(
         Labels aligned to ``df``.
     var : str
         Column in ``df`` to slice on. Continuous numeric columns must be
-        pre-binned (the function does not auto-bin; see Phase J's
+        pre-binned (the function does not auto-bin; see
         ``residual_by_category`` for a continuous-aware analogue).
     labels : list or None
         Class order shared across panels.
@@ -1170,7 +1171,7 @@ def residual_plot(
     ax: Axes | None = None,
     **kwargs: Any,
 ) -> Axes:
-    """Residual diagnostic plot (H-0012 Phase J, matplotlib backend).
+    """Residual diagnostic plot (matplotlib backend).
 
     Parameters
     ----------
@@ -1375,7 +1376,7 @@ def residual_pool_plot(
     ax: Axes | None = None,
     **kwargs: Any,
 ) -> Axes:
-    """Visualise the AIC pooling boundaries of |residual| (H-0012 Phase J).
+    """Visualise the AIC pooling boundaries of |residual|.
 
     Plots an absolute-residual histogram with vertical lines at the
     AIC-pooled bin boundaries derived from
@@ -1427,7 +1428,7 @@ def calibration_curve(
     ax: Axes | None = None,
     **kwargs: Any,
 ) -> Axes:
-    """Reliability diagram (H-0013 Phase K, matplotlib backend).
+    """Reliability diagram (matplotlib backend).
 
     Plots observed positive-rate vs mean predicted probability per bin, with a
     ``y = x`` perfect-calibration reference and Wilson 95% CI error bars. See
@@ -1489,7 +1490,7 @@ def regression_calibration_curve(
     ax: Axes | None = None,
     **kwargs: Any,
 ) -> Axes:
-    """Regression calibration diagram (H-0015 PR-M3, matplotlib backend).
+    """Regression calibration diagram (matplotlib backend).
 
     Plots per-band ``pred_mean`` vs ``actual_mean`` with a ``y = x`` reference
     spanning the data range (not clamped to ``[0, 1]``) and a normal CI on the
@@ -1554,7 +1555,7 @@ def multiclass_calibration_curve(
     ax: Axes | None = None,
     **kwargs: Any,
 ) -> Axes:
-    """Multi-class one-vs-rest reliability diagram (H-0015 PR-M3, matplotlib).
+    """Multi-class one-vs-rest reliability diagram (matplotlib).
 
     Overlays one reliability curve per class on a shared ``[0, 1]`` square
     with a single ``y = x`` reference. See

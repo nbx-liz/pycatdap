@@ -1,4 +1,4 @@
-"""Multivariable error-slice discovery (H-0014 Phase L, PR-L3).
+"""Multivariable error-slice discovery.
 
 :func:`discover_error_slices` is the public entry point. It composes
 existing pycatdap machinery rather than reinventing it:
@@ -256,11 +256,12 @@ def discover_error_slices(
       the error category is ``"incorrect"``.
     - **Regression**: ``|y_true - y_pred|`` is AIC-binned via
       :func:`abs_residual_pool` and the largest-residual bin becomes a binary
-      ``"high_residual"`` error category (design D1, H-0015 §B). The downstream
+      ``"high_residual"`` error category. The downstream
       2-category contingency / measure / support-pruning machinery is shared.
 
     Continuous explanatory columns are AIC-binned. The search is support-pruned
-    (Apriori) — see HISTORY H-0014 §C for why pruning is on support, not ΔAIC.
+    (Apriori) . Pruning is
+    on support, not on ΔAIC, which has no monotone bound.
 
     Parameters
     ----------
@@ -304,6 +305,19 @@ def discover_error_slices(
     ------
     ValueError
         On length mismatch or invalid ``min_support``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import discover_error_slices
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> X = df[["Class", "Sex", "Age"]]
+    >>> result = discover_error_slices(X, df["Survived"], pred, max_vars=2, top_k=3)
+    >>> len(result.slices)
+    3
+    >>> result.slices[0].description
+    'Class = 3rd × Sex = Female'
     """
     task = _detect_task(np.asarray(y_true), np.asarray(y_pred))
 

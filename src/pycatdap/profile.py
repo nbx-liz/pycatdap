@@ -1,4 +1,4 @@
-"""One-call EDA report API (H-0007 Phase C).
+"""One-call EDA report API.
 
 Wraps :func:`pycatdap.describe`, :func:`pycatdap.association_matrix`,
 :func:`pycatdap.target_summary`, and :func:`pycatdap.catdap2` behind a
@@ -7,7 +7,7 @@ holds frozen dataclasses for variable cards and quality warnings, plus
 the m x m AIC association matrix, and (when a response is given) the
 top CATDAP-02 subsets.
 
-HTML rendering via ``.to_html()`` lands in PR-C2 (jinja2 template).
+HTML rendering via ``.to_html()`` uses a jinja2 template.
 This module provides the data layer and ``show / to_dict /
 to_plotly_json`` methods.
 """
@@ -59,6 +59,16 @@ class VariableCard:
     intervals : list of float or None
         AIC-optimal bin boundaries for a continuous column. ``None`` for
         non-continuous columns or when binning was not computed.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> card = pycatdap.profile(df, response="Survived").variables[1]
+    >>> card.name, card.kind, card.n_unique
+    ('Sex', 'categorical', 2)
+    >>> bool(card.delta_aic_vs_response < 0)
+    True
     """
 
     name: str
@@ -96,6 +106,16 @@ class ProfileResult:
     n_rows, n_cols : int
         Convenience accessors mirroring ``overview['n_rows']`` and
         ``overview['n_cols']``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> report = pycatdap.profile(df, response="Survived")
+    >>> report.n_rows, report.n_cols
+    (2201, 4)
+    >>> [card.name for card in report.variables]
+    ['Class', 'Sex', 'Age', 'Survived']
     """
 
     overview: dict[str, Any] = field(repr=False)
@@ -175,7 +195,7 @@ class ProfileResult:
         )
 
     def to_html(self, path: str | Path | None = None) -> str:
-        """Render a single-file HTML report (H-0007 PR-C2).
+        """Render a single-file HTML report.
 
         Plotly figures are embedded inline (``include_plotlyjs="inline"``)
         so the file is fully self-contained and viewable offline.
@@ -264,7 +284,7 @@ class ProfileResult:
         }
 
     def to_plotly_json(self) -> dict[str, Any]:
-        """Return per-section Plotly figure specs for LizyStudio (DP-4).
+        """Return per-section Plotly figure specs for LizyStudio.
 
         Builds the specs directly (no plotly dependency) for consumption
         by ``react-plotly.js`` or any Plotly renderer. Currently exposes
@@ -288,7 +308,7 @@ def profile(
     top_k_subsets: int = 5,
     quality_thresholds: dict[str, float] | None = None,
 ) -> ProfileResult:
-    """Build a one-call EDA report (H-0007 Phase C).
+    """Build a one-call EDA report.
 
     Wraps :func:`pycatdap.describe`, :func:`pycatdap.association_matrix`,
     :func:`pycatdap.target_summary` (when ``response`` is given), and
@@ -307,7 +327,7 @@ def profile(
         Forwarded to :func:`pycatdap.association_matrix` for binning
         continuous explanatories.
     criterion : {"aic", "aicc", "bic"}
-        Penalty family for the Gaussian regression cells (H-0005).
+        Penalty family for the Gaussian regression cells.
     top_k_subsets : int
         ``nvar`` value passed to :func:`pycatdap.catdap2` when
         ``response`` is set. Default 5.
@@ -331,9 +351,11 @@ def profile(
     --------
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
-    >>> p = pycatdap.profile(df, response="Survived")
-    >>> p.n_rows == len(df)
-    True
+    >>> report = pycatdap.profile(df, response="Survived")
+    >>> report.response
+    'Survived'
+    >>> list(report.association.shape)
+    [4, 4]
     """
     if response is not None and response not in df.columns:
         msg = f"profile: response column not found: {response!r}"

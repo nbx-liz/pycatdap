@@ -34,6 +34,16 @@ class Catdap1Result:
     total : pd.Series
         Per-column non-null count from the input data.  Note: pairwise
         observation counts used in AIC may differ when NaN values exist.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.catdap1(df, response_names=["Survived"])
+    >>> result.aic_order["Survived"]
+    ['Sex', 'Class', 'Age']
+    >>> int(result.total["Survived"])
+    2201
     """
 
     tway_tables: Mapping[tuple[str, str], pd.DataFrame] = field(repr=False)
@@ -60,9 +70,7 @@ class Catdap1Result:
 
         Notes
         -----
-        Implements the contract from BLUEPRINT.md §5.7 / DP-4 (LizyStudio
-        integration). Multi-response handling and richer payloads will be
-        added in v0.3+ (Issue #12).
+        Suitable for ``react-plotly.js`` and any Plotly renderer.
         """
         response = str(self.aic.index[0])
         row = self.aic.loc[response].dropna()
@@ -146,6 +154,16 @@ def catdap1(
     ValueError
         If *data* is empty, has fewer than 2 columns, or a response
         name is missing.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = pycatdap.catdap1(df, response_names=["Survived"])
+    >>> result.aic_order["Survived"]  # most informative first
+    ['Sex', 'Class', 'Age']
+    >>> float(round(result.aic.loc["Survived", "Sex"], 1))
+    -432.5
     """
     responses = _validate_input(data, response_names)
     all_cols = list(data.columns)

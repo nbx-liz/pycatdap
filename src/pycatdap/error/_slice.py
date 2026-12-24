@@ -1,4 +1,4 @@
-"""Result containers for multivariable error-slice discovery (H-0014 PR-L2).
+"""Result containers for multivariable error-slice discovery.
 
 Introduces :class:`ErrorSlice` (a multivariable subgroup where an error
 category concentrates) and :class:`SliceDiscoveryResult` (the immutable
@@ -56,6 +56,17 @@ class ErrorSlice:
         automatically in ``__post_init__`` (``init=False``) so it can
         never drift from ``conditions``, regardless of how the instance
         is built.
+
+    Examples
+    --------
+    >>> from pycatdap.error import ErrorSlice
+    >>> item = ErrorSlice.from_conditions(
+    ...     (("Sex", "Male"), ("Class", "1st")),
+    ...     size=180, error_metric=0.34, delta_aic=-100.0,
+    ...     measure_value=-100.0, n_error_in_slice=62,
+    ... )
+    >>> item.description
+    'Sex = Male × Class = 1st'
     """
 
     conditions: tuple[tuple[str, str], ...]
@@ -130,24 +141,39 @@ class SliceDiscoveryResult:
     n_pruned : int
         Number of combinations skipped by support pruning. The pruning
         ratio ``n_pruned / (n_evaluated + n_pruned)`` quantifies the
-        search-space reduction (Issue #20 acceptance criterion).
+        search-space reduction.
     label_kind : str
-        Which Phase G labeller produced the synthetic response
+        Which labeller produced the synthetic response
         (``"error_label"`` etc.).
     truncated : bool
         ``True`` if the search hit ``max_candidates`` and stopped early.
         The returned slices are still a sound subset (real frequent cells
-        with correct support), just not exhaustive (H-0016).
+        with correct support), just not exhaustive.
     n_total : int
-        Total dataset row count. Denominator of DivExplorer ``support``
-        (H-0019). ``0`` only when built outside ``discover_error_slices``
+        Total dataset row count. Denominator of DivExplorer
+        ``support``. ``0`` only when built outside ``discover_error_slices``
         (then ``schema="divexplorer"`` raises unless ``n_total=`` is passed).
     base_error_rate : float
         Dataset-wide error rate. Subtracted to form DivExplorer
-        ``error_div`` (H-0019). The ``0.0`` default is a sentinel for
+        ``error_div``. The ``0.0`` default is a sentinel for
         "built outside ``discover_error_slices``", **not** a reliable
         overall rate — when constructing manually, pass
         ``overall_error_rate=`` to ``to_divexplorer_format(schema="divexplorer")``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import discover_error_slices
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> X = df[["Class", "Sex", "Age"]]
+    >>> result = discover_error_slices(X, df["Survived"], pred, max_vars=2)
+    >>> result.measure, result.truncated
+    ('aic', False)
+    >>> round(result.base_error_rate, 2)
+    0.22
+    >>> list(result.to_divexplorer_format(schema="divexplorer").columns)[:3]
+    ['support', 'itemset', 'error']
     """
 
     slices: tuple[ErrorSlice, ...]
