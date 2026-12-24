@@ -4591,3 +4591,104 @@ permissive データセット(heart_disease/titanic/iris/german_credit/penguins)
 - 親仕様: Issue #156、#47/H-0020(JNcharacter)
 - 下流制約: #21 / LizyStudio#579(GPL 非互換)
 - 公式ライセンス: catdap 1.3.5 `DESCRIPTION`/`AUTHORS`(Copyright ISM, GPL >=2)
+
+## 2026-12-24: `pycatdap.plotting` の deprecation（v1.0 API 整理）
+
+- ID: `H-0026`
+- Status: `proposed`
+- Scope: `API | docs`
+- Related: Issue #33、`BLUEPRINT.md §5.7`、`PLAN.md §5.5`、H-0001 / H-0002(v0.2 import path の維持)
+
+Gate-category: none
+
+### Context
+
+v0.3 で `pycatdap.plot`(backend dispatcher)と `pycatdap.plot.matplotlib`(実装)を導入し、
+v0.2 の `pycatdap.plotting` は 3 関数(`aic_comparison_plot` / `barplot_twoway` /
+`mosaic_plot`)を再エクスポートする shim として残した。正規パスへの移行はコード上は完了
+しており、パッケージ内部で shim を import する箇所はない(`import pycatdap` でも読み込まれない)。
+
+残る問題は、旧パスの利用者に移行を促す仕組みがなく、自前の docs も旧パスを案内していること。
+#33 の前提条件は解消済み: #21 は closed、`load_hellogoodbye` の rename は loader 自体の撤去
+(H-0025)により不要。
+
+### Proposal
+
+1. **警告**: `src/pycatdap/plotting.py` の module 本体で `DeprecationWarning` を
+   `stacklevel=2` で 1 回発行する。文言は移行先 `pycatdap.plot.matplotlib` と、v2.0 で削除
+   されうることを示す。module は `sys.modules` にキャッシュされるため、発行はプロセスにつき
+   1 回になる。
+2. **期間**: v1.0.0 で警告を開始し、v1.x の間は shim を維持する。削除は早くとも v2.0.0 とし、
+   別の Proposal で扱う。
+3. **docs 移行**: 次を正規パスに変更する。
+   - `docs/getting-started/quickstart.md`
+   - `docs/tutorials/01-basic-catdap.ipynb`
+   - `docs/reference/plotting.md`(API 自動生成の対象を `pycatdap.plot.matplotlib` に変更し、
+     旧パスの deprecation 注記を追加)と `docs/reference/index.md`
+   - `docs/explanation/architecture.md`、`plot/__init__.py` と `plotting.py` の docstring
+   - `BLUEPRINT.md` §5.7
+4. **移行ガイド**: `CHANGELOG.md` の `Deprecated` と docs に置換例を記載する。
+
+関数のシグネチャと挙動、`pycatdap.plot` の dispatcher は変更しない。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/plotting.py` | import 時の `DeprecationWarning` |
+| `tests/test_plotting.py` | 正規パスの import に変更(検証内容は不変) |
+| `tests/test_plot_dispatch.py` | 警告の発行・回数・内部非依存のテストを追加 |
+| docs / `BLUEPRINT.md` / `CHANGELOG.md` | 上記 3, 4 |
+
+### Compatibility
+
+非破壊。旧パスは v1.x で従来どおり動作し、同じ関数オブジェクトを返す。
+
+- `-W error` や pytest の `filterwarnings = error` を使う利用者では、旧パスの import が
+  例外になる。移行先への置換で解消する。
+- Python の既定フィルタは `DeprecationWarning` を `__main__` 起点のものだけ表示する。旧パスを
+  ライブラリ経由で使う場合は既定では見えず、`-W default` 等で表示される(試作で確認)。
+- 同一プロセスで別の module が先に旧パスを import すると、警告はその module に帰属し、後続の
+  import では発行されない。
+
+### Alternatives Considered
+
+- **A1: module `__getattr__`(PEP 562)でアクセスごとに警告** — 利用箇所ごとに帰属できるが、
+  #33 の「1 セッション 1 回」を満たすには発行済みフラグ(module 状態)が必要になる。3 関数の
+  shim には過剰。却下。
+- **A2: 関数を wrapper 化して呼び出し時に警告** — 旧パスと正規パスの関数が同一オブジェクトで
+  あるという既存の保証(`test_legacy_and_canonical_share_implementation`)を壊す。却下。
+- **A3: `FutureWarning` を使う** — 既定で常に表示されるが、エンドユーザー向けの分類であり、
+  API の deprecation には `DeprecationWarning` が慣例。却下。
+- **A4: v1.0 で shim を削除** — 警告期間なしの破壊的変更になる。却下。
+- **A5: 警告せず恒久維持** — 実装コストは最小だが、同じ API に 2 つの入口が残り続ける。却下。
+
+### Acceptance Criteria
+
+- [ ] 旧パスと正規パスの両方が動作し、同一の関数オブジェクトを返す。
+- [ ] 新規プロセスで旧パスを複数回 import しても、`DeprecationWarning` は 1 回だけ発行され、
+      import した側のファイルに帰属する(subprocess で検証)。
+- [ ] 新規プロセスで `import pycatdap` と正規パスの import を行っても、`pycatdap.plotting` が
+      `sys.modules` に存在せず、本 deprecation の警告が出ない。
+- [ ] `src/`・docs・notebook に、deprecation の説明以外で旧パスを使う箇所がない。
+- [ ] `CHANGELOG.md` と docs に移行ガイドがある。
+- [ ] `make ci`、`mkdocs build --strict`、notebook テストが green。
+
+### Decision
+
+- Date: `(pending)`
+- Result: `proposed`
+- Notes: 実装は承認後。v1.0.0 のリリース時期と `Development Status` classifier の変更は本
+  Proposal の対象外。
+
+### Migration
+
+```python
+# before (deprecated in v1.0)
+from pycatdap.plotting import mosaic_plot
+
+# after: matplotlib implementation, identical behavior
+from pycatdap.plot.matplotlib import mosaic_plot
+```
+
+backend を切り替える場合は `pycatdap.plot` の dispatcher(`backend="plotly"`)を使う。
