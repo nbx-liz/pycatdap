@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it with this entry, and cite the original method listed under references.
+type: software
+title: pycatdap
+abstract: Python implementation of CATDAP, with AIC-based data profiling and error analysis for machine learning models.
+authors:
+  - name: nbx-liz
+repository-code: https://github.com/nbx-liz/pycatdap
+url: https://nbx-liz.github.io/pycatdap/
+license: MIT
+keywords:
+  - statistics
+  - categorical data
+  - AIC
+  - CATDAP
+references:
+  - type: report
+    title: CATDAP, A Categorical Data Analysis Program Package
+    authors:
+      - family-names: Katsura
+        given-names: Koichi
+      - family-names: Sakamoto
+        given-names: Yosiyuki
+    institution:
+      name: The Institute of Statistical Mathematics
+    collection-title: Computer Science Monographs
+    number: "14"
+    year: 1980

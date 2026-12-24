@@ -1,5 +1,7 @@
 # pysubgroup interoperability
 
+<!-- snippet: requires=pysubgroup -->
+
 [pysubgroup](https://github.com/flemmerich/pysubgroup) is a popular Python library
 for **subgroup discovery** — finding interpretable conditions (conjunctions of
 selectors) under which a target behaves unusually. pycatdap exposes its
@@ -11,7 +13,7 @@ same ΔAIC criterion pycatdap's native `discover_error_slices` uses.
     `AICMeasure` ships as of this release (H-0018, [issue #31](https://github.com/nbx-liz/pycatdap/issues/31)).
     pysubgroup is an **optional** dependency. The measure is designed for
     pysubgroup's `BeamSearch` / `SimpleDFS`; see
-    [Scope](#scope-beamsearch--simpledfs-not-apriori) for why Apriori / DFS are
+    [Scope](#scope-beamsearch-simpledfs-not-apriori) for why Apriori / DFS are
     out of scope.
 
 ## Install

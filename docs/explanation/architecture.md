@@ -245,6 +245,7 @@ From [HISTORY.md H-0002 §G](https://github.com/nbx-liz/pycatdap/blob/main/HISTO
 
 All result types follow the same contract:
 
+<!-- snippet: skip -->
 ```python
 @dataclass
 class SomeResult:

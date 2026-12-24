@@ -1,0 +1,30 @@
+name: Bug report
+description: Something gives a wrong result or an error
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example that shows the problem
+      description: Use a bundled dataset such as `load_titanic()` or a small DataFrame. Do not paste confidential data.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Full error message
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: pycatdap 1.0.0, Python 3.12, pandas 2.3, Windows 11
+    validations:
+      required: true

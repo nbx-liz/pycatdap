@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a change or an addition
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: A sketch of the call you would like to write is useful.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?

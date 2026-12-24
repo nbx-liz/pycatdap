@@ -2015,9 +2015,9 @@ m = pycatdap.association_matrix(df, measure="cramers_v")
 
 ### Decision
 
-- Date: `TBD`
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.6.0 でリリース済み。2026-12-25 に状態を整合)
-- Notes: PR-D0(本 PR)で Proposal 承認待ち。
+- Notes: PR-D0 で Proposal を提出。
 
 ### Migration
 
@@ -2139,9 +2139,9 @@ v0.6.0 PyPI ship 直後の architect レビュー(2026-05-28)で「**Phase G(v0.
 
 ### Decision
 
-- Date: `TBD`
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.6.1 でリリース済み。2026-12-25 に状態を整合)
-- Notes: PR-E0(本 PR)で Proposal 承認待ち。
+- Notes: PR-E0 で Proposal を提出。
 
 ### Migration
 
@@ -2303,9 +2303,9 @@ Penguins は Phase G が **binary だけ** をサポートする v0.7.0 時点�
 
 ### Decision
 
-- Date: `TBD`
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.7.0 でリリース済み。2026-12-25 に状態を整合)
-- Notes: PR-F0(本 PR)で Proposal 承認待ち。
+- Notes: PR-F0 で Proposal を提出。
 
 ### Migration
 
@@ -2572,9 +2572,9 @@ codes = _codes_from_boundaries(values, boundaries)  # np.digitize against ascend
 
 ### Decision
 
-- Date: `TBD`
+- Date: `2026-05-29`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.8.0 でリリース済み。2026-12-25 に状態を整合)
-- Notes: PR-G0(本 PR)で Proposal 承認待ち。
+- Notes: PR-G0 で Proposal を提出。
 
 ### Migration
 
@@ -2886,9 +2886,9 @@ cross-check で「`tests/test_error_analysis_result.py` に 12 箇所の直接�
 
 ### Decision
 
-- Date: `TBD`
+- Date: `2026-05-29`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.9.0 でリリース済み。2026-12-25 に状態を整合)
-- Notes: PR-H0(本 PR)で Proposal 承認待ち。
+- Notes: PR-H0 で Proposal を提出。
 
 ### Migration
 
@@ -3577,7 +3577,7 @@ pycatdap.error.discover_error_slices(
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-05-31`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.12.1 でリリース済み。2026-12-25 に状態を整合)
 - Notes: incident 2026-05-30 (memory `incident_discover_slices_oom`) の恒久対策。実装は memory-safe TDD で行う (キャップ検証は小規模合成データのみ)。
 
@@ -3682,7 +3682,7 @@ pycatdap.datasets.fetch_mushroom() -> pd.DataFrame        # 8,124 × 23
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: 純粋な API 追加。network smoke は個別実行で検証 (`make test-all` は D4 同様
   ハングするため使わない — memory `feedback_make_ci_d4_network_hang`)。
@@ -3819,7 +3819,7 @@ optional で、未導入環境の挙動は不変。`pycatdap.measures` の impor
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: DP-6 の具体化。BeamSearch 専用スコープ (Apriori 非対応) は H-0014 §C の帰結。
   **依存方針の修正 (PR #154 CI 失敗を受けて)**: 当初案は `[subgroup]` extra + `dev`
@@ -3964,7 +3964,7 @@ class SliceDiscoveryResult:
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: schema 引数 (additive) をユーザー判断で採用。divexplorer は #31 と同じく
   pyproject 非追加・cross-test は CI skip / ローカル検証。
@@ -4166,7 +4166,7 @@ bench:
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: Phase 1 のみ。nightly 非ブロッキング CI / 履歴チャート / PR delta コメント /
   20% 回帰ゲートは follow-up issue に分離(本 Proposal のスコープ外)。
@@ -4282,7 +4282,7 @@ push する。1 リポジトリ 1 Pages のため、benchmark チャートを公
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: Phase 2 のみ。Phase 3(src 変更 PR での PR-delta コメント)は別 PR / issue #161 に
   残す。閾値 150% は暫定で運用後に調整。**運用注意**: scheduled workflow は default branch
@@ -4375,7 +4375,7 @@ src 変更 PR でベンチが走るようにする(既存 plumbing paths はそ�
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: これで #161(Phase 2+3)は実装完了。閾値・subset 構成は運用後に調整可。
 
@@ -4459,7 +4459,7 @@ calibration モジュールは既に同問題を回避済(H-0013 §B-bis: 確率
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: auto パス限定のハード化。マージ最適化(A2)は別途必要なら #164 に残す。
 
@@ -4577,7 +4577,7 @@ permissive データセット(heart_disease/titanic/iris/german_credit/penguins)
 
 ### Decision
 
-- Date: `(pending)`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
 - Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: 2 PR に分割(A: HelloGoodbye / B: HealthData)。各々自己完結で green。
 
@@ -4765,7 +4765,7 @@ v1.0.0 以降は Semantic Versioning により公開 API の変更が major 更�
 - [x] 公開 module の `__all__` に private 名がなく、全ての名前が解決できる。
 - [x] `from pycatdap.datasets import *` が loader 以外を取り込まない。
 - [x] `_detect_task` 等の明示的な import が動作する(既存テスト)。
-- [ ] 安定性ポリシーが docs にある(v1.0.0 の docs 整備 PR で追加)。
+- [x] 安定性ポリシーが docs にある(`docs/project/versioning.md`)。
 
 ### Decision
 

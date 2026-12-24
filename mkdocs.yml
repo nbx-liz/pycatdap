@@ -69,20 +69,38 @@ nav:
       - ML slice discovery & drift: tutorials/14-ml-slice-discovery-and-drift.ipynb
   - How-to Guides:
       - how-to/index.md
+      - Interpret ΔAIC values: how-to/interpret-delta-aic.md
+      - Choose bins: how-to/choose-binning.md
+      - Use another measure: how-to/custom-measure.md
+      - Find error slices: how-to/find-error-slices.md
+      - Compare two models: how-to/compare-models.md
+      - Use with scikit-learn: how-to/scikit-learn.md
+      - Detect drift: how-to/detect-drift.md
+      - Check data in CI: how-to/ci-data-checks.md
+      - Share results: how-to/share-reports.md
   - API Reference:
       - reference/index.md
       - catdap1: reference/catdap1.md
       - catdap2: reference/catdap2.md
-      - plotting: reference/plotting.md
+      - Exploratory analysis: reference/eda.md
+      - error: reference/error.md
+      - plot: reference/plot.md
+      - plot.matplotlib: reference/plotting.md
+      - plot.plotly: reference/plotly.md
+      - measures: reference/measures.md
+      - suite: reference/suite.md
       - datasets: reference/datasets.md
   - Explanation:
       - explanation/index.md
       - AIC Foundations: explanation/aic-foundations.md
       - Architecture: explanation/architecture.md
+  - FAQ: faq.md
   - Interop:
       - DivExplorer: interop/divexplorer.md
       - pysubgroup: interop/pysubgroup.md
   - Project:
+      - Upgrading to 1.0: project/upgrading-to-1.0.md
+      - Versioning: project/versioning.md
       - Roadmap: project/roadmap.md
       - Performance: performance.md
       - Changelog: project/changelog.md
@@ -98,6 +116,7 @@ plugins:
             docstring_style: numpy
             members_order: source
             show_root_heading: true
+            show_root_full_path: false
             show_signature_annotations: true
             separate_signature: true
             merge_init_into_class: true

@@ -10,7 +10,7 @@
 
 ## 1. ビジョン
 
-pycatdap は CATDAP (Sakamoto & Katsura, 1980) の Python 実装を起点に、
+pycatdap は CATDAP (Katsura & Sakamoto, 1980) の Python 実装を起点に、
 **AIC ベースの EDA + ML 誤差分析ライブラリ** へと進化する。
 
 差別化軸:
@@ -273,9 +273,9 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 - **任意依存(Extras)**:
   - `[plot]`: `matplotlib`, `statsmodels`
   - `[plotly]`: `plotly`, `jinja2`
-  - `[widget]`: `anywidget`
-  - `[data]`: `requests`, `scikit-learn`(fetch 用)
-  - `[all]`: 上記全部
+  - `[data]`: `scikit-learn`(fetch 用)
+  - `[tutorial]`: `seaborn`(tutorial 05 用)
+  - `[all]`: `[plot]` + `[plotly]` + `[data]`
 - `scipy` は任意。`scipy.special.xlogy` があれば使い、なければ自前実装にフォールバック
 
 ---
