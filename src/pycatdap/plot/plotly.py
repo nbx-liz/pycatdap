@@ -24,6 +24,25 @@ if TYPE_CHECKING:
     from pycatdap.catdap2 import Catdap2Result
     from pycatdap.error.calibration import Strategy
 
+__all__ = [
+    "aic_comparison_plot",
+    "aic_heatmap",
+    "association_plot",
+    "barplot_twoway",
+    "calibration_curve",
+    "mosaic_plot",
+    "multiclass_calibration_curve",
+    "plot_confusion",
+    "plot_confusion_by_slice",
+    "plot_missing",
+    "plot_target",
+    "plot_variable",
+    "regression_calibration_curve",
+    "residual_by_category",
+    "residual_plot",
+    "residual_pool_plot",
+]
+
 
 def _import_plotly() -> Any:
     """Import plotly.graph_objects or raise with install instructions."""

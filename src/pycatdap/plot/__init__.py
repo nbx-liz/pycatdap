@@ -491,6 +491,4 @@ __all__ = [
     "plot_pair",
     "plot_target",
     "plot_variable",
-    "_resolve_pair_response",
-    "_resolve_target_kind",
 ]

@@ -1,6 +1,8 @@
 """Sample datasets for CATDAP analysis.
 
-Bundled datasets from the R ``catdap`` package for testing and examples.
+``load_*`` functions read small datasets bundled with the package.
+``fetch_*`` functions download larger ones on first use and need the
+``[data]`` extra (scikit-learn).
 """
 
 from __future__ import annotations
@@ -10,6 +12,20 @@ from importlib import resources
 from pathlib import Path
 
 import pandas as pd
+
+__all__ = [
+    "fetch_adult_income",
+    "fetch_bank_marketing",
+    "fetch_california_housing",
+    "fetch_compas",
+    "fetch_mushroom",
+    "fetch_wine_quality",
+    "load_german_credit",
+    "load_heart_disease",
+    "load_iris",
+    "load_penguins",
+    "load_titanic",
+]
 
 
 def _data_path(filename: str) -> Path:
