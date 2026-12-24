@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `pycatdap.datasets` と両 plot backend に `__all__` を追加した。名前を指定した import は
   従来どおり動作する。`from pycatdap.datasets import *` は loader だけを取り込む。
 
+### Security
+
+- ドキュメントサイトから、第三者のスクリプト `polyfill.io` の読み込みを削除した (#182)。Python パッケージには
+  影響しない。
+
 ### Deprecated
 
 - `pycatdap.plotting` を非推奨化 (#33, H-0026)。import 時に `DeprecationWarning` を
