@@ -61,7 +61,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install docs dependencies
-        run: uv sync --frozen --group docs --group notebooks --extra all --extra tutorial
+        run: uv sync --frozen --group docs --group notebooks --extra all
 
       - name: Build docs (strict mode)
         env:
