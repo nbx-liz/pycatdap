@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,6 +18,8 @@ from pycatdap.error import (
     compare_cohorts,
     detect_drift,
 )
+
+ROOT = Path(__file__).parents[1]
 
 
 def _two_cohorts(
@@ -121,13 +124,23 @@ def test_response_delta_present_when_response_given() -> None:
     assert cmp.response_delta is not None
     assert "shift" in cmp.response_delta.columns
     assert set(cmp.response_delta["variable"]) == {"feat", "age"}
-    # a shift in either direction is a change, so its magnitude ranks (H-0028)
-    assert cmp.response_delta["shift"].abs().is_monotonic_decreasing
     # response column itself is excluded from the feature comparison
     assert "target" not in set(cmp.summary["variable"])
     # to_html exercises the has_response branch
     pytest.importorskip("jinja2")
     assert "Response-relationship shift" in cmp.to_html()
+
+
+def test_response_delta_ranks_by_the_size_of_the_shift() -> None:
+    """A shift in either direction is a change, so its size ranks (H-0028)."""
+    target = [0, 0, 0, 0, 1, 1, 1, 1]
+    a = pd.DataFrame({"target": target, "x": list("abababab"), "y": list("aaababbb")})
+    b = pd.DataFrame({"target": target, "x": list("aaaabbbb"), "y": list("abababab")})
+    table = compare_cohorts(a, b, response="target").response_delta
+    assert table is not None
+    # the signed order would be y, x
+    assert table["variable"].tolist() == ["x", "y"]
+    assert table["shift"].iloc[0] < 0 < table["shift"].iloc[1]
 
 
 def test_response_not_in_both_cohorts_yields_no_response_delta() -> None:
@@ -234,19 +247,40 @@ def test_detect_drift_ranking_matches_the_cohort_summary() -> None:
     assert ranking.index.tolist() == list(range(train.shape[1]))
 
 
-def test_drift_ranking_migration_restores_the_order_by_magnitude() -> None:
-    """The snippet in H-0028 gives back the order and labels before v1.1.0."""
-    ranking = detect_drift(*_german_cohorts()).drift_ranking
-    previous = ranking.sort_values(
-        "delta_aic", key=abs, ascending=False, ignore_index=True
-    )
-    assert previous["variable"].tolist()[:5] == [
-        "duration",
-        "age",
-        "purpose",
-        "credit_amount",
-        "employment",
-    ]
+def _published_migrations() -> dict[str, str]:
+    """The code that H-0028 and the changelog give to restore the old order."""
+    history = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
+    entry = history[history.index("- ID: `H-0028`") :]
+    snippet = re.search(r"### Migration\n\n```python\n(.*?)```", entry, re.DOTALL)
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    line = re.search(r"`(drift_ranking\.sort_values\([^`]*\))`", changelog)
+    assert snippet is not None
+    assert line is not None
+    return {"HISTORY.md": snippet[1], "CHANGELOG.md": f"previous = report.{line[1]}"}
+
+
+@pytest.mark.parametrize("source", ["HISTORY.md", "CHANGELOG.md"])
+def test_published_migration_restores_the_previous_ranking(source: str) -> None:
+    """Run the published code and compare every row and label (H-0028)."""
+    train, prod = _german_cohorts()
+    report = detect_drift(train, prod)
+    # the ranking as detect_drift built it before v1.1.0
+    summary = compare_cohorts(train, prod).summary[["variable", "delta_aic"]]
+    magnitude = summary["delta_aic"].abs()
+    assert magnitude.is_unique
+    before = summary.reindex(magnitude.sort_values(ascending=False).index)
+    before = before.reset_index(drop=True)
+
+    names = {
+        "detect_drift": detect_drift,
+        "train": train,
+        "prod": prod,
+        "report": report,
+    }
+    exec(_published_migrations()[source], names)
+    previous = names["previous"]
+    assert isinstance(previous, pd.DataFrame)
+    pdt.assert_frame_equal(previous, before)
     assert previous.query("delta_aic < 0").index.tolist() == [0, 1, 3]
 
 
