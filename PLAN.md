@@ -29,7 +29,7 @@ pycatdap は CATDAP (Katsura & Sakamoto, 1980) の Python 実装を起点に、
 ### マイルストーン一覧(実績 — 2026-12-24 に git tag と突合済み)
 
 EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新リリースは
-**v0.14.0**(2026-06-07)。下表は実際の git tag / CHANGELOG と一致する。
+**v1.1.0**(2026-12-25)。下表は実際の git tag / CHANGELOG と一致する。
 
 | Version | テーマ | 主要 Issue | 状態 |
 |---|---|---|---|
