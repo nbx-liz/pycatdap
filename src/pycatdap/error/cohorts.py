@@ -217,8 +217,9 @@ class DriftReport:
     ----------
     drift_ranking : pd.DataFrame
         ``variable`` / ``delta_aic`` for train-vs-prod cohort
-        membership, sorted by ``|delta_aic|`` descending (most-drifted
-        feature first).
+        membership, sorted by ``delta_aic`` ascending (strongest
+        evidence of drift first). A value of zero or more means that
+        there is no evidence of drift in that column.
     n_train, n_prod : int
         Row counts.
     error_rate_prod : float or None
@@ -405,10 +406,8 @@ def detect_drift(
     'Class'
     """
     comparison = compare_cohorts(df_train, df_prod)
+    # The summary is already sorted by ΔAIC ascending (H-0028).
     ranking = comparison.summary[["variable", "delta_aic"]].copy()
-    ranking = ranking.reindex(
-        ranking["delta_aic"].abs().sort_values(ascending=False).index
-    ).reset_index(drop=True)
 
     error_rate_prod: float | None = None
     if y_true is not None and y_pred is not None:

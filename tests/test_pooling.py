@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
 
 import numpy as np
+import pandas as pd
 import pytest
 
+from pycatdap import _pooling
+from pycatdap._aic import _safe_xlogy
 from pycatdap._pooling import (
     _MAX_AUTO_BINS,
     PoolingResult,
     _auto_accuracy,
+    _merge_greedily,
     equal_pooling,
     optimal_binning,
     unequal_pooling,
 )
+from pycatdap.datasets import load_german_credit, load_iris
 
 # ---------------------------------------------------------------------------
 # Helper to create response arrays aligned with continuous values
@@ -90,7 +96,7 @@ class TestPoolingResult:
 
 
 class TestEqualPooling:
-    """Tests for top-down equal-interval pooling (pool=0)."""
+    """Tests for the alias of unequal_pooling (H-0029)."""
 
     def test_returns_pooling_result(self) -> None:
         values, response = _make_bimodal_data()
@@ -127,7 +133,7 @@ class TestEqualPooling:
 
 
 class TestUnequalPooling:
-    """Tests for bottom-up unequal-interval pooling (pool=1)."""
+    """Tests for the greedy merge behind pool=0 and pool=1."""
 
     def test_returns_pooling_result(self) -> None:
         values, response = _make_bimodal_data()
@@ -161,6 +167,177 @@ class TestUnequalPooling:
         unequal_pooling(values, response, accuracy=1.0)
         np.testing.assert_array_equal(values, v_copy)
         np.testing.assert_array_equal(response, r_copy)
+
+
+# ---------------------------------------------------------------------------
+# One algorithm under both names (H-0029)
+# ---------------------------------------------------------------------------
+
+#: Boundaries before the two implementations became one.
+_PINNED = [
+    (load_iris, "Species", "Sepal.Length", [4.85, 5.45, 5.85, 7.05]),
+    (load_iris, "Species", "Sepal.Width", [2.45, 2.85, 2.95, 3.35]),
+    (load_iris, "Species", "Petal.Length", [2.45, 4.75, 5.15]),
+    (load_iris, "Species", "Petal.Width", [0.8, 1.35, 1.75]),
+    (
+        load_german_credit,
+        "class",
+        "duration",
+        [7.5, 9.5, 11.5, 12.5, 15.5, 34.5, 43.5],
+    ),
+    (
+        load_german_credit,
+        "class",
+        "age",
+        [25.5, 34.5, 36.5, 48.5, 52.5, 53.5, 61.5, 67.5, 69.0],
+    ),
+]
+
+
+@pytest.mark.parametrize("method", ["top_down", "bottom_up"])
+@pytest.mark.parametrize(
+    ("load", "response", "column", "expected"),
+    _PINNED,
+    ids=[case[2] for case in _PINNED],
+)
+def test_both_methods_keep_the_pinned_boundaries(
+    load: Callable[[], pd.DataFrame],
+    response: str,
+    column: str,
+    expected: list[float],
+    method: str,
+) -> None:
+    df = load()
+    result = optimal_binning(
+        df[column].to_numpy(float), df[response].to_numpy(object), method=method
+    )
+    assert result.boundaries == pytest.approx(expected)
+    codes = np.digitize(df[column], result.boundaries)
+    np.testing.assert_array_equal(result.codes, codes)
+
+
+def test_the_merge_exists_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """equal_pooling and top_down return what unequal_pooling returns."""
+    values, response = _make_bimodal_data()
+    marker = PoolingResult(codes=np.array([7]), boundaries=[42.0])
+    monkeypatch.setattr(_pooling, "unequal_pooling", lambda *args: marker)
+    assert equal_pooling(values, response, 1.0) is marker
+    for method in ("top_down", "bottom_up"):
+        assert optimal_binning(values, response, method, 1.0) is marker
+
+
+# ---------------------------------------------------------------------------
+# The merge makes the choices of a direct search
+# ---------------------------------------------------------------------------
+
+
+def _merge_directly(freq: np.ndarray) -> list[int]:
+    """Evaluate the formula for the whole table and every pair, at each step."""
+
+    def aic(table: np.ndarray) -> float:
+        share = table / table.sum(axis=0)
+        loglik = float(np.sum(_safe_xlogy(table, share)))
+        return -2.0 * loglik + 2.0 * (table.shape[0] - 1) * table.shape[1]
+
+    first = list(range(freq.shape[1]))
+    current = aic(freq)
+    while freq.shape[1] > 1:
+        best, change, kept = -1, 0.0, freq
+        for i in range(freq.shape[1] - 1):
+            merged = np.delete(freq, i + 1, axis=1).copy()
+            merged[:, i] = freq[:, i] + freq[:, i + 1]
+            if aic(merged) - current < change:
+                best, change, kept = i, aic(merged) - current, merged
+        if best < 0:
+            break
+        freq = kept
+        current += change
+        del first[best + 1]
+    return first
+
+
+def _random_table(kind: str, rng: np.random.Generator) -> np.ndarray:
+    bins, classes = int(rng.integers(2, 60)), int(rng.integers(2, 6))
+    rows = int(rng.choice([20, 60, 300, 5_000, 200_000]))
+    x = rng.integers(0, bins, rows)
+    if kind in ("trend", "mirrored"):
+        y = (rng.random(rows) < 0.2 + 0.6 * x / bins) * rng.integers(1, classes, rows)
+    elif kind == "noise":
+        y = rng.integers(0, classes, rows)
+    elif kind == "separated":  # merges inside a class are equal on paper
+        y = x * classes // bins
+    else:
+        y = x % classes
+    freq = np.zeros((classes, bins))
+    np.add.at(freq, (y, x), 1)
+    freq = freq[:, freq.sum(axis=0) > 0]
+    if kind == "mirrored":  # each merge has a twin, equal except for rounding
+        freq = np.hstack([freq, freq[:, ::-1]])
+    return freq
+
+
+@pytest.mark.parametrize(
+    "kind", ["trend", "noise", "separated", "alternating", "mirrored"]
+)
+def test_merges_equal_those_of_a_direct_search(kind: str) -> None:
+    rng = np.random.default_rng(0)
+    for _ in range(40):
+        freq = _random_table(kind, rng)
+        before = freq.copy()
+        assert _merge_greedily(freq).tolist() == _merge_directly(freq)
+        np.testing.assert_array_equal(freq, before)
+
+
+def test_a_tie_survives_the_rounding_of_many_classes() -> None:
+    """Column sums over 1,179,648 classes are off by more than 1e-11 of the AIC."""
+    m = 589_824
+    values = np.repeat([0.0, 1.0, 2.0], [3 * m, 2 * m, 3 * m])
+    response = np.concatenate(
+        [
+            np.repeat(np.arange(m), 3),
+            np.arange(2 * m),
+            np.repeat(np.arange(m, 2 * m), 3),
+        ]
+    )
+    result = optimal_binning(values, response, accuracy=1.0)
+    # Both merges give the same AIC, and the first pair wins
+    assert result.boundaries == [1.5]
+    assert np.bincount(result.codes).tolist() == [5 * m, 3 * m]
+
+
+def test_each_step_starts_from_the_aic_of_its_table(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    steps = []
+    best_merge = _pooling._best_merge
+
+    def checked(
+        terms: np.ndarray, pair_terms: np.ndarray, current: float, tolerance: float
+    ) -> tuple[int, float]:
+        steps.append(current)
+        assert current == pytest.approx(_pooling._aic_of_terms(terms), abs=1e-8)
+        return best_merge(terms, pair_terms, current, tolerance)
+
+    monkeypatch.setattr(_pooling, "_best_merge", checked)
+    _merge_greedily(_random_table("trend", np.random.default_rng(1)))
+    assert len(steps) > 5
+
+
+def test_few_pairs_need_the_full_sum(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The cost of the merge was one full table for each pair, at each step."""
+    calls = []
+    full_sum = _pooling._aic_of_terms
+
+    def counted(terms: np.ndarray) -> float:
+        calls.append(terms.shape[1])
+        return full_sum(terms)
+
+    monkeypatch.setattr(_pooling, "_aic_of_terms", counted)
+    age = load_german_credit()["age"].to_numpy(float)
+    response = load_german_credit()["class"].to_numpy(object)
+    assert len(optimal_binning(age, response).boundaries) == 9
+    # 53 bins become 10: a direct search evaluates 1,342 pairs
+    assert len(calls) < 100
 
 
 # ---------------------------------------------------------------------------

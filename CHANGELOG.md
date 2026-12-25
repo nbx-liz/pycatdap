@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-25
+
+pysubgroup 2 に対応し、連続変数の区間分割と部分集合の探索を速くした。更新の前に確認する点は 2 つある。
+必要な pandas が 2.2.1 以上になり、`detect_drift` の `drift_ranking` の行の順序が変わる。
+
+### Added
+
+- `pycatdap.measures.AICMeasure` が pysubgroup 2 でも使えるようになった (H-0030, #195)。0.x での値と
+  使い方は変わらない。どちらの版でも同じ品質値(`-ΔAIC`)を返す。
+
+### Changed
+
+- `detect_drift` の `drift_ranking` を ΔAIC の昇順にした (H-0028, #187)。差の証拠が強い列が先頭に
+  なり、証拠のない列(ΔAIC が 0 以上)が証拠のある列より上に来ることはない。列と値は変わらない。
+  `head(n)`、行番号、index のラベルで行を取るコードは結果が変わる。以前の順序は
+  `drift_ranking.sort_values("delta_aic", key=abs, ascending=False, ignore_index=True)` で得られる。
+- `catdap2` の `pool=0` を `pool=1` の別名と定義した (H-0029, #186)。結果は変わらない。R の
+  `pool = 0` は等間隔の区間を保つが、pycatdap の `pool=0` は保たない。`pool=1` を既定とする
+  説明も直した(`pool` を省略すると全ての列をカテゴリとして扱う)。
+- `catdap2` の部分集合の探索と `discover_error_slices` を速くした (#211)。列の組み合わせの集計で、
+  行ごとの処理をなくした。結果は変わらない。組み合わせる列の全てに値がある行が 1 つもないときの
+  `ValueError` は、理由が分かる文にした。
+- 連続変数の区間分割 (`optimal_binning`、`catdap2` の `pool=0` と `pool=1`) を速くした (#214)。
+  区間を統合するたびに全ての組の表を計算し直す処理をなくした。結果は変わらない。
+- 必要な pandas を 2.0 以上から 2.2.1 以上に上げた (H-0031, #213)。pandas 2.2.0 以前では、
+  `target_analysis`、`error_analysis`、`compare_cohorts` の結果の表を文字列の列で絞り込むと
+  `ValueError` になる。値のない数値列を含む `association_matrix` も、2.0.0、2.0.3、2.1.0 で
+  `IndexError` になることを確認した。1.0.0 でも同じなので、pandas を 2.2.1 以上に上げる。
+- 開発: CI の `Quality (lowest-direct deps)` が、`uv.lock` の版ではなく宣言した最低バージョンの
+  numpy と pandas を試すようにした (H-0031, #213)。
+- 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
+  自動では上げない。
+
 ## [1.0.0] — 2026-12-25
 
 公開 API を確定した最初の安定版。数値列の自動ビンと ΔAIC が 0.14 と変わりうる。変更点と対応は

@@ -54,7 +54,9 @@ only timing varies.
 ## Baseline
 
 Recorded with `make bench` on the following machine. **Absolute numbers are
-hardware-dependent** — treat them as a relative reference, not a contract.
+hardware-dependent** — treat them as a relative reference, not a contract. They
+were recorded before v1.1.0, which made `optimal_binning`, `catdap2` and
+`discover_error_slices` faster.
 
 - **CPU**: Intel Core i9-14900K
 - **OS / arch**: Linux x86_64 (WSL2)
@@ -117,7 +119,8 @@ target. See the caveats below for why it is bounded and synthetic.
 - **Continuous data has finite precision.** `optimal_binning` starts from
   fine-grained bins of width `accuracy` (auto-detected as the smallest gap
   between sorted unique values), then greedily merges. All-unique random floats
-  would explode the initial bin count, making the merge ~O(n_bins³). The
+  would explode the initial bin count. The merge is ~O(n_bins³) in the worst
+  case, when most pairs of bins lower the AIC equally. The
   auto-accuracy path therefore **caps the initial grid at 256 bins** and warns
   when it does so (issue #164 / H-0024), keeping the cost bounded for any input;
   pass an explicit `accuracy` for finer control. The generators still use

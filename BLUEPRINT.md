@@ -147,7 +147,8 @@ pycatdap/
     ├── _registry.py        # register / get / list_measures
     ├── _aic.py             # ΔAIC measure (compute_delta_aic wrapper)
     ├── _cramers_v.py       # pure-numpy Cramér's V
-    └── _mutual_info.py     # pure-numpy mutual information (nats)
+    ├── _mutual_info.py     # pure-numpy mutual information (nats)
+    └── _pysubgroup.py      # AICMeasure（pysubgroup 0.x / 2、任意依存。H-0018 / H-0030）
 ```
 
 ---
@@ -419,7 +420,8 @@ def build_multidim_crosstab(
 
 ### 5.3 `_pooling.py` — 連続変数のカテゴリ化
 
-CATDAP-02の重要な機能。連続変数を離散化する2つの方式を実装する。
+CATDAP-02の重要な機能。連続変数をAICで離散化する。アルゴリズムは1つで、`pool=0` は `pool=1` の
+別名である（H-0029）。Rの `pool = 0`（等間隔）とは異なる。
 
 ```python
 def equal_pooling(
@@ -427,9 +429,7 @@ def equal_pooling(
     accuracy: float,
 ) -> np.ndarray:
     """
-    等間隔プーリング（pool=0）。
-    accuracy（観測精度）で指定した最小幅で等間隔に分割後、
-    トップダウンで隣接区間をAICに基づき統合する。
+    unequal_pooling の別名（pool=0）。全ての入力で同じ結果を返す。
     """
 
 def unequal_pooling(
@@ -437,7 +437,7 @@ def unequal_pooling(
     accuracy: float,
 ) -> np.ndarray:
     """
-    不等間隔プーリング（pool=1、デフォルト）。
+    ボトムアップのプーリング（pool=1）。
     accuracyで指定した最小幅の区間に分割後、
     ボトムアップで隣接区間をAICに基づき統合する。
     """
@@ -445,7 +445,7 @@ def unequal_pooling(
 def optimal_binning(
     values: np.ndarray,
     response: np.ndarray,
-    method: str = 'bottom_up',  # 'top_down' or 'bottom_up'
+    method: str = 'bottom_up',  # 'top_down' は別名（同じ結果）
     accuracy: float = None,
 ) -> tuple[np.ndarray, list[float]]:
     """
@@ -542,9 +542,10 @@ def catdap2(
         data: DataFrame（カテゴリカル・連続変数混在可）
         pool: 各変数のプーリング方式
               -m: m区間ヒストグラム（目的変数のみ）
-               0: 等間隔プーリング（トップダウン）
-               1: 不等間隔プーリング（ボトムアップ、デフォルト）
+               0: 1 の別名（同じ結果）
+               1: AICによるプーリング（ボトムアップ）
                2: プーリングなし（離散変数）
+              省略すると全ての列を 2 として扱う
         response_name: 目的変数名
         accuracy: 各変数の離散化の最小幅
         nvar: 多次元分析に保持する変数数
@@ -815,7 +816,7 @@ class CohortComparison:
 
 @dataclass(frozen=True)
 class DriftReport:
-    drift_ranking: pd.DataFrame      # variable / delta_aic（|delta_aic| 降順）
+    drift_ranking: pd.DataFrame      # variable / delta_aic（delta_aic 昇順、H-0028）
     n_train: int
     n_prod: int
     error_rate_prod: float | None    # y_true/y_pred 指定時のみ
@@ -1023,6 +1024,15 @@ m = pycatdap.association_matrix(df, measure="my_measure")   # 登録済みなら
 - `measure="aic"`: 既存の `target_summary` 経由 (continuous response も H-0005 regression AIC で動作)
 - それ以外: 両列を `pd.qcut` で binning(NaN は `_missing_` カテゴリに畳む)→ crosstab → measure callable
 
+`AICMeasure`（H-0018、H-0030）は、pysubgroup の二値 target 用の品質関数である。品質値は、target と
+部分集合の所属の 2×2 表に対する `-ΔAIC`。空の部分集合は `nan`。
+
+- pysubgroup 0.x と 2 の両方で、同じ名前と同じ値で使える。基底クラスと `evaluate` の引数は、入っている
+  pysubgroup の版で決まる(0.x は `SimplePositivesQF`、2 は `QualityFunction`)。
+- `optimistic_estimate` は持たない。部分集合の ΔAIC は、それをさらに絞った部分集合の ΔAIC の上界に
+  ならない（H-0014 §C）。枝刈り用の見積もりを必要としない探索で使う。
+- pysubgroup は extra にせず、`AICMeasure` を参照したときだけ import する。ない場合は `ImportError`。
+
 ---
 
 ## 6. 公開API設計
@@ -1070,7 +1080,7 @@ pycatdap.plot.aic_comparison(result2)
 
 ### Phase 3: プーリング機能（推定工数：3日）
 
-- `_pooling.py`: 等間隔・不等間隔プーリング
+- `_pooling.py`: AICによるプーリング（`pool=0` は `pool=1` の別名）
 - AIC最小化による最適区間統合
 - 連続変数のカテゴリ化テスト
 

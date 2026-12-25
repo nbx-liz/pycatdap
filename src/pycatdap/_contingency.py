@@ -93,7 +93,8 @@ def build_multidim_crosstab(
     Raises
     ------
     ValueError
-        If *explanatory_set* is empty.
+        If *explanatory_set* is empty, or if several columns are combined
+        and every row has a missing value in at least one of them.
     KeyError
         If *response* or any column in *explanatory_set* is not in the DataFrame.
     """
@@ -112,8 +113,16 @@ def build_multidim_crosstab(
     cols = [response, *explanatory_set]
     subset = data[cols].dropna()
 
-    # Use unit separator (U+001F) to avoid collisions with category labels
-    composite = subset[explanatory_set].astype(str).agg("\x1f".join, axis=1)
+    if subset.empty:
+        msg = f"no row has a value in every column of {cols}"
+        raise ValueError(msg)
+
+    # Use unit separator (U+001F) to avoid collisions with category labels.
+    # Whole columns are joined: a call per row would dominate a subset search.
+    labels = subset[explanatory_set].astype(str)
+    composite = labels.iloc[:, 0]
+    for position in range(1, labels.shape[1]):
+        composite = composite + "\x1f" + labels.iloc[:, position]
     temp = pd.DataFrame(
         {
             "_response_": subset[response].to_numpy(),

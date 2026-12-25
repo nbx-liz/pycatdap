@@ -4,7 +4,7 @@
 pip install pycatdap
 ```
 
-pycatdap supports Python 3.10 to 3.13. It needs only NumPy and pandas.
+pycatdap supports Python 3.10 to 3.13. It needs only NumPy 1.24 or later and pandas 2.2.1 or later.
 
 ## Optional extras
 

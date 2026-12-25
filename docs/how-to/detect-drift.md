@@ -24,9 +24,11 @@ credit_amount       -6.6
 
 !!! warning "Filter on `delta_aic < 0`"
 
-    `drift_ranking` is ordered by the absolute value of ΔAIC, so it lists columns
-    with a large positive value near the top. A positive value means that there is
-    **no** evidence of drift ([#187](https://github.com/nbx-liz/pycatdap/issues/187)).
+    `drift_ranking` lists every column, with the strongest evidence of drift first.
+    A value of zero or more means that there is **no** evidence of drift.
+
+    Before version 1.1.0 the order was by the absolute value of ΔAIC, which put
+    columns without evidence near the top.
 
 ## See what changed
 

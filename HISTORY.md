@@ -4783,3 +4783,473 @@ from pycatdap.datasets import *  # also imported pd, Path, ...
 import pandas as pd
 from pycatdap.datasets import load_titanic
 ```
+
+---
+
+## 2026-12-25: `detect_drift` の順位を ΔAIC の昇順にする
+
+- ID: `H-0028`
+- Status: `accepted`
+- Scope: `API(結果の行の順序)| docs`
+- Related: `BLUEPRINT.md`(`DriftReport`)、H-0014(cohort 比較と drift 検出)、[#187](https://github.com/nbx-liz/pycatdap/issues/187)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Context
+
+`DriftReport.drift_ranking` は「drift が最も大きい列が先頭」と文書化しているが、並べ替えの
+基準が `|delta_aic|` の降順である。ΔAIC が正の列は「差があるという証拠がない」列なので、
+大きな正の値が上位に入り、文書の意図と逆になる。
+
+`load_german_credit()` から目的変数の `class` を除いた 20 列で、前半 500 行と、`duration` に 6 を
+足した後半 500 行を比べた実測(ΔAIC が負の列は 3 件):
+
+| 順位 | 現在(`\|delta_aic\|` 降順) | 変更後(`delta_aic` 昇順) |
+|---|---|---|
+| 1 | `duration` −339.1 | `duration` −339.1 |
+| 2 | `age` −16.5 | `age` −16.5 |
+| 3 | `purpose` **+11.0** | `credit_amount` −6.6 |
+| 4 | `credit_amount` −6.6 | `foreign_worker` +0.6 |
+| 5 | `employment` **+5.7** | `num_dependents` +1.1 |
+
+どの列にも証拠がない場合(`load_titanic` の偶数行と奇数行)は、現在は最も証拠の弱い
+`Class`(+6.0)が先頭になる。
+
+### Proposal
+
+1. `detect_drift` は `drift_ranking` を `delta_aic` の昇順で返す。`compare_cohorts(...).summary` と
+   同じ行の順序になる。index は並べ替えた後の順に 0 から振り直す(振り直すこと自体は現在と同じ)。
+2. 列の構成(`variable` / `delta_aic`)、各列の値、行の数は変えない。ΔAIC が 0 以上の列も
+   従来どおり含める。
+3. `CohortComparison.response_delta` の順序(`|shift|` の降順)は変えない。`shift` は
+   2 つの ΔAIC の差で、正負どちらも変化を意味するため。
+4. docstring、`BLUEPRINT.md`、`docs/how-to/detect-drift.md` の順序の記述を直す。証拠のある列を
+   選ぶ方法は、引き続き `delta_aic < 0` での絞り込みとして案内する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/error/cohorts.py` | `detect_drift` の並べ替え、`DriftReport` の docstring |
+| `tests/test_error_cohorts.py` | 順序のテストを新しい契約に書き換え、回帰テストを追加 |
+| `BLUEPRINT.md` / `docs/how-to/detect-drift.md` / `CHANGELOG.md` | 順序の記述 |
+
+### Compatibility
+
+- 影響を受けるのは `drift_ranking` の行の順序(`to_dict()["drift_ranking"]` を含む)に依存する
+  コードだけである。`head(n)` で上位 n 件を取る、または行番号で参照するコードは結果が変わる。
+- `delta_aic < 0` で絞り込むコードでは、選ばれる列は変わらず、順序も変わらない(負の値だけなら
+  絶対値の降順と昇順は一致する)。ただし ΔAIC が等しい列どうしの順序は保証しない。
+- 絞り込んだ結果でも **index のラベルは変わる**。上の実測では `[0, 1, 3]` が `[0, 1, 2]` になる。
+  `.loc[3]` のようにラベルで行を取るコード、ラベルを保存して後で照合するコードは影響を受ける。
+- 現在の順序(`|delta_aic|` の降順)は `DriftReport` の docstring に明記されているので、これは
+  文書化した順序の変更である。安定性ポリシー(`docs/project/versioning.md`)に、結果の行の順序の
+  変更をどの版で行うかの定めはない。v1.1.0 に入れるのは maintainer の決定(#187、#204)による。
+  CHANGELOG の `Changed` に記載する。
+
+### Alternatives Considered
+
+- **A1: 引数 `sort_by=` を追加し、既定は現状のままにする** — 誤解を招く順序が既定として残る。却下。
+- **A2: ΔAIC が 0 以上の列を結果から除く** — 行が減り、全列の値を見る用途を壊す。却下。
+- **A3: v2.0 まで待ち、その間は警告を出す** — 正しく使っている利用者にも毎回警告が出る。その間、
+  証拠のない列が上位に並ぶ順序も残る。却下。
+- **A4: 文書だけで注意する(v1.0.0 の状態)** — 文書を読まない利用者は、証拠のない列を drift と
+  誤解する。却下。
+
+### Acceptance Criteria
+
+1. `drift_ranking["delta_aic"]` が昇順である。
+2. 正の大きな ΔAIC を持つ列と、絶対値がそれより小さい負の ΔAIC を持つ列がある入力(Context の
+   `class` を除いた German Credit)で、負の列が先に並ぶ。このテストは変更前の実装で失敗する。
+3. 同じ入力で、`drift_ranking` の列の集合と各列の値が変更前と一致し、行の順序が
+   `compare_cohorts(...).summary` と一致する。index は 0 からの連番である。
+4. `response_delta` が引き続き `|shift|` の降順である。
+5. docstring、`BLUEPRINT.md`、`docs/how-to/detect-drift.md` に `|delta_aic|` の降順という記述が
+   残っていない。
+6. CHANGELOG に、順序の変更と、影響を受ける使い方(`head(n)`、行番号、index のラベル)がある。
+7. Migration のコードが、ΔAIC の等しい列がない入力で、変更前と同じ順序と index のラベルを返す。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer が #204 で方針と版を決定。Proposal は lizy-reviewer の 2 回目で APPROVE(#207)。
+
+### Migration
+
+```python
+report = detect_drift(train, prod)
+
+# The columns with evidence of drift: same columns and order, new index labels
+report.drift_ranking.query("delta_aic < 0")
+
+# Only if the previous order and index labels are needed: sort the whole
+# ranking and reset its index, then filter
+previous = report.drift_ranking.sort_values(
+    "delta_aic", key=abs, ascending=False, ignore_index=True
+)
+previous.query("delta_aic < 0")
+```
+
+---
+
+## 2026-12-25: `pool=0` を `pool=1` の別名と明記する
+
+- ID: `H-0029`
+- Status: `accepted`
+- Scope: `API(引数の意味の文書化)| 内部実装 | docs`
+- Related: `BLUEPRINT.md §5.3`(`_pooling.py`)と `catdap2` の `pool`、[#186](https://github.com/nbx-liz/pycatdap/issues/186)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Context
+
+`catdap2` の `pool=0` は「等間隔プーリング(トップダウン)」、`pool=1` は「不等間隔プーリング
+(ボトムアップ)」と説明されているが、`_pooling.py` の `equal_pooling` と `unequal_pooling` は
+同じアルゴリズムである。どちらも幅 `accuracy` の区間から始め、AIC が最も下がる隣接区間を 1 組
+ずつ統合し、下がらなくなったら止める。
+
+両関数の `boundaries` と `codes` を比べた実測(コードと乱数の seed は
+[#186 のコメント](https://github.com/nbx-liz/pycatdap/issues/186#issuecomment-8054588865)):
+
+| 入力 | 一致 |
+|---|---|
+| `load_iris()` の数値 4 列(目的変数 `Species`) | 4 / 4 列 |
+| `load_german_credit()` のうち異なる値が 3 つ以上の数値 6 列(目的変数 `class`) | 6 / 6 列 |
+| 乱数で作った 2,000 件(うち 1,384 件は 2 区間以上に分かれる) | 2,000 / 2,000 件 |
+
+R の `catdap` では `pool = 0` は等間隔の区間を保つので、R の利用者は `pool=0` に別の結果を
+期待する。`docs/how-to/choose-binning.md` は v1.0.0 から「同じ結果になる」と説明しているが、
+`catdap2` の docstring と `BLUEPRINT.md` は 2 つの方式があると述べている。
+
+`catdap2` の docstring、`BLUEPRINT.md`、チュートリアル 01 は `1` を既定と説明しているが、これも
+実装と違う。`pool` を省略すると全ての列が `2`(カテゴリ)になる。
+
+### Proposal
+
+1. `catdap2` の `pool=0` を「`pool=1` の別名。結果は同じ」と定義する。**結果は変えない。**
+   `pool=0` は引き続き受け付ける。別名であることや非推奨を知らせる警告は加えない。
+   `accuracy` を省略したときに区間数の上限を知らせる今の `UserWarning` は、`pool=0` と
+   `pool=1` のどちらでも、今と同じ条件で出す。
+2. docstring には、R の `pool = 0`(等間隔)とは異なること、等間隔の区間が必要なときは自分で
+   区間に分けて `pool=2` で渡すこと、`pool` を省略すると全ての列をカテゴリとして扱うことを
+   書く。`1` を既定とする記述は、docstring、`BLUEPRINT.md`、チュートリアル 01 から除く。
+3. 内部の実装を 1 つにする。`equal_pooling` は `unequal_pooling` を呼ぶだけの関数とし、
+   `optimal_binning(method="top_down")` も同じ結果を返す別名とする。どちらも `_pooling.py`
+   (private)の関数で、`pycatdap.__all__` にはない。名前、引数、`method` が不正なときの
+   `ValueError`、区間数の上限の `UserWarning` は変えない。
+4. `BLUEPRINT.md` の該当箇所(§5.3 の 2 つの関数、`catdap2` の `pool`、モジュール一覧)を
+   実装に合わせる。チュートリアル 03 と 05 は `pool=0` を使っているので、`pool=1` に変える
+   (出力は変わらない)。チュートリアル 01 の `pool` の表は、`0` を「この版では同じ結果」ではなく
+   別名と説明する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/catdap2.py` | `pool` の docstring、方式の選択 |
+| `src/pycatdap/_pooling.py` | 重複した実装の統合、docstring |
+| `tests/test_pooling.py`、`tests/test_catdap2.py` | 別名であることと、結果が変わらないことのテスト。既存のテストは消さず、方式を説明する docstring を直す |
+| `BLUEPRINT.md`、`docs/how-to/choose-binning.md`、`docs/tutorials/01-*.ipynb`、`03-*.ipynb`、`05-*.ipynb`、`CHANGELOG.md` | 説明 |
+
+### Compatibility
+
+- 全ての入力で結果は変わらない。`pool` に渡せる値も変わらない。
+- 変わるのは説明だけなので、移行作業はない。
+
+### Alternatives Considered
+
+- **A1: `pool=0` に R と同じ等間隔プーリングを実装する** — 既存の `pool=0` の結果が変わる。
+  要望もない。却下(maintainer の決定、#204)。
+- **A2: `pool=0` を非推奨にする** — R から移した呼び出しに警告が出る。別名を残す費用は小さい。
+  却下。
+- **A3: 文書だけを直し、2 つの実装を残す** — 片方だけを直すと結果がずれる。`optimal_binning` の
+  高速化(#204)でも同じ修正が 2 か所に必要になる。却下。
+
+### Acceptance Criteria
+
+1. `catdap2(..., pool=[..., 0, ...])` と `pool=[..., 1, ...]` が、`intervals`、`aic`、`subsets` で
+   同じ値を返す。`accuracy` を省略し、区間数の上限が働く入力では、どちらも `UserWarning` を
+   出す。上限が働かない入力では、どちらもこの警告を出さない。
+2. 変更前の `pool=0` と `pool=1` の境界を固定したテストがあり、変更前と変更後の両方で成功する
+   (iris の数値 4 列と、German Credit の `duration`、`age`)。
+3. 統合の処理が `_pooling.py` に 1 か所だけある。`equal_pooling` と
+   `optimal_binning(method="top_down")` が `unequal_pooling` の結果をそのまま返すことを、
+   テストで確かめる。
+4. `catdap2` と `_pooling.py` の docstring、`BLUEPRINT.md`、`docs/how-to/choose-binning.md`、
+   チュートリアル 01 が「同じ結果になる別名」で一致し、pycatdap の `pool=0` を等間隔または
+   トップダウンの別方式とする記述と、`catdap2` の `pool=1` を既定とする記述が残っていない。
+   過去の版の記録(`CHANGELOG.md` と `HISTORY.md` の既存の項目)と、R の `pool = 0` の説明は
+   対象外とする。
+5. チュートリアル 03 と 05 を、同じデータと同じ依存版で変更前と変更後に実行し、全セルの
+   標準出力と結果の `text/plain`(AIC、区間の境界、部分集合の一覧を含む)が一致する。
+   `pycatdap version:` で始まる行はコミットごとに変わるので、比較から除く。標準エラー出力は
+   実行環境のパスを含むので、比較しない。結果は実装の PR に記録する。
+6. CHANGELOG に、結果が変わらないことと、R の `pool = 0` との違いがある。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer が #204 で方針を決定。Proposal は lizy-reviewer の 3 回目で APPROVE(#209)。
+
+### Migration
+
+不要。`pool=0` を使うコードは、そのまま同じ結果になる。
+
+## 2026-12-25: `AICMeasure` を pysubgroup 0.x と 2 の両方で使えるようにする
+
+- ID: `H-0030`
+- Status: `accepted`
+- Scope: `API | interop | docs`
+- Related: H-0018、`BLUEPRINT.md` §5.11、[#195](https://github.com/nbx-liz/pycatdap/issues/195)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Purpose
+
+`pycatdap.measures.AICMeasure` を、pysubgroup 0.x と 2 のどちらを入れた環境でも、同じ名前と
+同じ品質値(`-ΔAIC`)で使えるようにする。
+
+### Context
+
+pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラス `SimplePositivesQF` が
+ない。現在は `ImportError` で `pysubgroup<2` を案内している。
+
+| 項目 | 0.x (0.9.0 で確認) | 2.0.0 |
+|---|---|---|
+| 品質関数の基底クラス | `SimplePositivesQF` | `QualityFunction` |
+| `evaluate` の引数 | `(subgroup, target, data, statistics)` | `(coverage, target)`。`coverage` は行ごとの真偽値 |
+| 件数の取り方 | `dataset_statistics` と `statistics` | 学習済みの `target` の属性と `coverage` |
+| 探索の結果 | `to_descriptions()` を持つ結果オブジェクト | `(品質値, Rule)` のリスト |
+| `DFS` | 楽観的上界が必要 | 上界のない品質関数では、枝刈りせずに全て評価する |
+| 依存の制約 | `numpy<2` | Python 3.11 以上、`numpy>=2`、`scikit-learn<1.8` など |
+
+試作で 0.9.0 (numpy 1.26.4) と 2.0.0 (numpy 2.5.5) を比べた。受け入れ条件 4 の設定の 8 通りの
+探索で、全ての部分集合(計 3,356 件)の条件と品質値(小数 9 桁)が一致した。違いは、0.x だけが
+条件のない「全体」を結果に含める点だった。
+
+### Proposal
+
+1. `src/pycatdap/measures/_pysubgroup.py` に、版ごとの非公開の基底クラスを置く。import 時に、
+   版の番号ではなく pysubgroup のクラスの有無で選ぶ。`QualityFunction` があれば 2 の API、なければ
+   `SimplePositivesQF` で 0.x の API を使う。`evaluate` はこの基底クラスが持つ。
+   公開クラス `AICMeasure` は、選ばれた基底クラスを継承し、モジュールの最上位で 1 回だけ定義する。
+   docstring も 1 つで、両方の版の `evaluate` の引数と `+SKIP` 付きの例を書く。これで、pysubgroup が
+   ない環境でソースから docstring を読む検査(`tests/test_docstring_examples.py`)と、
+   API リファレンスは今の仕組みのまま動く。
+2. 4 つの件数(全体の行数と陽性数、部分集合の行数と陽性数)から品質値を求める処理は、1 つの
+   関数にまとめ、両方のクラスから使う。空の部分集合と、件数が矛盾する部分集合は、今と同じ
+   `nan` とする。
+3. 2 の API では、`evaluate(coverage, target)` だけを実装する。対象は `BinaryTarget` とし、
+   他の種類の target と、学習していない target は、基底クラスの検査でエラーにする。
+   `optimistic_estimate` と一括評価(`batchable`)は実装しない。
+4. どちらの基底クラスもないとき、または pysubgroup がないときは `ImportError` とし、
+   `pip install pysubgroup` を案内する。
+5. pysubgroup は今後も pycatdap の extra にしない。
+6. CI の interop ジョブを、0.x と 2 の両方で実行する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/measures/_pysubgroup.py`、`measures/__init__.py` | 両 API への対応、docstring、エラー文 |
+| `tests/test_measures_pysubgroup.py`、`tests/test_pysubgroup_bridge_branches.py` | 両 API のテスト。既存の観点は減らさない。エラー文を確かめる 3 つのテストは、新しい仕様に合わせて期待値を変える。`test_aicmeasure_raises_importerror_without_pysubgroup` と `test_bridge_import_error_names_pip_install` は `pip install pysubgroup` の案内を、`test_pysubgroup_2_is_reported_as_unsupported` は、空のモジュールを使う今の形のまま「どちらの API もない」場合を確かめ、名前もそれに合わせる |
+| `.github/workflows/ci.yml` | interop ジョブを 2 つの版で実行 |
+| `scripts/doc_snippets.py`、`tests/test_doc_snippets.py` | 文書の例に、必要な pysubgroup の版を指定できるようにする |
+| `pyproject.toml` | 必要なら、`_pysubgroup.py` に対する mypy の例外の説明を直す(依存は変えない) |
+| `docs/interop/pysubgroup.md`、`docs/reference/measures.md`、`BLUEPRINT.md` §5.11、`CHANGELOG.md` | 使い方と対応する版 |
+| `PLAN.md`、`docs/project/roadmap.md` の v1.1.0 の行 | 「pysubgroup 2 対応」を予定として挙げている。0.x と 2 の両方に対応することを書き、H-0030 を引用する。版の状態は、リリースのときに他の項目と一緒に更新する |
+
+### Compatibility
+
+- 0.x を使うコードは、値も使い方も変わらない。
+- 2 を使う環境では、`ImportError` だった `AICMeasure` が使えるようになる。
+- `AICMeasure` の基底クラスと `evaluate` の引数は、入っている pysubgroup の版で決まる。探索の
+  書き方(target の作り方、条件の作り方、結果の読み方)も版ごとに異なり、pycatdap はその違いを
+  吸収しない。
+
+### Alternatives Considered
+
+- **A1: 0.x の対応をやめ、2 だけにする** — 0.x の利用者が壊れる。Python 3.10 では 2 を使えない。
+  却下(maintainer の決定、#204)。
+- **A2: 別名のクラス(`AICQualityFunction` など)を加える** — 同じ指標に名前が 2 つでき、公開 API が
+  増える。却下。
+- **A3: extra にする** — 0.x の `numpy<2` と 2 の `scikit-learn<1.8` が、全ての利用者の lock に
+  影響する。却下(H-0018 と同じ理由)。
+- **A4: 2 の一括評価も実装する** — 速くなるが、今は要望がない。pysubgroup の内部の型に依存する
+  範囲も増える。見送り。
+- **A5: 版の番号で判定する** — 0.9.0 は `__version__` を持たない。却下。
+
+### Acceptance Criteria
+
+1. 0.x と 2 のそれぞれで、`tests/test_measures_pysubgroup.py` の今のデータを使い、情報のある条件は
+   正、独立な条件は 0 以下、空の部分集合は `nan` になり、全行を含む部分集合で `RuntimeWarning` が
+   出ない。
+2. 両方の版で、行が 1 つ以上あり件数が矛盾しない部分集合について、`evaluate` の値が、同じ 2×2 の
+   表に対する `-pycatdap.measures.aic(表)` と一致する。空の部分集合の `nan` は、条件 1 で別に
+   確かめる。
+3. 両方の版で、`test_aicmeasure_consistent_with_native_discover_error_slices` の今のデータを使い、
+   ビーム探索の最上位の部分集合が使う変数と、`discover_error_slices` の最上位のスライスが使う
+   変数が、どちらも `a` になる。
+4. 次の設定で、全ての部分集合の条件と品質値(小数 9 桁)が 2 つの版で一致する。結果は実装の PR に
+   記録する。
+   - データ: 同梱の Titanic (応答 `Survived`、陽性 `No`) と German Credit (応答 `class`、陽性
+     `bad`)。全列を文字列にする。
+   - 条件: 応答以外で、異なる値が 8 個未満の列の、各値との等値条件。Titanic は 3 列 8 条件、
+     German Credit は 16 列 58 条件になる。
+   - 探索: 深さ 1 と 2 のそれぞれで、`BeamSearch` どうしと、0.x の `SimpleDFS` と 2 の `DFS`。
+     `result_set_size` と `beam_width` は 5000 とし、打ち切りが起きないようにする。
+   - 除くもの: 条件のない「全体」と、行が 1 つもない部分集合。
+5. 2 の API で、`BinaryTarget` 以外の target は `TypeError`、学習していない target は
+   `ValueError` になる。
+6. pysubgroup がない環境と、どちらの基底クラスもない環境では、`AICMeasure` を参照したときだけ
+   `ImportError` になる。`import pycatdap.measures` は成功する。
+7. CI の interop ジョブが 0.x と 2 の両方で成功し、それぞれが入れた版をログで確かめられる。
+   対応する版のテストが skip されたときは失敗する。
+8. pysubgroup がない環境で、`tests/test_docstring_examples.py` と `tests/test_docs_coverage.py` が
+   変更なしで成功し、`AICMeasure` の docstring に例がある。
+9. `docs/interop/pysubgroup.md` に、両方の版の実行できる例と、使える探索方法の表がある。例は、
+   対応する版の CI で実行される。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: 両方の版に対応する方針は、maintainer が #204 で決定。Proposal は lizy-reviewer の 2 回目で
+  APPROVE(#216)。
+
+### Migration
+
+不要。0.x を使うコードはそのまま動く。
+
+## 2026-12-25: pandas の最低バージョンを 2.2.1 に上げる
+
+- ID: `H-0031`
+- Status: `accepted`
+- Scope: `build | CI | docs`
+- Related: H-0009、H-0027、[#213](https://github.com/nbx-liz/pycatdap/issues/213)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Purpose
+
+pycatdap が宣言する最低バージョンの numpy と pandas で、テストが全て成功するようにする。それを
+CI で確かめ続ける。
+
+### Context
+
+`pyproject.toml` は `numpy>=1.24` と `pandas>=2.0` を宣言している。CI のジョブ
+`Quality (lowest-direct deps)` は `uv sync --frozen --dev --resolution lowest-direct` で入れるが、
+`--frozen` は `uv.lock` の版をそのまま入れるので、最低バージョンを試していなかった(実際は
+numpy 2.2.6 と pandas 2.3.3)。
+
+`develop` の `463529e` を Python 3.10、numpy 1.24.1、pandas 2.0.0 で試すと、3 件のテストが失敗した
+(`test_zero_row_dataframe_returns_all_nan_matrix`、`test_all_nan_column_yields_nan_cell`、
+`test_shifted_column_is_most_discriminative`)。原因は 2 つで、どちらも古い pandas の動作による。
+最初の 2 件が 1、最後の 1 件が 2 に当たる。
+
+1. 値が 1 つもない数値列に対する `pd.qcut` が `IndexError` になり、`association_matrix` が失敗する。
+2. 結果の表の文字列の列を値と比較すると `ValueError: buffer source array is read-only` になる。
+   結果の表は書き込み禁止にしている(H-0009)が、古い pandas は書き込み禁止の object 列を比較できない。
+   `target_analysis().ranking`、`error_analysis().feature_ranking`、`compare_cohorts().summary` で
+   起きる。公開済みの 1.0.0 でも起きる。
+
+| pandas | 結果の表の比較 | 値のない列の `pd.qcut` |
+|---|---|---|
+| 2.0.0、2.0.3、2.1.0 | `ValueError` | `IndexError` |
+| 2.2.0 | `ValueError` | 動く |
+| 2.2.1、2.2.2 | 動く | 動く |
+
+同じソースのまま、下限だけを `pandas>=2.2.1` に変え、Python 3.10 で直接の依存を最低バージョンに
+して `slow` を含む全てのテストを実行した。失敗はなかった。
+
+| 環境(numpy 1.24.0、pandas 2.2.1、matplotlib 3.7.0、pytest 8.0.0) | 成功 | skip |
+|---|---|---|
+| パッケージと `dev` グループ(CI のジョブと同じ) | 1,426 | 118 |
+| さらに statsmodels 0.14.0、Plotly 5.20.0、Jinja2 3.1.0 | 1,588 | 43 |
+
+### Proposal
+
+1. `pyproject.toml` の `pandas>=2.0` を `pandas>=2.2.1` にする。`numpy>=1.24` と、extra と開発用の
+   依存は変えない。`uv.lock` は、pycatdap 自身の宣言を写した行だけを更新し、固定した版は変えない。
+2. CI の `Quality (lowest-direct deps)` は、`uv.lock` を使わず、パッケージと `dev` グループだけを
+   `uv pip install --resolution lowest-direct` で入れる。`uv sync` は使わない。全ての extra と
+   グループをまとめて解決し、numpy が 1.24.0 ではなく 1.24.1 になるためである(seaborn 0.13.0 が
+   1.24.0 を除外している)。
+3. 同じジョブに検査を加える。インストールしたパッケージのメタデータから extra 以外の依存を読み、
+   入っている版が宣言した下限と等しくなければ失敗する。読んだ依存が numpy と pandas の 2 つでない
+   とき(片方だけ欠けているときを含む)と、下限(`>=`)が読めない依存があるときも失敗する。必須の
+   依存を増減するときは、この検査も変える。
+4. その後のテストは、入れた環境を変えずに実行する(`uv run` による再同期をしない)。
+5. 実行時に pandas の版を調べる処理は加えない。版の制約は pip などのインストーラに任せる。
+6. 依存の下限の引き上げは、Python の対応版を外すこと(H-0027)と同じ扱いにする。マイナーリリースで
+   行い、CHANGELOG に記載する。これをバージョニング方針に書く。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `pyproject.toml`、`uv.lock` | pandas の下限 |
+| `.github/workflows/ci.yml` | `Quality (lowest-direct deps)` のインストール、検査、テストの実行 |
+| `scripts/` と `tests/` | 版の検査のスクリプトとそのテスト。3 つの結果の表を文字列の列で絞り込む回帰テスト。値のない数値列を含む `association_matrix` は、上の最初の 2 件のテストが確かめている |
+| `docs/getting-started/installation.md` | 必要な numpy と pandas の版 |
+| `docs/project/versioning.md` | マイナーリリースでできる変更に、依存の下限の引き上げを加える |
+| `CHANGELOG.md` | `Changed` に、下限の変更と理由 |
+| `PLAN.md`、`docs/project/roadmap.md` の v1.1.0 の行 | H-0031 を加える |
+
+`src/pycatdap/` は変えない。
+
+CI で試し続けるのは、Python 3.10 で numpy、pandas と `dev` グループを最低バージョンにした場合だけで
+ある。次は対象外とする。
+
+- extra(statsmodels、Plotly、Jinja2、scikit-learn、seaborn)の下限
+- 間接的な依存の下限
+- Python 3.11 以上での最低バージョン
+
+### Compatibility
+
+- 公開 API、計算の結果、結果の表の書き込み禁止(H-0009)は変わらない。
+- pandas 2.0.0 から 2.2.0 の環境では、pycatdap 1.1.0 を入れると pandas も上がる。pandas をその範囲に
+  固定した環境には 1.1.0 を入れられない。1.0.0 は使い続けられるが、上の表のとおり不具合は残る。
+  2.2.0 で残るのは結果の表の比較だけで、値のない列の `pd.qcut` は動く。
+- 対応する Python の版(3.10 から 3.13)は変わらない。どの版にも 2.2.1 以上の pandas がある。CI は
+  `uv.lock` の版として、3.10 で 2.3.3、3.11 以上で 3.0.1 を使っている。
+- `pandas>=2.0` を宣言するパッケージ(LizyML など)とは一緒に入れられる。
+
+### Alternatives Considered
+
+- **A1: `pandas>=2.0` のまま、コードで対処する** — `association_matrix` は値のない列を先に除けば直る。
+  結果の表は、古い pandas でだけ文字列の列を書き込み可にする必要があり、H-0009 の保証が版によって
+  変わる。却下(maintainer の決定、#213)。
+- **A2: 結果の表の書き込み禁止をやめる** — 全ての版で H-0009 の保証がなくなる。却下。
+- **A3: `pandas>=2.2` にする** — 2.2.0 では結果の表の比較が失敗する。却下。
+- **A4: numpy の下限も上げる** — 1.24.0 で全てのテストが成功するので、理由がない。却下。
+
+### Acceptance Criteria
+
+1. インストールしたパッケージのメタデータで、extra 以外の依存が `numpy>=1.24` と `pandas>=2.2.1` の
+   2 つになる。
+2. `uv.lock` の差分が pycatdap 自身の pandas の宣言だけで、`uv lock --check` が成功する。
+3. CI の `Quality (lowest-direct deps)` のログで numpy 1.24.0 と pandas 2.2.1 を確かめられ、`tests/` の
+   全てのテストが成功する。
+4. 版の検査は、下限と違う版が入った環境、依存を 1 つも読めない場合、numpy だけが欠けた場合、pandas
+   だけが欠けた場合、下限を読めない依存がある場合に失敗する。それぞれをテストで確かめる。実装の PR で、
+   変更前のジョブのインストール方法(`--frozen`)による環境で失敗することを記録する。
+5. 3 つの結果の表(`target_analysis().ranking`、`error_analysis().feature_ranking`、
+   `compare_cohorts().summary`)を変数名の列で絞り込む回帰テストがあり、pandas 2.2.1 で成功し、
+   pandas 2.2.0 では 3 つとも `ValueError: buffer source array is read-only` で失敗する。2.2.0 は宣言に
+   合わず通常の方法では入らないので、使い捨ての仮想環境に条件 3 と同じ方法で入れた後、
+   `uv pip install --no-deps "pandas==2.2.0"` で置き換えて試す。2 つの版での結果を実装の PR に記録する。
+6. `docs/getting-started/installation.md` の版が `pyproject.toml` と一致することを、テストで確かめる。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: `pandas>=2.2.1` に上げることと CI のジョブを直すことは、maintainer が #213 で決定。
+  Proposal は lizy-reviewer の 2 回目で APPROVE(#218)。
+
+### Migration
+
+pandas 2.2.1 以上に上げる。コードの変更は不要。

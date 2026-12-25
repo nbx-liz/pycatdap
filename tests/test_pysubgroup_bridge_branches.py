@@ -1,12 +1,13 @@
-"""``AICMeasure`` against a minimal fake ``pysubgroup``.
+"""``AICMeasure`` against minimal fakes of ``pysubgroup`` 0.x and 2.
 
-The real package pins ``numpy<2`` and cannot be installed alongside the
-project, so the bridge arithmetic is checked here with a stand-in that
-mirrors only the attributes the bridge reads.
+The real package is not part of the development environment (H-0018), so the
+bridge arithmetic is checked here with stand-ins that mirror only the
+attributes the bridge reads.
 """
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import sys
 import types
@@ -38,17 +39,36 @@ def _stats(size: int, positives: int) -> types.SimpleNamespace:
     return types.SimpleNamespace(size_sg=size, positives_count=positives)
 
 
-@pytest.fixture()
-def measure(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+class _FakeBinaryTarget:
+    """Stand-in for a fitted ``pysubgroup.BinaryTarget`` of version 2."""
+
+    def __init__(self, positives: Any) -> None:
+        self.positives_ = np.asarray(positives, dtype=bool)
+        self.n_samples_ = len(self.positives_)
+        self.n_positives_ = int(self.positives_.sum())
+
+
+class _FakeQualityFunction:
+    """Stand-in for ``pysubgroup.QualityFunction`` of version 2."""
+
+    target_type: type = object
+
+    def _mask(self, coverage: Any, target: Any) -> Any:
+        if not isinstance(target, self.target_type):
+            raise TypeError(f"requires a {self.target_type.__name__}")
+        return np.asarray(coverage)
+
+
+@contextlib.contextmanager
+def _bridge_with(monkeypatch: pytest.MonkeyPatch, **names: Any) -> Iterator[Any]:
+    """Yield an ``AICMeasure`` built on a fake pysubgroup with these names."""
     fake = types.ModuleType("pysubgroup")
-    fake.SimplePositivesQF = _FakePositivesQF  # type: ignore[attr-defined]
+    fake.__dict__.update(names)
     monkeypatch.setitem(sys.modules, "pysubgroup", fake)
     saved_module = sys.modules.pop(_BRIDGE, None)
     saved_attr = pycatdap.measures.__dict__.pop("_pysubgroup", None)
     try:
-        instance = pycatdap.measures.AICMeasure()
-        instance.dataset_statistics = _stats(100, 40)
-        yield instance
+        yield pycatdap.measures.AICMeasure()
     finally:
         sys.modules.pop(_BRIDGE, None)
         pycatdap.measures.__dict__.pop("_pysubgroup", None)
@@ -56,6 +76,23 @@ def measure(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
             sys.modules[_BRIDGE] = saved_module
         if saved_attr is not None:
             pycatdap.measures.__dict__["_pysubgroup"] = saved_attr
+
+
+@pytest.fixture()
+def measure(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    with _bridge_with(monkeypatch, SimplePositivesQF=_FakePositivesQF) as instance:
+        instance.dataset_statistics = _stats(100, 40)
+        yield instance
+
+
+@pytest.fixture()
+def measure_2(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    with _bridge_with(
+        monkeypatch,
+        QualityFunction=_FakeQualityFunction,
+        BinaryTarget=_FakeBinaryTarget,
+    ) as instance:
+        yield instance
 
 
 def test_quality_is_negated_delta_aic(measure: Any) -> None:
@@ -84,8 +121,8 @@ def test_cached_statistics_take_precedence(measure: Any) -> None:
 
 @pytest.mark.parametrize(
     "statistics",
-    [_stats(0, 0), _stats(10, 45)],
-    ids=["empty-subgroup", "inconsistent-counts"],
+    [_stats(0, 0), _stats(10, 45), _stats(120, 40)],
+    ids=["empty-subgroup", "more-positives-than-rows", "larger-than-the-dataset"],
 )
 def test_unusable_subgroup_is_nan(measure: Any, statistics: Any) -> None:
     assert np.isnan(measure.evaluate(statistics, None, None))
@@ -99,21 +136,47 @@ def test_whole_dataset_subgroup_emits_no_runtime_warning(measure: Any) -> None:
     assert quality == pytest.approx(-2.0)
 
 
+@pytest.mark.parametrize(
+    ("size", "positives"), [(50, 35), (50, 20), (100, 40), (1, 0), (0, 0)]
+)
+def test_version_2_scores_the_same_counts_alike(
+    measure: Any, measure_2: Any, size: int, positives: int
+) -> None:
+    # 100 rows with 40 positives; the subgroup takes ``positives`` of them
+    target = _FakeBinaryTarget(np.arange(100) < 40)
+    coverage = np.zeros(100, dtype=bool)
+    coverage[:positives] = True
+    coverage[40 : 40 + size - positives] = True
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        quality = measure_2.evaluate(coverage, target)
+
+    expected = measure.evaluate(_stats(size, positives), None, None)
+    np.testing.assert_equal(quality, expected)
+    assert np.isnan(quality) == (size == 0)
+
+
+def test_version_2_accepts_binary_targets_only(measure_2: Any) -> None:
+    with pytest.raises(TypeError, match="_FakeBinaryTarget"):
+        measure_2.evaluate(np.ones(3, dtype=bool), object())
+
+
 def test_bridge_import_error_names_pip_install(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setitem(sys.modules, "pysubgroup", None)
     monkeypatch.delitem(sys.modules, _BRIDGE, raising=False)
 
-    with pytest.raises(ImportError, match="pip install 'pysubgroup<2'"):
+    with pytest.raises(ImportError, match="pip install pysubgroup$"):
         importlib.import_module(_BRIDGE)
 
 
-def test_pysubgroup_2_is_reported_as_unsupported(
+def test_pysubgroup_without_a_known_api_is_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """pysubgroup 2 is importable but has no ``SimplePositivesQF`` (#195)."""
+    """An importable pysubgroup may offer neither base class (H-0030)."""
     monkeypatch.setitem(sys.modules, "pysubgroup", types.ModuleType("pysubgroup"))
     monkeypatch.delitem(sys.modules, "pycatdap.measures._pysubgroup", raising=False)
-    with pytest.raises(ImportError, match="version 2 is not supported"):
+    with pytest.raises(ImportError, match="neither the 0.x nor the 2 API"):
         _ = pycatdap.measures.AICMeasure

@@ -1,11 +1,9 @@
 """Continuous variable categorization (pooling) via AIC minimization.
 
 Converts continuous variables into categorical ones by finding AIC-optimal
-bin boundaries.  Two methods are provided:
-
-* **Equal pooling** (``pool=0``): top-down, equal-interval bins merged greedily.
-* **Unequal pooling** (``pool=1``, default): bottom-up, fine bins merged until
-  no merge improves AIC.
+bin boundaries.  There is one algorithm: start from fine bins and merge the
+adjacent pair that lowers the AIC most, until no merge lowers it.  ``pool=1`` of
+:func:`pycatdap.catdap2` selects it, and ``pool=0`` is an alias (H-0029).
 
 Input arrays are never mutated.
 """
@@ -23,8 +21,9 @@ from pycatdap._aic import _safe_xlogy
 #: Upper bound on the number of fine bins the auto-accuracy heuristic may imply.
 #: Without it, high-cardinality continuous data (e.g. all-unique floats whose
 #: smallest gap is ~1e-7) produces millions of initial bins, blowing up memory
-#: and the greedy AIC merge (which is ~O(n_bins^3); ~0.2s at 256 bins, ~36s at
-#: 2048). Only the auto path (``accuracy=None``) is capped — an explicit
+#: and the greedy AIC merge. Its worst case is still ~O(n_bins^3), when most pairs
+#: are equal on paper, for example in long runs of one response class (#214).
+#: Only the auto path (``accuracy=None``) is capped — an explicit
 #: ``accuracy`` is honoured verbatim. Mirrors the calibration module's bounded
 #: grid (``_AIC_INIT_BINS``, H-0013 §B-bis). See issue #164 / H-0024.
 _MAX_AUTO_BINS = 256
@@ -141,15 +140,25 @@ def _build_bin_freq_table(
     return freq
 
 
+def _cell_terms(freq: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Return ``n_ij * ln(n_ij / n_j)`` for each cell of a (response x bins) table."""
+    marg_f = freq.sum(axis=0)
+    ratio = np.where(marg_f > 0, freq / marg_f, 0.0)
+    return _safe_xlogy(freq, ratio)
+
+
 def _bin_aic(freq: npt.NDArray[np.float64]) -> float:
     """Compute AIC(E; F) for a frequency table (response x bins).
 
     AIC = -2 * sum(n_ij * ln(n_ij / n_j)) + 2 * (C_E - 1) * C_F
     """
-    c_e, c_f = freq.shape
-    marg_f = freq.sum(axis=0)
-    ratio = np.where(marg_f > 0, freq / marg_f, 0.0)
-    loglik = float(np.sum(_safe_xlogy(freq, ratio)))
+    return _aic_of_terms(_cell_terms(freq))
+
+
+def _aic_of_terms(terms: npt.NDArray[np.float64]) -> float:
+    """Return the AIC of a table from its cell terms."""
+    c_e, c_f = terms.shape
+    loglik = float(np.sum(terms))
     penalty = 2.0 * (c_e - 1) * c_f
     return float(-2.0 * loglik + penalty)
 
@@ -162,6 +171,100 @@ def _merge_bins(
     new_freq: npt.NDArray[np.float64] = np.delete(freq, i + 1, axis=1).copy()
     new_freq[:, i] = freq[:, i] + freq[:, i + 1]
     return new_freq
+
+
+def _best_merge(
+    terms: npt.NDArray[np.float64],
+    pair_terms: npt.NDArray[np.float64],
+    current_aic: float,
+    tolerance: float,
+) -> tuple[int, float]:
+    """Return the adjacent pair whose merge lowers the AIC most, and the change.
+
+    The first pair wins a tie. The index is -1 when no merge lowers the AIC.
+
+    Column sums give an estimate of every change at once. It only selects the
+    pairs within *tolerance* of the lowest estimate. Those are decided by the sum
+    over the whole table, in the order :func:`_bin_aic` uses, because the
+    rounding of that sum decides between pairs that are equal on paper.
+
+    Parameters
+    ----------
+    terms : ndarray, shape (C_E, C_F)
+        Cell terms of the table.
+    pair_terms : ndarray, shape (C_E, C_F - 1)
+        Cell terms of the merged column of each adjacent pair.
+    current_aic : float
+        AIC of the table.
+    tolerance : float
+        Bound from :func:`_rounding_bound`.
+    """
+    c_e, c_f = terms.shape
+    own = terms.sum(axis=0)
+    estimate = -2.0 * (pair_terms.sum(axis=0) - own[:-1] - own[1:]) - 2.0 * (c_e - 1)
+    lowest = float(estimate.min())
+    best_idx, best_delta = -1, 0.0
+    if lowest > tolerance:
+        return best_idx, best_delta
+
+    # The merged table for pair i: bins before i, the merged bin, bins after i + 1
+    merged = terms[:, 1:].copy(order="C")
+    done = 0
+    for i in np.flatnonzero(estimate <= lowest + tolerance).tolist():
+        merged[:, done:i] = terms[:, done:i]
+        merged[:, i] = pair_terms[:, i]
+        done = i
+        delta = _aic_of_terms(merged) - current_aic
+        if delta < best_delta:
+            best_idx, best_delta = i, delta
+    return best_idx, best_delta
+
+
+def _rounding_bound(freq: npt.NDArray[np.float64]) -> float:
+    """Bound how far rounding can move the estimates and AICs of two merges apart.
+
+    A sum of *m* terms, in any order, is off by at most about ``m * eps / 2`` times
+    the sum of their magnitudes. That sum is at most ``n * ln(C_E)`` for the cells
+    of any table with these rows. The factor 8 covers both sums of both pairs, the
+    factor 2 of the AIC, and the few operations after the sums.
+    """
+    c_e, c_f = freq.shape
+    largest_loglik = float(freq.sum()) * np.log(max(c_e, 2))
+    penalty = 2.0 * (c_e - 1) * c_f
+    eps = float(np.finfo(np.float64).eps)
+    return float(8.0 * eps * (freq.size + 4) * (largest_loglik + penalty))
+
+
+def _merge_greedily(freq: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
+    """Merge adjacent bins while the AIC falls.
+
+    Returns
+    -------
+    ndarray of int
+        For each bin that remains, the index of its first initial bin.
+    """
+    first: npt.NDArray[np.intp] = np.arange(freq.shape[1], dtype=np.intp)
+    tolerance = _rounding_bound(freq)
+
+    current_aic = _bin_aic(freq)
+    terms = _cell_terms(freq)
+    pair_terms = _cell_terms(freq[:, :-1] + freq[:, 1:])
+    while freq.shape[1] > 1:
+        i, delta = _best_merge(terms, pair_terms, current_aic, tolerance)
+        if i < 0:
+            break  # No merge improves AIC
+        current_aic += delta
+        freq = _merge_bins(freq, i)
+        first = np.delete(first, i + 1)
+        terms = np.delete(terms, i + 1, axis=1)
+        terms[:, i] = pair_terms[:, i]
+        pair_terms = np.delete(pair_terms, i, axis=1)
+        # Only the pairs that contain the merged bin change
+        lo, hi = max(i - 1, 0), min(i + 1, freq.shape[1] - 1)
+        pair_terms[:, lo:hi] = _cell_terms(
+            freq[:, lo:hi] + freq[:, lo + 1 : hi + 1],
+        )
+    return first
 
 
 def _encode_response(
@@ -201,90 +304,7 @@ def _codes_from_boundaries(
 
 
 # ---------------------------------------------------------------------------
-# Equal pooling (pool=0, top-down)
-# ---------------------------------------------------------------------------
-
-
-def equal_pooling(
-    values: npt.NDArray[np.float64],
-    response: npt.NDArray[np.object_],
-    accuracy: float,
-) -> PoolingResult:
-    """Equal-interval pooling (top-down greedy merge).
-
-    Start with bins of width *accuracy*, then greedily merge adjacent
-    bins when merging reduces AIC.
-
-    Parameters
-    ----------
-    values : ndarray
-        Continuous variable values.
-    response : ndarray
-        Response variable labels (categorical).
-    accuracy : float
-        Minimum bin width (observation precision).
-
-    Returns
-    -------
-    PoolingResult
-    """
-    values = np.asarray(values, dtype=np.float64)
-    if len(values) == 0:
-        return PoolingResult(codes=np.array([], dtype=np.intp), boundaries=[])
-
-    resp_codes, _ = _encode_response(np.asarray(response))
-
-    bin_codes, edges = _initial_bins(values, accuracy)
-    n_bins = len(edges) - 1
-    n_resp_cats = int(resp_codes.max()) + 1
-
-    freq = _build_bin_freq_table(bin_codes, resp_codes, n_bins, n_resp_cats)
-
-    # Remove empty bins
-    nonempty = freq.sum(axis=0) > 0
-    if not np.all(nonempty):
-        freq = freq[:, nonempty]
-        edges = np.concatenate(
-            # Keep first edge, then non-empty right edges
-            [edges[:1], edges[1:][nonempty]]
-        )
-        # Pad last edge if needed
-        if len(edges) <= freq.shape[1]:
-            edges = np.append(edges, edges[-1] + accuracy)
-
-    # Greedy merge: merge the pair that most decreases AIC
-    current_aic = _bin_aic(freq)
-    changed = True
-    while changed and freq.shape[1] > 1:
-        changed = False
-        best_delta = 0.0
-        best_idx = -1
-        best_freq: npt.NDArray[np.float64] | None = None
-
-        for i in range(freq.shape[1] - 1):
-            merged = _merge_bins(freq, i)
-            new_aic = _bin_aic(merged)
-            delta = new_aic - current_aic
-            if delta < best_delta:
-                best_delta = delta
-                best_idx = i
-                best_freq = merged
-
-        if best_freq is not None:
-            freq = best_freq
-            # Remove the merged edge
-            edges = np.delete(edges, best_idx + 1)
-            current_aic += best_delta
-            changed = True
-
-    # Build boundaries (internal edges, excluding first and last)
-    boundaries = _centre_boundaries(values, sorted(float(e) for e in edges[1:-1]))
-    codes = _codes_from_boundaries(values, boundaries)
-    return PoolingResult(codes=codes, boundaries=boundaries)
-
-
-# ---------------------------------------------------------------------------
-# Unequal pooling (pool=1, bottom-up) — default
+# Greedy merge (pool=1, and its alias pool=0)
 # ---------------------------------------------------------------------------
 
 
@@ -293,7 +313,7 @@ def unequal_pooling(
     response: npt.NDArray[np.object_],
     accuracy: float,
 ) -> PoolingResult:
-    """Unequal-interval pooling (bottom-up greedy merge).
+    """Bin by a bottom-up greedy merge; the bins can differ in width.
 
     Start with fine bins of width *accuracy*, then iteratively merge the
     adjacent pair that yields the largest AIC decrease.  Stop when no
@@ -332,32 +352,23 @@ def unequal_pooling(
         if len(edges) <= freq.shape[1]:
             edges = np.append(edges, edges[-1] + accuracy)
 
-    # Bottom-up: iteratively merge best adjacent pair
-    current_aic = _bin_aic(freq)
-    while freq.shape[1] > 1:
-        best_delta = 0.0
-        best_idx = -1
-        best_freq: npt.NDArray[np.float64] | None = None
-
-        for i in range(freq.shape[1] - 1):
-            merged = _merge_bins(freq, i)
-            new_aic = _bin_aic(merged)
-            delta = new_aic - current_aic
-            if delta < best_delta:
-                best_delta = delta
-                best_idx = i
-                best_freq = merged
-
-        if best_freq is None:
-            break  # No merge improves AIC
-
-        freq = best_freq
-        edges = np.delete(edges, best_idx + 1)
-        current_aic += best_delta
-
-    boundaries = _centre_boundaries(values, sorted(float(e) for e in edges[1:-1]))
+    inner_edges = edges[_merge_greedily(freq)[1:]]
+    boundaries = _centre_boundaries(values, sorted(float(e) for e in inner_edges))
     codes = _codes_from_boundaries(values, boundaries)
     return PoolingResult(codes=codes, boundaries=boundaries)
+
+
+def equal_pooling(
+    values: npt.NDArray[np.float64],
+    response: npt.NDArray[np.object_],
+    accuracy: float,
+) -> PoolingResult:
+    """Alias of :func:`unequal_pooling` (H-0029).
+
+    The name does not mean equally wide bins: the result is the same as that
+    of :func:`unequal_pooling` for every input.
+    """
+    return unequal_pooling(values, response, accuracy)
 
 
 # ---------------------------------------------------------------------------
@@ -380,8 +391,7 @@ def optimal_binning(
     response : ndarray
         Response variable labels (categorical).
     method : {'bottom_up', 'top_down'}
-        ``'bottom_up'`` (default) uses unequal pooling;
-        ``'top_down'`` uses equal pooling.
+        Both give the same result; ``'top_down'`` is an alias (H-0029).
     accuracy : float or None
         Minimum bin width.  If ``None``, auto-detected from the data as the
         smallest non-zero gap between sorted values, capped at 1/256 of the
@@ -405,10 +415,8 @@ def optimal_binning(
     if accuracy is None:
         accuracy = _auto_accuracy(values)
 
-    if method == "bottom_up":
+    if method in ("bottom_up", "top_down"):
         return unequal_pooling(values, response, accuracy)
-    if method == "top_down":
-        return equal_pooling(values, response, accuracy)
 
     msg = f"method must be 'bottom_up' or 'top_down', got '{method}'"
     raise ValueError(msg)
