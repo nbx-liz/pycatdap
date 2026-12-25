@@ -51,14 +51,13 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | v0.13.0 | Datasets D5 + interop(pysubgroup AICMeasure / DivExplorer 0.2.x スキーマ、H-0017/18/19) | [#25](https://github.com/nbx-liz/pycatdap/issues/25), [#31](https://github.com/nbx-liz/pycatdap/issues/31), [#32](https://github.com/nbx-liz/pycatdap/issues/32) | ✅ released 2026-06-07 |
 | v0.14.0 | 性能ベンチマーク(H-0021/22/23) + `optimal_binning` 自動ビン数上限(H-0024) + GPL データ同梱解除(H-0025、BREAKING) | [#29](https://github.com/nbx-liz/pycatdap/issues/29), [#161](https://github.com/nbx-liz/pycatdap/issues/161), [#164](https://github.com/nbx-liz/pycatdap/issues/164), [#156](https://github.com/nbx-liz/pycatdap/issues/156) | ✅ released 2026-06-07 |
 | v1.0.0 | 公開 API の確定(H-0026/27)、自動ビニングの修正、文書・CI の拡充 | [#33](https://github.com/nbx-liz/pycatdap/issues/33), [#185](https://github.com/nbx-liz/pycatdap/issues/185) | ✅ released 2026-12-25 |
+| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 0.x と 2 の両対応(H-0030)、pandas の下限を 2.2.1 に(H-0031) | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195), [#213](https://github.com/nbx-liz/pycatdap/issues/213) | ✅ released 2026-12-25 |
 
 ### マイルストーン一覧(今後の計画 — 2026-12-25 更新)
 
-残る open issue は下表の 3 件。
+残る open issue は [#205](https://github.com/nbx-liz/pycatdap/issues/205)(v1.1.0 の後、最初の Dependabot 更新で確認する)のみ。
 
-| Version | テーマ | 主要 Issue | Change Gate | 状態 |
-|---|---|---|---|---|
-| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 0.x と 2 の両対応(H-0030)、pandas の下限を 2.2.1 に(H-0031) | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195), [#213](https://github.com/nbx-liz/pycatdap/issues/213) | 要(公開 API) | 🟡 planned |
+次の版の内容は未定。LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579))は別に計画する。
 
 注(改訂):
 - v0.11.0 / v0.12.0 は 2026-05-28 レビューで分割予定だったが、最終的に **Phase L は
