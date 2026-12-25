@@ -13,7 +13,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from pycatdap.plot._contrast import text_color
+from pycatdap.plot._contrast import over, text_color
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -941,12 +941,6 @@ def _build_confusion_matrix(
     return matrix, label_strs
 
 
-def _over_white(rgba: tuple[float, float, float, float]) -> list[float]:
-    """RGB colour that a colormap entry shows on the white axes background."""
-    alpha = rgba[3]
-    return [alpha * channel + 1.0 - alpha for channel in rgba[:3]]
-
-
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -984,6 +978,7 @@ def plot_confusion(
     Axes
     """
     plt = _import_matplotlib()
+    from matplotlib.colors import to_rgba
 
     y_true_arr = np.asarray(y_true)
     y_pred_arr = np.asarray(y_pred)
@@ -1011,13 +1006,16 @@ def plot_confusion(
 
     if show_values:
         fmt = ".2f" if normalize else ".0f"
-        middle = _over_white(image.cmap(0.5))
+        # Transparent cells show the background of the axes.
+        page = over(to_rgba(ax.figure.get_facecolor()), (1.0, 1.0, 1.0))
+        background = over(to_rgba(ax.get_facecolor()), page)
+        middle = over(image.cmap(0.5), background)
         for i in range(n):
             for j in range(n):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                cell = _over_white(image.cmap(image.norm(value)))
+                cell = over(image.cmap(image.norm(value)), background)
                 ax.text(
                     j,
                     i,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from importlib.util import find_spec
 from typing import Any
 
 import numpy as np
@@ -10,12 +11,14 @@ import numpy.typing as npt
 import pandas as pd
 import pytest
 
-plt = pytest.importorskip("matplotlib.pyplot")
-pytest.importorskip("plotly")
+from pycatdap.plot import matplotlib as mpl
+from pycatdap.plot import plotly as ply
+from pycatdap.plot._contrast import relative_luminance, text_color
 
-from pycatdap.plot import matplotlib as mpl  # noqa: E402
-from pycatdap.plot import plotly as ply  # noqa: E402
-from pycatdap.plot._contrast import relative_luminance, text_color  # noqa: E402
+needs_matplotlib = pytest.mark.skipif(
+    find_spec("matplotlib") is None, reason="needs matplotlib"
+)
+needs_plotly = pytest.mark.skipif(find_spec("plotly") is None, reason="needs Plotly")
 
 Labels = npt.NDArray[Any]
 Colors = Callable[..., list[str]]
@@ -26,7 +29,10 @@ WHITE, BLACK = "white", "black"
 @pytest.fixture(autouse=True)
 def _close_figures() -> Iterator[None]:
     yield
-    plt.close("all")
+    if find_spec("matplotlib"):
+        import matplotlib.pyplot as plt
+
+        plt.close("all")
 
 
 def _labels(counts: list[list[int]]) -> tuple[Labels, Labels]:
@@ -51,7 +57,11 @@ def _plotly_colors(truth: Labels, guess: Labels, scale: Any) -> Any:
 
 
 both_backends = pytest.mark.parametrize(
-    "colors", [_matplotlib_colors, _plotly_colors], ids=["matplotlib", "plotly"]
+    "colors",
+    [
+        pytest.param(_matplotlib_colors, marks=needs_matplotlib, id="matplotlib"),
+        pytest.param(_plotly_colors, marks=needs_plotly, id="plotly"),
+    ],
 )
 
 
@@ -93,6 +103,7 @@ def test_matrix_with_an_empty_cell_keeps_its_colors(colors: Colors) -> None:
     assert colors(truth, guess, "Blues") == expected
 
 
+@needs_matplotlib
 def test_each_panel_of_the_slices() -> None:
     truth, guess = _labels([[60, 40], [40, 60]])
     df = pd.DataFrame({"g": ["x"] * len(truth)})
@@ -103,6 +114,7 @@ def test_each_panel_of_the_slices() -> None:
     assert colors == [WHITE, BLACK, BLACK, WHITE]
 
 
+@needs_matplotlib
 def test_matplotlib_limits_given_by_the_caller() -> None:
     truth, guess = _labels([[60, 40], [40, 60]])
 
@@ -111,6 +123,7 @@ def test_matplotlib_limits_given_by_the_caller() -> None:
     assert [t.get_color() for t in ax.texts] == [BLACK] * 4
 
 
+@needs_matplotlib
 def test_matplotlib_value_without_a_color() -> None:
     from matplotlib.colors import LogNorm
 
@@ -128,14 +141,91 @@ def test_matplotlib_value_without_a_color() -> None:
         [[0, "rgb(255, 255, 255)"], [1, "rgb(0, 0, 0)"]],
         [[0, "rgba(0, 0, 0, 0)"], [1, "rgba(0, 0, 0, 1)"]],
         [[0, "#ffffff"], [1, "#000000"]],
+        [[0, "#fff"], [1, "#000"]],
         [[0, "white"], [1, "black"]],
     ],
-    ids=["rgb", "rgba", "hex", "names"],
+    ids=["rgb", "rgba", "hex", "short hex", "names"],
 )
+@needs_plotly
 def test_plotly_scale_given_as_a_list(scale: list[list[Any]]) -> None:
     truth, guess = _labels([[60, 40], [40, 60]])
 
     assert _plotly_colors(truth, guess, scale) == [WHITE, BLACK, BLACK, WHITE]
+
+
+@needs_plotly
+def test_plotly_short_hex_from_dark_to_light() -> None:
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    colors = _plotly_colors(truth, guess, [[0, "#000"], [1, "#fff"]])
+
+    assert colors == [BLACK, WHITE, WHITE, BLACK]
+
+
+@needs_plotly
+def test_plotly_mixes_transparent_colors_before_it_draws_them() -> None:
+    # 86 lies at 0.52: a grey of 122 at 52 % opacity, which looks pale.
+    truth, guess = _labels([[110, 86], [60, 110]])
+    scale = [[0, "rgba(255, 255, 255, 0)"], [1, "rgba(0, 0, 0, 1)"]]
+
+    assert _plotly_colors(truth, guess, scale) == [WHITE, BLACK, BLACK, WHITE]
+
+
+@needs_plotly
+def test_black_middle_in_plotly() -> None:
+    truth, guess = _labels([[60, 40], [40, 60]])
+    scale = [[0, "#ffffff"], [0.5, "#000000"], [1, "#000000"]]
+
+    assert _plotly_colors(truth, guess, scale) == [WHITE, BLACK, BLACK, WHITE]
+
+
+@needs_matplotlib
+def test_black_middle_in_matplotlib() -> None:
+    from matplotlib.colors import ListedColormap
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    colors = _matplotlib_colors(
+        truth, guess, ListedColormap(["white", "black", "black"])
+    )
+
+    assert colors == [WHITE, BLACK, BLACK, WHITE]
+
+
+@needs_plotly
+def test_plotly_scale_left_to_the_template() -> None:
+    # The default template goes from dark blue to yellow.
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    assert _plotly_colors(truth, guess, None) == [BLACK, WHITE, WHITE, BLACK]
+
+
+@needs_plotly
+def test_plotly_background_of_the_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    import plotly.io as pio
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+    scale = [[0, "rgba(255, 255, 255, 0)"], [1, "rgba(255, 255, 255, 1)"]]
+
+    monkeypatch.setattr(pio.templates, "default", "plotly_dark")
+
+    assert _plotly_colors(truth, guess, scale) == [BLACK, WHITE, WHITE, BLACK]
+
+
+@needs_matplotlib
+def test_matplotlib_background_of_the_axes() -> None:
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+    _, ax = plt.subplots()
+    ax.set_facecolor("black")
+
+    mpl.plot_confusion(
+        truth, guess, ax=ax, cmap=ListedColormap([(1, 1, 1, 0), (1, 1, 1, 1)])
+    )
+
+    assert [t.get_color() for t in ax.texts] == [BLACK, WHITE, WHITE, BLACK]
 
 
 def test_relative_luminance() -> None:
