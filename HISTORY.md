@@ -4890,3 +4890,109 @@ previous = report.drift_ranking.sort_values(
 )
 previous.query("delta_aic < 0")
 ```
+
+---
+
+## 2026-12-25: `pool=0` を `pool=1` の別名と明記する
+
+- ID: `H-0029`
+- Status: `proposed`
+- Scope: `API(引数の意味の文書化)| 内部実装 | docs`
+- Related: `BLUEPRINT.md §5.3`(`_pooling.py`)と `catdap2` の `pool`、[#186](https://github.com/nbx-liz/pycatdap/issues/186)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Context
+
+`catdap2` の `pool=0` は「等間隔プーリング(トップダウン)」、`pool=1` は「不等間隔プーリング
+(ボトムアップ)」と説明されているが、`_pooling.py` の `equal_pooling` と `unequal_pooling` は
+同じアルゴリズムである。どちらも幅 `accuracy` の区間から始め、AIC が最も下がる隣接区間を 1 組
+ずつ統合し、下がらなくなったら止める。
+
+両関数の `boundaries` と `codes` を比べた実測(コードと乱数の seed は
+[#186 のコメント](https://github.com/nbx-liz/pycatdap/issues/186#issuecomment-8054588865)):
+
+| 入力 | 一致 |
+|---|---|
+| `load_iris()` の数値 4 列(目的変数 `Species`) | 4 / 4 列 |
+| `load_german_credit()` のうち異なる値が 3 つ以上の数値 6 列(目的変数 `class`) | 6 / 6 列 |
+| 乱数で作った 2,000 件(うち 1,384 件は 2 区間以上に分かれる) | 2,000 / 2,000 件 |
+
+R の `catdap` では `pool = 0` は等間隔の区間を保つので、R の利用者は `pool=0` に別の結果を
+期待する。`docs/how-to/choose-binning.md` は v1.0.0 から「同じ結果になる」と説明しているが、
+`catdap2` の docstring と `BLUEPRINT.md` は 2 つの方式があると述べている。
+
+`catdap2` の docstring、`BLUEPRINT.md`、チュートリアル 01 は `1` を既定と説明しているが、これも
+実装と違う。`pool` を省略すると全ての列が `2`(カテゴリ)になる。
+
+### Proposal
+
+1. `catdap2` の `pool=0` を「`pool=1` の別名。結果は同じ」と定義する。**結果は変えない。**
+   `pool=0` は引き続き受け付ける。別名であることや非推奨を知らせる警告は加えない。
+   `accuracy` を省略したときに区間数の上限を知らせる今の `UserWarning` は、`pool=0` と
+   `pool=1` のどちらでも、今と同じ条件で出す。
+2. docstring には、R の `pool = 0`(等間隔)とは異なること、等間隔の区間が必要なときは自分で
+   区間に分けて `pool=2` で渡すこと、`pool` を省略すると全ての列をカテゴリとして扱うことを
+   書く。`1` を既定とする記述は、docstring、`BLUEPRINT.md`、チュートリアル 01 から除く。
+3. 内部の実装を 1 つにする。`equal_pooling` は `unequal_pooling` を呼ぶだけの関数とし、
+   `optimal_binning(method="top_down")` も同じ結果を返す別名とする。どちらも `_pooling.py`
+   (private)の関数で、`pycatdap.__all__` にはない。名前、引数、`method` が不正なときの
+   `ValueError`、区間数の上限の `UserWarning` は変えない。
+4. `BLUEPRINT.md` の該当箇所(§5.3 の 2 つの関数、`catdap2` の `pool`、モジュール一覧)を
+   実装に合わせる。チュートリアル 03 と 05 は `pool=0` を使っているので、`pool=1` に変える
+   (出力は変わらない)。チュートリアル 01 の `pool` の表は、`0` を「この版では同じ結果」ではなく
+   別名と説明する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/catdap2.py` | `pool` の docstring、方式の選択 |
+| `src/pycatdap/_pooling.py` | 重複した実装の統合、docstring |
+| `tests/test_pooling.py`、`tests/test_catdap2.py` | 別名であることと、結果が変わらないことのテスト。既存のテストは消さず、方式を説明する docstring を直す |
+| `BLUEPRINT.md`、`docs/how-to/choose-binning.md`、`docs/tutorials/01-*.ipynb`、`03-*.ipynb`、`05-*.ipynb`、`CHANGELOG.md` | 説明 |
+
+### Compatibility
+
+- 全ての入力で結果は変わらない。`pool` に渡せる値も変わらない。
+- 変わるのは説明だけなので、移行作業はない。
+
+### Alternatives Considered
+
+- **A1: `pool=0` に R と同じ等間隔プーリングを実装する** — 既存の `pool=0` の結果が変わる。
+  要望もない。却下(maintainer の決定、#204)。
+- **A2: `pool=0` を非推奨にする** — R から移した呼び出しに警告が出る。別名を残す費用は小さい。
+  却下。
+- **A3: 文書だけを直し、2 つの実装を残す** — 片方だけを直すと結果がずれる。`optimal_binning` の
+  高速化(#204)でも同じ修正が 2 か所に必要になる。却下。
+
+### Acceptance Criteria
+
+1. `catdap2(..., pool=[..., 0, ...])` と `pool=[..., 1, ...]` が、`intervals`、`aic`、`subsets` で
+   同じ値を返す。`accuracy` を省略し、区間数の上限が働く入力では、どちらも `UserWarning` を
+   出す。上限が働かない入力では、どちらもこの警告を出さない。
+2. 変更前の `pool=0` と `pool=1` の境界を固定したテストがあり、変更前と変更後の両方で成功する
+   (iris の数値 4 列と、German Credit の `duration`、`age`)。
+3. 統合の処理が `_pooling.py` に 1 か所だけある。`equal_pooling` と
+   `optimal_binning(method="top_down")` が `unequal_pooling` の結果をそのまま返すことを、
+   テストで確かめる。
+4. `catdap2` と `_pooling.py` の docstring、`BLUEPRINT.md`、`docs/how-to/choose-binning.md`、
+   チュートリアル 01 が「同じ結果になる別名」で一致し、pycatdap の `pool=0` を等間隔または
+   トップダウンの別方式とする記述と、`catdap2` の `pool=1` を既定とする記述が残っていない。
+   過去の版の記録(`CHANGELOG.md` と `HISTORY.md` の既存の項目)と、R の `pool = 0` の説明は
+   対象外とする。
+5. チュートリアル 03 と 05 を、同じデータと同じ依存版で変更前と変更後に実行し、全セルの
+   標準出力と結果の `text/plain`(AIC、区間の境界、部分集合の一覧を含む)が一致する。
+   `pycatdap version:` で始まる行はコミットごとに変わるので、比較から除く。標準エラー出力は
+   実行環境のパスを含むので、比較しない。結果は実装の PR に記録する。
+6. CHANGELOG に、結果が変わらないことと、R の `pool = 0` との違いがある。
+
+### Decision
+
+- Date: —
+- Result: `proposed`
+- Notes: —
+
+### Migration
+
+不要。`pool=0` を使うコードは、そのまま同じ結果になる。
