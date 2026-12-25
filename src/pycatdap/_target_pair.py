@@ -441,6 +441,76 @@ def _jsonable(value: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
+def boundaries_in_range(
+    values: npt.NDArray[np.float64], boundaries: Iterable[float]
+) -> list[float]:
+    """Return the sorted boundaries that lie within the range of ``values``.
+
+    A boundary outside the range only adds an empty bin, so it can be left
+    out. This happens when boundaries found on one dataset are reused on
+    another. NaN in ``values`` is ignored.
+
+    Raises
+    ------
+    ValueError
+        If a boundary is NaN or occurs more than once.
+    """
+    ordered = sorted(float(b) for b in boundaries)
+    if any(np.isnan(b) for b in ordered):
+        msg = "bins must not contain NaN"
+        raise ValueError(msg)
+    if len(set(ordered)) != len(ordered):
+        msg = f"bins must not contain duplicate boundaries; got {ordered}"
+        raise ValueError(msg)
+    observed = values[~np.isnan(values)]
+    if len(observed) == 0:
+        return []
+    low, high = _outer_edges(observed)
+    return [b for b in ordered if low < b < high]
+
+
+def _outer_edges(observed: npt.NDArray[np.float64]) -> tuple[float, float]:
+    """Return edges just outside the range of NaN-free ``observed``."""
+    return float(observed.min()) - 1e-9, float(observed.max()) + 1e-9
+
+
+def cut_at_boundaries(
+    values: npt.NDArray[np.float64], boundaries: Iterable[float]
+) -> pd.Categorical:
+    """Assign each value to a bin; the categories are in bin order.
+
+    NaN in ``values`` stays missing. Without a boundary in range, all values
+    share one bin.
+    """
+    inside = boundaries_in_range(values, boundaries)
+    is_missing = np.isnan(values)
+    observed = values[~is_missing]
+    if not inside:
+        labels = (
+            [f"[{observed.min():.3g}, {observed.max():.3g}]"] if len(observed) else []
+        )
+        return pd.Categorical.from_codes(
+            np.where(is_missing, -1, 0).tolist(), categories=pd.Index(labels)
+        )
+    low, high = _outer_edges(observed)
+    return pd.cut(values, bins=[low, *inside, high], include_lowest=True)
+
+
+def group_by_bin(
+    x: npt.NDArray[np.float64],
+    y: npt.NDArray[np.float64],
+    boundaries: Iterable[float],
+    labels: list[str],
+) -> list[npt.NDArray[np.float64]]:
+    """Return the ``y`` values of each bin label, for the regression plots."""
+    bin_of = np.asarray(cut_at_boundaries(x, boundaries).astype(str))
+    is_missing = np.isnan(x)
+    return [
+        y[is_missing] if label == MISSING_LABEL else y[~is_missing & (bin_of == label)]
+        for label in labels
+    ]
+
+
 def _bin_continuous(
     values: pd.Series,
     target: pd.Series,
@@ -466,17 +536,7 @@ def _bin_continuous(
     else:
         boundaries = sorted(float(b) for b in bins)
 
-    if not boundaries:
-        label = f"[{arr.min():.3g}, {arr.max():.3g}]"
-        labels = pd.Series([label] * len(arr), index=values.index)
-        return labels, []
-
-    edge_list: list[float] = [
-        float(arr.min()) - 1e-9,
-        *boundaries,
-        float(arr.max()) + 1e-9,
-    ]
-    cut = pd.cut(arr, bins=edge_list, include_lowest=True)
+    cut = cut_at_boundaries(arr, boundaries)
     labels = pd.Series(cut.astype(str), index=values.index)
     return labels, boundaries
 
@@ -528,19 +588,10 @@ def _build_regression_x_codes(
         else:
             boundaries = sorted(float(b) for b in bins)
 
-        if not boundaries:
-            labels = [f"[{x_clean.min():.3g}, {x_clean.max():.3g}]"]
-            codes_clean = np.zeros(len(x_clean), dtype=np.intp)
-        else:
-            edge_list = [
-                float(x_clean.min()) - 1e-9,
-                *boundaries,
-                float(x_clean.max()) + 1e-9,
-            ]
-            cut = pd.cut(x_clean, bins=edge_list, include_lowest=True)
-            codes_clean_raw, cut_uniques = pd.factorize(cut, sort=True)
-            codes_clean = codes_clean_raw.astype(np.intp)
-            labels = [str(u) for u in cut_uniques]
+        cut = cut_at_boundaries(x_clean, boundaries)
+        codes_clean_raw, cut_uniques = pd.factorize(cut, sort=True)
+        codes_clean = codes_clean_raw.astype(np.intp)
+        labels = [str(u) for u in cut_uniques]
         intervals: list[float] | None = boundaries
     else:
         x_clean_series = x[~is_missing].astype(str)
@@ -686,7 +737,9 @@ def target_summary(
     bins : int, sequence of float, or None
         Binning specification for a continuous explanatory variable.
         Default ``None`` selects AIC-optimal binning in categorical mode
-        and quantile (decile) binning in regression mode.
+        and quantile (decile) binning in regression mode. A sequence gives
+        the interior boundaries; one outside the range of the data has no
+        effect, so boundaries found on another dataset can be reused.
     target_bins : int, sequence, "quantile", "equal_width", "fd", or None
         Optional discretization of a continuous target (H-0005 fallback
         path). Ignored when target is already categorical.
@@ -704,8 +757,9 @@ def target_summary(
     KeyError
         If *target* or *explanatory* is not in *df*.
     ValueError
-        If ``target_bins`` is given but target is not continuous, or if
-        all rows of Y are missing.
+        If ``target_bins`` is given but target is not continuous, if
+        all rows of Y are missing, or if ``bins`` contains NaN or a
+        duplicate boundary.
 
     Examples
     --------

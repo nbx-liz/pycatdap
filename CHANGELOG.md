@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に
+  ならないようにした (#228)。範囲外の境界は集計に影響しない。あるデータで求めた境界を別のデータに
+  使う手順([ビンの選び方](https://nbx-liz.github.io/pycatdap/how-to/choose-binning/))が、範囲の
+  違うデータでも動く。`intervals` は渡した境界を全て返す。
+- `plot_target` の箱ひげ図とバイオリン図で、連続変数が 1 つの区間だけになり欠損もあるときに、
+  欠損の行を別の群として描くようにした (#228)。
+
 ## [1.1.0] — 2026-12-25
 
 pysubgroup 2 に対応し、連続変数の区間分割と部分集合の探索を速くした。更新の前に確認する点は 2 つある。
