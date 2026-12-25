@@ -197,7 +197,7 @@ def _best_merge(
     current_aic : float
         AIC of the table.
     tolerance : float
-        Bound on the rounding error of the estimate and of the sum.
+        Bound from :func:`_rounding_bound`.
     """
     c_e, c_f = terms.shape
     own = terms.sum(axis=0)
@@ -220,6 +220,21 @@ def _best_merge(
     return best_idx, best_delta
 
 
+def _rounding_bound(freq: npt.NDArray[np.float64]) -> float:
+    """Bound how far rounding can move the estimates and AICs of two merges apart.
+
+    A sum of *m* terms, in any order, is off by at most about ``m * eps / 2`` times
+    the sum of their magnitudes. That sum is at most ``n * ln(C_E)`` for the cells
+    of any table with these rows. The factor 8 covers both sums of both pairs, the
+    factor 2 of the AIC, and the few operations after the sums.
+    """
+    c_e, c_f = freq.shape
+    largest_loglik = float(freq.sum()) * np.log(max(c_e, 2))
+    penalty = 2.0 * (c_e - 1) * c_f
+    eps = float(np.finfo(np.float64).eps)
+    return float(8.0 * eps * (freq.size + 4) * (largest_loglik + penalty))
+
+
 def _merge_greedily(freq: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
     """Merge adjacent bins while the AIC falls.
 
@@ -229,9 +244,7 @@ def _merge_greedily(freq: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
         For each bin that remains, the index of its first initial bin.
     """
     first: npt.NDArray[np.intp] = np.arange(freq.shape[1], dtype=np.intp)
-    n = float(freq.sum())
-    # Far above the rounding error of the sums, which is relative to this scale
-    tolerance = 1e-11 * (n * np.log(n + 1.0) + 2.0 * freq.size + 1.0)
+    tolerance = _rounding_bound(freq)
 
     current_aic = _bin_aic(freq)
     terms = _cell_terms(freq)

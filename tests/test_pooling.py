@@ -288,6 +288,23 @@ def test_merges_equal_those_of_a_direct_search(kind: str) -> None:
         np.testing.assert_array_equal(freq, before)
 
 
+def test_a_tie_survives_the_rounding_of_many_classes() -> None:
+    """Column sums over 1,179,648 classes are off by more than 1e-11 of the AIC."""
+    m = 589_824
+    values = np.repeat([0.0, 1.0, 2.0], [3 * m, 2 * m, 3 * m])
+    response = np.concatenate(
+        [
+            np.repeat(np.arange(m), 3),
+            np.arange(2 * m),
+            np.repeat(np.arange(m, 2 * m), 3),
+        ]
+    )
+    result = optimal_binning(values, response, accuracy=1.0)
+    # Both merges give the same AIC, and the first pair wins
+    assert result.boundaries == [1.5]
+    assert np.bincount(result.codes).tolist() == [5 * m, 3 * m]
+
+
 def test_each_step_starts_from_the_aic_of_its_table(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
