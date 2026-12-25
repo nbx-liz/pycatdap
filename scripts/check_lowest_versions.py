@@ -10,6 +10,7 @@ Usage:
 
 from __future__ import annotations
 
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from importlib import metadata
@@ -20,27 +21,31 @@ from packaging.version import Version
 # Change this together with the required dependencies in pyproject.toml.
 REQUIRED = ("numpy", "pandas")
 
+# The whole text of a requirement, because packaging can merge repeated bounds.
+MINIMUM = re.compile(r"([A-Za-z0-9._-]+)>=([0-9]+(?:\.[0-9]+)*)")
+
 
 def problems(declared: Sequence[str], installed: Mapping[str, str]) -> list[str]:
     """Return one message per requirement that is missing or not at its minimum."""
-    requirements = [Requirement(text) for text in declared]
     # No extra is requested, so the marker of an optional dependency is false.
     required = [
-        r for r in requirements if r.marker is None or r.marker.evaluate({"extra": ""})
+        text
+        for text in declared
+        if (marker := Requirement(text).marker) is None
+        or marker.evaluate({"extra": ""})
     ]
-    names = sorted(r.name for r in required)
+    names = sorted(Requirement(text).name for text in required)
     found = []
     if names != sorted(REQUIRED):
         found.append(f"required: {names}, expected: {sorted(REQUIRED)}")
-    for requirement in required:
-        bounds = list(requirement.specifier)
-        version = installed.get(requirement.name)
-        if len(bounds) != 1 or bounds[0].operator != ">=":
-            found.append(f"not a single minimum version: {requirement}")
-        elif version is None:
-            found.append(f"not installed: {requirement}")
-        elif Version(version) != Version(bounds[0].version):
-            found.append(f"{requirement}: {version} is installed")
+    for text in required:
+        match = MINIMUM.fullmatch(text)
+        if match is None:
+            found.append(f"not a single minimum version: {text}")
+        elif (version := installed.get(match[1])) is None:
+            found.append(f"not installed: {text}")
+        elif Version(version) != Version(match[2]):
+            found.append(f"{text}: {version} is installed")
     return found
 
 

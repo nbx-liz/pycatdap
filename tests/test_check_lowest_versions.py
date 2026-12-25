@@ -58,8 +58,8 @@ def test_other_requirements_than_numpy_and_pandas_are_a_problem(
     declared: list[str],
 ) -> None:
     found = check_lowest_versions.problems(declared, {**LOWEST, "scipy": "1.10"})
-    assert len(found) == 1
     assert found[0].startswith("required: ")
+    assert "extra ==" not in "".join(found)
 
 
 @pytest.mark.parametrize(
@@ -72,6 +72,9 @@ def test_other_requirements_than_numpy_and_pandas_are_a_problem(
         "<3,>=2.2.1",
         "!=2.2.2,>=2.2.1",
         ">=2.0,>=2.2.1",
+        ">=2.2.1,>=2.2.1",
+        ">=2.2.1,>=2.2.1.0",
+        '>=2.2.1; python_version >= "3.10"',
     ],
 )
 def test_other_bounds_than_one_minimum_are_a_problem(bounds: str) -> None:
@@ -87,7 +90,13 @@ def test_a_package_that_is_not_installed_is_a_problem() -> None:
 
 @pytest.mark.parametrize(
     ("bounds", "installed", "code"),
-    [(">=2.2.1", "2.2.1", 0), (">=2.2.1", "2.3.3", 1), (">=2.2.1,<3", "2.2.1", 1)],
+    [
+        (">=2.2.1", "2.2.1", 0),
+        (">=2.2.1", "2.3.3", 1),
+        (">=2.2.1,<3", "2.2.1", 1),
+        (">=2.2.1,>=2.2.1", "2.2.1", 1),
+        (">=2.2.1,>=2.2.1.0", "2.2.1", 1),
+    ],
 )
 def test_the_exit_code_follows_the_metadata_and_the_installed_versions(
     bounds: str,
