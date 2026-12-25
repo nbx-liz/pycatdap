@@ -53,15 +53,10 @@ nav:
       - Quickstart: getting-started/quickstart.md
   - Tutorials:
       - tutorials/index.md
-      - Basic CATDAP: tutorials/01-basic-catdap.ipynb
-      - EDA on Titanic: tutorials/02-eda-titanic.ipynb
-      - AIC-optimal binning on iris: tutorials/03-iris-pooling.ipynb
-      - Multivariate scale (synthetic): tutorials/04-hellogoodbye-multivariate.ipynb
-      - Real-world EDA on seaborn Titanic: tutorials/05-real-world-eda.ipynb
-      - Target-pair analysis: tutorials/06-target-pair-titanic.ipynb
-      - Bivariate association analysis: tutorials/07-bivariate-association.ipynb
-      - One-call profile() report: tutorials/08-profile-titanic.ipynb
-      - Target analysis & quality suite: tutorials/09-target-analysis-and-quality-suite.ipynb
+      - Your first analysis: tutorials/first-analysis.ipynb
+      - Numeric columns and bins: tutorials/numeric-columns.ipynb
+      - Combinations of variables: tutorials/variable-combinations.ipynb
+      - Associations between variables: tutorials/associations.ipynb
       - ML error labelling: tutorials/10-ml-error-labeling.ipynb
       - One-call ML error analysis: tutorials/11-ml-error-analysis-one-call.ipynb
       - ML error visualisation: tutorials/12-ml-error-visualization.ipynb
@@ -178,6 +173,15 @@ extra:
   redirects:
     interop/divexplorer: how-to/divexplorer
     interop/pysubgroup: how-to/pysubgroup
+    tutorials/01-basic-catdap: tutorials/variable-combinations
+    tutorials/02-eda-titanic: tutorials/first-analysis
+    tutorials/03-iris-pooling: tutorials/numeric-columns
+    tutorials/04-hellogoodbye-multivariate: tutorials/variable-combinations
+    tutorials/05-real-world-eda: tutorials/first-analysis
+    tutorials/06-target-pair-titanic: tutorials/numeric-columns
+    tutorials/07-bivariate-association: tutorials/associations
+    tutorials/08-profile-titanic: tutorials/first-analysis
+    tutorials/09-target-analysis-and-quality-suite: tutorials/first-analysis
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/nbx-liz/pycatdap

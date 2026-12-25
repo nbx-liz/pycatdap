@@ -28,6 +28,25 @@ The default suite has four checks:
 
 `passed` is `False` only when a check of severity `warning` fails. A failed `info` check is advice: it appears in `failures` and in the summary, but it does not block.
 
+## Scan the data without a response
+
+`quality_report` looks at each column on its own: missing values, constant columns, identifiers and columns with too many categories. It is fast, and `quality_thresholds` changes the limits.
+
+```python
+penguins = pycatdap.datasets.load_penguins()
+print(pycatdap.quality_report(penguins).passed)
+
+strict = pycatdap.quality_report(penguins, quality_thresholds={"high_missing": 0.02})
+print(strict.passed, [(w.column, w.kind) for w in strict.warnings])
+```
+
+```text title="Output"
+True
+False [('sex', 'high_missing')]
+```
+
+By default, a column fails when more than half of its values are missing. `profile` accepts the same argument.
+
 ## Choose the checks and limits
 
 ```python

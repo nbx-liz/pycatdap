@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ドキュメントの構成を見直した (#233)。
   - DivExplorer と pysubgroup のページを手引きに移した。元の URL は新しいページに転送する。
   - Architecture のページと `BLUEPRINT.md` §3.2 の図を、公開済みのパッケージに合わせて書き直した。
+  - チュートリアル 01〜09 を、学ぶ順に並べた 4 本 (最初の分析、数値の列と区間、変数の組み合わせ、変数どうしの
+    関連) にまとめた。元の URL は対応するページに転送する。
+  - 旧版の誤った説明を除いた。ΔAIC が向きで変わる、部分集合が AIC の順に並ぶ、年齢の区間が自動で最適になる、の 3 点。
 
 ### Fixed
 
