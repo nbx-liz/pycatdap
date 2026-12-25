@@ -399,7 +399,7 @@ def test_matplotlib_background_without_the_patch_of_the_axes(case: str) -> None:
     truth, guess = _labels([[60, 40], [40, 60]])
     figure = plt.figure(facecolor="black")
     if case == "subfigure":
-        ax = figure.subfigures().subplots()
+        ax = figure.subfigures(facecolor="none").subplots()
         ax.set_facecolor("none")
     else:
         ax = figure.subplots()
