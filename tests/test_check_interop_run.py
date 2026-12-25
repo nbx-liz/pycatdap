@@ -49,6 +49,15 @@ def test_the_list_has_every_test_of_the_bridge(bridge: set[tuple[str, str]]) -> 
     assert len(bridge) > len(functions)  # each case of a parametrized test
 
 
+def test_the_list_ignores_options_in_the_environment(
+    bridge: set[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    test = f"tests/test_measures_pysubgroup.py::{EMPTY[1]}"
+    monkeypatch.setenv("PYTEST_ADDOPTS", f"--deselect={test}")
+    assert EMPTY in bridge
+    assert check_interop_run.bridge_tests() == bridge
+
+
 @pytest.mark.parametrize("major", ["0", "2"])
 def test_a_complete_run_passes(bridge: set[tuple[str, str]], major: str) -> None:
     report = _report(bridge | {GUIDE, OTHER_PAGE}, {OTHER_PAGE: "skipped"})

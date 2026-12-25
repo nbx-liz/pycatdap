@@ -12,6 +12,7 @@ Usage:
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -31,10 +32,17 @@ Test = tuple[str, str]
 def bridge_tests() -> set[Test]:
     """List the tests of the bridge; an empty or failed collection raises."""
     path = BRIDGE.replace(".", "/") + ".py"
-    # Without the options of the project, which could deselect tests as well.
+    # Without the options of the project and of the environment, which could
+    # deselect a test here as well as in the run.
+    env = {k: v for k, v in os.environ.items() if k != "PYTEST_ADDOPTS"}
     command = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-o", "addopts="]
     listing = subprocess.run(
-        [*command, path], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True
+        [*command, path],
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.PIPE,
+        text=True,
+        check=True,
     ).stdout
     prefix = f"{path}::"
     return {
