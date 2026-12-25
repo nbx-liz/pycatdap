@@ -5253,3 +5253,52 @@ CI で試し続けるのは、Python 3.10 で numpy、pandas と `dev` グルー
 ### Migration
 
 pandas 2.2.1 以上に上げる。コードの変更は不要。
+
+## 2026-12-25: BLUEPRINT §3.2 の構成図を実装に合わせる
+
+- ID: `H-0032`
+- Status: `accepted`
+- Scope: `docs`
+- Related: `BLUEPRINT.md §3.2`、[#233](https://github.com/nbx-liz/pycatdap/issues/233)
+
+Gate-category: none
+
+### Purpose
+
+`BLUEPRINT.md` §3.2 の図が、公開済みの `profile`、`error`、`suite`、`measures`、`plot` を「planned」と
+していた。実装が正しく仕様書の図が古いので、図を直してここに記録する。仕様は変わらない。
+
+### Proposal
+
+- 図を、`src/pycatdap/` の import と `profile`、`error_analysis`、`discover_error_slices` の処理に
+  合わせて書き直す。
+- 公開サイトの Architecture ページは、同じ図を `BLUEPRINT.md` から取り込む。図の写しを持たないので、
+  片方だけが古くなることがない。
+
+### Impact
+
+- `src/` の動作、公開 API、依存、配布物は変わらない。
+
+### Compatibility
+
+- 影響なし。
+
+### Alternatives Considered
+
+- **A1: Architecture ページだけを直す** — 上位の文書である `BLUEPRINT.md` が誤ったまま残る。却下。
+- **A2: 両方に同じ図を書く** — 次の変更で再び食い違う。却下。
+
+### Acceptance Criteria
+
+1. `BLUEPRINT.md` §3.2 と Architecture ページが、公開済みのモジュールを planned としない。
+2. サイトのビルドが、`BLUEPRINT.md` に取り込む図がないときに失敗する。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: Architecture ページの書き直しは maintainer が #233 で決定。
+
+### Migration
+
+不要。

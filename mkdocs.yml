@@ -79,6 +79,8 @@ nav:
       - Detect drift: how-to/detect-drift.md
       - Check data in CI: how-to/ci-data-checks.md
       - Share results: how-to/share-reports.md
+      - Export slices to DivExplorer: how-to/divexplorer.md
+      - Search with ΔAIC in pysubgroup: how-to/pysubgroup.md
   - API Reference:
       - reference/index.md
       - catdap1: reference/catdap1.md
@@ -96,9 +98,6 @@ nav:
       - AIC Foundations: explanation/aic-foundations.md
       - Architecture: explanation/architecture.md
   - FAQ: faq.md
-  - Interop:
-      - DivExplorer: interop/divexplorer.md
-      - pysubgroup: interop/pysubgroup.md
   - Project:
       - Upgrading to 1.0: project/upgrading-to-1.0.md
       - Versioning: project/versioning.md
@@ -106,6 +105,9 @@ nav:
       - Performance: performance.md
       - Changelog: project/changelog.md
       - Contributing: project/contributing.md
+
+hooks:
+  - scripts/mkdocs_redirects.py
 
 plugins:
   - search
@@ -172,6 +174,10 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 
 extra:
+  # Old address: the page that replaces it (scripts/mkdocs_redirects.py).
+  redirects:
+    interop/divexplorer: how-to/divexplorer
+    interop/pysubgroup: how-to/pysubgroup
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/nbx-liz/pycatdap

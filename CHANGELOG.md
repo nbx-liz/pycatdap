@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   実際より高いことを追記した (#229)。返すデータは変わらない。
 - チュートリアルの間のリンク切れを直し、公開するサイトのリンク切れを CI で検査するようにした (#232)。
 - README と手引き、チュートリアルで German Credit の水準名を使う箇所に、名前の誤りの注記を加えた (#232)。
+- ドキュメントの構成を見直した (#233)。
+  - DivExplorer と pysubgroup のページを手引きに移した。元の URL は新しいページに転送する。
+  - Architecture のページと `BLUEPRINT.md` §3.2 の図を、公開済みのパッケージに合わせて書き直した。
 
 ### Fixed
 

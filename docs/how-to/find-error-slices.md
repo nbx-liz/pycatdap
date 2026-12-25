@@ -78,7 +78,7 @@ print(list(table.columns))
 ['support', 'itemset', 'error', 'error_div', 'error_t', 'length', 'support_count']
 ```
 
-[DivExplorer interoperability](../interop/divexplorer.md) explains how the columns correspond.
+[DivExplorer interoperability](divexplorer.md) explains how the columns correspond.
 
 ## Confirm before you act
 

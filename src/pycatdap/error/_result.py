@@ -466,7 +466,7 @@ class ErrorAnalysisResult:
         -----
         For ``"divexplorer"``, ``error_t`` carries ``pearson_residual``
         (this single-cell container's statistic), **not** DivExplorer's
-        t-value. See ``docs/interop/divexplorer.md``.
+        t-value. See ``docs/how-to/divexplorer.md``.
         """
         if schema == "divexplorer":
             if overall_error_rate is not None:

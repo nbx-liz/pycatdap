@@ -11,9 +11,9 @@ import pytest
 SCRIPT = Path(__file__).parents[1] / "scripts" / "check_site_links.py"
 
 
-def _run(site: Path) -> subprocess.CompletedProcess[str]:
+def _run(site: Path, *addresses: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(SCRIPT), str(site)],
+        [sys.executable, str(SCRIPT), str(site), *map(str, addresses)],
         capture_output=True,
         text=True,
         check=False,
@@ -65,3 +65,34 @@ def test_a_directory_without_a_page_fails(tmp_path: Path) -> None:
 def test_a_site_without_pages_fails(tmp_path: Path) -> None:
     assert _run(tmp_path).returncode == 1
     assert _run(tmp_path / "missing").returncode == 1
+
+
+@pytest.mark.parametrize(
+    ("listed", "code"),
+    [("# comment\na/\nb c/\n", 0), ("a/\nold/page/\n", 1), ("# comment\n", 1)],
+)
+def test_every_listed_address_needs_a_page(
+    tmp_path: Path, listed: str, code: int
+) -> None:
+    addresses = tmp_path / "addresses.txt"
+    addresses.write_text(listed, encoding="utf-8")
+    site = tmp_path / "site"
+    site.mkdir()
+    result = _run(_site(site, "#part"), addresses)
+    assert result.returncode == code, result.stdout + result.stderr
+    if "old/page/" in listed:
+        assert "old/page/" in result.stdout
+
+
+def test_the_home_page_is_a_published_page(tmp_path: Path) -> None:
+    published = SCRIPT.with_name("published_pages.txt")
+    for line in published.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            page = tmp_path / line / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text('<a href="#top">top</a>', encoding="utf-8")
+    assert _run(tmp_path, published).returncode == 0
+    (tmp_path / "index.html").unlink()
+    result = _run(tmp_path, published)
+    assert result.returncode == 1
+    assert "./: this old address has no page" in result.stdout

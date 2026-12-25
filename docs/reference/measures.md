@@ -2,7 +2,7 @@
 
 Association measures and the registry behind the `measure=` argument. Import these names from `pycatdap.measures`. [Use another association measure](../how-to/custom-measure.md) shows them in use.
 
-`pycatdap.measures.AICMeasure` needs pysubgroup 0.x or 2, which is installed separately. See [pysubgroup interoperability](../interop/pysubgroup.md).
+`pycatdap.measures.AICMeasure` needs pysubgroup 0.x or 2, which is installed separately. See [pysubgroup interoperability](../how-to/pysubgroup.md).
 
 ## Measures
 

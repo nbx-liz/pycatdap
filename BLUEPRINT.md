@@ -155,206 +155,141 @@ pycatdap/
 
 ### 3.2 アーキテクチャ図（視覚版）
 
-5つの観点からアーキテクチャを示す。各図は Mermaid 形式で記述されており、GitHub および mkdocs-material 上で自動的にレンダリングされる。
+4 つの図で構成を示す。公開サイトの Architecture ページは、下の各図をこのファイルから取り込む。図を直す
+ときは、ここだけを直す。
 
-#### A. モジュール依存グラフ
+#### A. モジュールの依存関係
 
+<!-- --8<-- [start:diagram-modules] -->
 ```mermaid
 graph TD
-    subgraph "Public API (v0.2 — released)"
-        catdap1[catdap1.py]
-        catdap2[catdap2.py]
-        plotting[plotting.py]
-        datasets[datasets.py]
+    subgraph onecall["One-call reports"]
+        profile[profile]
+        quality[quality_report]
+        target[target_analysis]
+        error[error/]
+        suite[suite/]
     end
 
-    subgraph "Public API (v0.3+ — planned)"
-        profile[profile.py]
-        error_pkg[error/]
-        suite_pkg[suite/]
-        measures_pkg[measures/]
-        plot_pkg[plot/]
+    subgraph building["Building blocks"]
+        catdap1[catdap1]
+        catdap2[catdap2]
+        pair["target_summary<br/>association_matrix"]
+        eda["describe"]
+        measures[measures/]
     end
 
-    subgraph "Private core"
-        aic[_aic.py]
-        cont[_contingency.py]
-        pool[_pooling.py]
-        subset[_subset_search.py]
+    subgraph core["Private core"]
+        aic["_aic<br/>_aic_regression"]
+        pooling[_pooling]
+        contingency[_contingency]
+        search[_subset_search]
     end
 
-    subgraph "Optional dependencies (extras)"
-        scipy[scipy.special.xlogy]
-        mpl[matplotlib]
-        sm[statsmodels]
-        plotly[plotly]
-        jinja2[jinja2]
-        anywidget[anywidget]
-    end
+    profile --> catdap2
+    profile --> pair
+    profile --> eda
+    quality --> profile
+    target --> profile
+    target --> pair
+    error --> target
+    error --> measures
+    error --> pooling
+    error --> contingency
+    suite --> pair
 
     catdap1 --> aic
-    catdap1 --> cont
+    catdap1 --> contingency
     catdap2 --> aic
-    catdap2 --> cont
-    catdap2 --> pool
-    catdap2 --> subset
-    pool --> aic
-    subset --> aic
-    subset --> cont
-    aic -.optional.-> scipy
-    plotting -.-> mpl
-    plotting -.-> sm
-
-    profile --> catdap1
-    profile --> catdap2
-    profile --> plot_pkg
-    profile --> datasets
-    error_pkg --> catdap1
-    error_pkg --> catdap2
-    error_pkg --> measures_pkg
-    suite_pkg --> aic
-    suite_pkg --> cont
-    measures_pkg --> aic
-    plot_pkg -.-> mpl
-    plot_pkg -.-> plotly
-    plot_pkg -.-> jinja2
-    profile -.-> jinja2
-
-    classDef planned fill:#fff3cd,stroke:#856404,stroke-dasharray: 5 5
-    class profile,error_pkg,suite_pkg,measures_pkg,plot_pkg planned
+    catdap2 --> contingency
+    catdap2 --> pooling
+    catdap2 --> search
+    pair --> aic
+    pair --> pooling
+    pair --> eda
+    pair --> measures
+    measures --> aic
+    pooling --> aic
+    search --> aic
+    search --> contingency
 ```
+<!-- --8<-- [end:diagram-modules] -->
 
-**読み方**: 実線は必須 import、点線は任意依存(extras)経由の利用、黄色破線枠は v0.3 以降に追加予定のモジュール。
+**読み方**: 矢印は import を表す。主な依存だけを示し、`error/` と `suite/` から core や `describe` への
+直接の import の一部、`plot/`、`datasets` は省いた。`plot/` 自体は `import pycatdap` で読み込まれるが、
+matplotlib や Plotly は図を描くときに初めて読み込む。そのため、どちらもなくても分析は動く。
 
-#### B. EDA データフロー — `profile()` の経路
+#### B. `profile()` の流れ
 
+<!-- --8<-- [start:diagram-profile] -->
 ```mermaid
 flowchart LR
-    DF[pd.DataFrame] --> P["pycatdap.profile<br/>(df, response)"]
-    P --> D[describe<br/>univariate stats]
-    P --> Q[quality_report<br/>missing/cardinality]
-    P --> C1[catdap1<br/>m×m ΔAIC]
-    P --> C2[catdap2<br/>top-K subsets]
-    P --> H[aic_heatmap]
-    P --> A[association_matrix]
-
-    D --> R[ProfileResult]
-    Q --> R
-    C1 --> R
-    C2 --> R
-    H --> R
+    DF[DataFrame] --> P["profile(df, response)"]
+    P --> O[overview]
+    P --> V["variables<br/>one card per column,<br/>delta AIC against the response"]
+    P --> A["association<br/>association_matrix"]
+    P -->|only with a response| S["top_subsets<br/>catdap2"]
+    P --> Q[quality_warnings]
+    O --> R[ProfileResult]
+    V --> R
     A --> R
-
-    R --> HTML[".to_html(path)<br/>standalone HTML"]
-    R --> Show[".show()<br/>Jupyter inline"]
-    R --> JSON[".to_plotly_json()<br/>LizyStudio"]
-    R --> Dict[".to_dict()<br/>serialization"]
+    S --> R
+    Q --> R
+    R --> Out["show / to_html /<br/>to_dict / to_plotly_json"]
 ```
+<!-- --8<-- [end:diagram-profile] -->
 
-**読み方**: 入力 DataFrame から `ProfileResult` が組み立てられ、用途別の表現に変換される。
+**読み方**: `response` を渡さない場合、変数の組の探索(`catdap2`)は行わず、列ごとの ΔAIC も計算しない。
 
-#### C. ML 誤差分析データフロー — `error_analysis()` の経路
+#### C. 誤差分析の流れ
 
+<!-- --8<-- [start:diagram-error] -->
 ```mermaid
 flowchart LR
-    Input["(df, y_true, y_pred)"] --> EA["pycatdap.error_analysis<br/>task=auto"]
-    EA --> Detect[_detect_task]
-    EA --> EL{Error labeling}
-    EL --> EE[error_label<br/>correct/incorrect]
-    EL --> CE[confusion_label<br/>TP/FP/FN/TN]
-    EL --> RE[residual_label<br/>AIC pooling]
+    Input["df, y_true, y_pred"] --> EA["error_analysis"]
+    EA -->|one or two classes| CL["confusion_label<br/>TP / FP / FN / TN"]
+    EA -->|more classes| EL["error_label<br/>correct / incorrect"]
+    EA -->|regression| RL["residual_label<br/>bins of the residual"]
+    CL --> TA["target_analysis<br/>label as the response"]
+    EL --> TA
+    RL --> TA
+    TA --> R["ErrorAnalysisResult<br/>feature_ranking, top_slices<br/>(one variable each)"]
 
-    EE --> Rank[catdap1<br/>variable ranking]
-    CE --> Rank
-    RE --> Rank
-    Rank --> Discover[discover_error_slices<br/>CATDAP-02 search]
-
-    Discover --> Result[ErrorAnalysisResult]
-    Rank --> Result
-    Result --> Slices[".top_slices<br/>(with .description)"]
-    Result --> Conf[".confusion / .residual_pooling"]
-    Result --> Out1[".to_html()"]
-    Result --> Out2[".to_plotly_json()"]
-    Result --> Out3[".to_divexplorer_format()"]
+    Input --> DS["discover_error_slices"]
+    DS --> B["bins against the error"]
+    B --> E["combinations of conditions<br/>with enough rows"]
+    E --> SR["SliceDiscoveryResult<br/>(several variables)"]
 ```
+<!-- --8<-- [end:diagram-error] -->
 
-**読み方**: 予測結果は分類か回帰かを判定後、適切な error label に変換され、CATDAP-01/02 のターゲットとして扱われる。
+**読み方**: 2 つの入口は独立している。`error_analysis` は 1 変数ずつの順位を返し、
+`discover_error_slices` は複数の条件の組を探す。後者が探索を打ち切る基準は行数であり、ΔAIC ではない。
+行数は条件を加えると同じか減るかのどちらかだが、ΔAIC は良くなることもあるためである。
 
-#### D. レイヤと拡張ポイント
+#### D. 外部との境界
 
-```mermaid
-graph TB
-    subgraph "Layer 1: Public API"
-        L1["catdap1 / catdap2 / profile / error_analysis<br/>plot.* / suite.* / measures.* / datasets.*"]
-    end
-
-    subgraph "Layer 2: Private core"
-        L2["_aic / _contingency / _pooling / _subset_search"]
-    end
-
-    subgraph "Layer 3: Required dependencies"
-        L3["numpy / pandas"]
-    end
-
-    subgraph "Layer 4: Optional dependencies (extras)"
-        L4a["[plot]: matplotlib / statsmodels"]
-        L4b["[plotly]: plotly / jinja2"]
-        L4c["[widget]: anywidget"]
-        L4d["[data]: requests / scikit-learn"]
-    end
-
-    subgraph "Extension points (pluggable)"
-        E1["Measures<br/>register('name', fn)<br/>aic / cramers_v / MI / custom"]
-        E2["Plot backends<br/>matplotlib / plotly / custom"]
-        E3["Suite checks<br/>independence / cardinality / pooling / custom"]
-    end
-
-    L1 --> L2
-    L2 --> L3
-    L1 -.optional.-> L4a
-    L1 -.optional.-> L4b
-    L1 -.optional.-> L4c
-    L1 -.optional.-> L4d
-    L1 -. plugin .-> E1
-    L1 -. plugin .-> E2
-    L1 -. plugin .-> E3
-```
-
-**読み方**: 4 つのレイヤで責務を分離し、3 つの拡張ポイントでサードパーティ・ユーザー拡張を受け入れる。
-
-#### E. 統合境界(外部システム連携)
-
+<!-- --8<-- [start:diagram-boundaries] -->
 ```mermaid
 graph LR
-    subgraph pycatdap_core[pycatdap]
-        Core["Core analysis<br/>catdap1 / catdap2<br/>error_analysis / profile"]
-    end
-
-    subgraph Verification["Verification"]
-        R["R catdap 1.3.5"] -->|generates| CSV["docs/r_reference/*.csv"]
-        CSV --> Tests["tests/test_against_r.py<br/>atol=1e-4"]
-        Tests -.checks.-> Core
-    end
-
-    subgraph Consumption["Consumption"]
-        Core -->|".to_plotly_json"| Lizy["LizyStudio<br/>FastAPI + react-plotly.js"]
-        Core -->|".show / .to_html"| Notebook["Jupyter / browser"]
-    end
-
-    subgraph Interop["Interop"]
-        Core -->|".to_divexplorer_format"| DE["DivExplorer pipelines"]
-        Core -->|"measures.AICMeasure"| PS["pysubgroup.BeamSearch"]
-    end
-
-    subgraph DataSources["Data sources"]
-        UCI["UCI ML Repo"] -->|fetch_*| Core
-        OpenML["OpenML"] -->|fetch_*| Core
-        SK["sklearn datasets"] -->|fetch_*| Core
-        Bundled["Bundled CSVs<br/>HealthData / Titanic / etc"] -->|load_*| Core
-    end
+    CSV["Bundled CSV files"] -->|"load_*"| Core[pycatdap]
+    SK["scikit-learn, OpenML"] -->|"fetch_*"| Core
+    Core -->|"show, to_html"| Browser["Jupyter, browser"]
+    Core -->|"to_plotly_json"| Web["Web front ends"]
+    Core -->|"to_divexplorer_format"| DE[DivExplorer]
+    Core -->|"measures.AICMeasure"| PS[pysubgroup]
+    R["R catdap 1.3.5"] -->|"reference values<br/>in the test suite"| Core
 ```
+<!-- --8<-- [end:diagram-boundaries] -->
 
-**読み方**: pycatdap は4方向で外部システムと統合する — (1) 検証(R catdap)、(2) 消費(LizyStudio / Notebook)、(3) 相互運用(DivExplorer / pysubgroup)、(4) データ取得(UCI / OpenML / sklearn / 同梱)。
+**読み方**: `fetch_*` はすべて scikit-learn を経由してデータを取得する。R との照合は
+`docs/r_reference/*.csv` の値と `tests/test_against_r.py` で行う。
+
+#### 拡張できる点
+
+- **関連度の指標**: `measures.register(name, fn)` で登録した名前を `measure=` に渡す。
+- **検査**: `AICIndependenceSuite(df, checks=[...])` に、`Check` を満たすオブジェクトを渡す。
+
+描画の backend は matplotlib と Plotly に固定で、追加できない。
 
 ---
 

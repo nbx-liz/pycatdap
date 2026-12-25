@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRIDGE = "tests.test_measures_pysubgroup"
 GUIDE = (
     "tests.test_doc_snippets",
-    "test_page_examples[docs/interop/pysubgroup.md]",
+    "test_page_examples[docs/how-to/pysubgroup.md]",
 )
 OTHER_VERSION = {"0": {(BRIDGE, "test_version_2_rejects_other_and_unfitted_targets")}}
 
