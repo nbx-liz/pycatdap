@@ -167,11 +167,20 @@ jobs:
         with:
           python-version: "3.10"
 
+      # Not `uv sync`: with --frozen it installs the locked versions, and without
+      # it a requirement of an extra raises numpy above the declared minimum.
       - name: Install lowest direct dependencies
-        run: uv sync --frozen --dev --resolution lowest-direct
+        run: |
+          uv venv
+          uv pip install --resolution lowest-direct --group dev -e .
+          uv pip list
 
+      - name: Check that numpy and pandas are at their declared minimum
+        run: .venv/bin/python scripts/check_lowest_versions.py
+
+      # Not `uv run`: it would install the locked versions first.
       - name: Test (pytest)
-        run: uv run pytest tests/ -q
+        run: .venv/bin/python -m pytest tests/ -q
 
   distribution:
     name: Distribution check

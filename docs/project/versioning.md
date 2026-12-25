@@ -15,7 +15,7 @@ The [API reference](../reference/index.md) lists all of them. A path or name tha
 | Release | Can contain |
 |---|---|
 | Major (2.0.0) | Removal or renaming of public names, changes of default values |
-| Minor (1.1.0) | New functions, new keyword-only arguments, new fields on result objects, new keys in `to_dict()`, deprecations, end of support for an old Python version |
+| Minor (1.1.0) | New functions, new keyword-only arguments, new fields on result objects, new keys in `to_dict()`, deprecations, end of support for an old Python version, a higher minimum version of a dependency |
 | Patch (1.0.1) | Bug fixes |
 
 A public name is removed only after at least one minor release in which it emits a `DeprecationWarning`.
