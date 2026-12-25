@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -115,6 +116,18 @@ def test_stacked_chart_runs_from_low_to_high(df: pd.DataFrame, backend: Any) -> 
     else:
         labels = [tick.get_text() for tick in chart.get_xticklabels()]
     assert _lower_edges(labels) == sorted(_lower_edges(labels))
+
+
+def test_html_report_runs_from_low_to_high(df: pd.DataFrame) -> None:
+    pytest.importorskip("jinja2")
+    pytest.importorskip("plotly")
+    report = pycatdap.target_analysis(df[["y", "x"]], "y")
+
+    labels = re.findall(r"\(-?[\d.]+, -?[\d.]+\]", report.to_html())
+
+    one_table = labels[: len(set(labels))]
+    assert len(one_table) == len(set(one_table)) > 2
+    assert _lower_edges(one_table) == sorted(_lower_edges(one_table))
 
 
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
