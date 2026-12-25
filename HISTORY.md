@@ -5126,7 +5126,7 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 ## 2026-12-25: pandas の最低バージョンを 2.2.1 に上げる
 
 - ID: `H-0031`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `build | CI | docs`
 - Related: H-0009、H-0027、[#213](https://github.com/nbx-liz/pycatdap/issues/213)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
 
@@ -5245,9 +5245,10 @@ CI で試し続けるのは、Python 3.10 で numpy、pandas と `dev` グルー
 
 ### Decision
 
-- Date: 未定
-- Result: 未定
+- Date: `2026-12-25`
+- Result: `accepted`
 - Notes: `pandas>=2.2.1` に上げることと CI のジョブを直すことは、maintainer が #213 で決定。
+  Proposal は lizy-reviewer の 2 回目で APPROVE(#218)。
 
 ### Migration
 

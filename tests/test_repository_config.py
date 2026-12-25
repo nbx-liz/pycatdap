@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -27,3 +28,15 @@ def test_dependabot_never_changes_the_public_minimum_versions() -> None:
         )
         for entry in python_updates
     ] == [("uv", "lockfile-only", "develop")]
+
+
+def test_installation_page_names_the_minimum_versions() -> None:
+    """The page states each minimum version that ``pyproject.toml`` declares."""
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    block = re.search(r"^dependencies = \[\n(.*?)^\]", project, re.M | re.S)
+    assert block is not None
+    declared = re.findall(r'^    "(\w+)>=([\d.]+)",$', block[1], re.M)
+    assert len(declared) == len(block[1].splitlines()) == 2
+    page = (ROOT / "docs/getting-started/installation.md").read_text(encoding="utf-8")
+    stated = re.findall(r"(\w+) ([\d.]+) or later", page)
+    assert [(name.lower(), version) for name, version in stated] == declared

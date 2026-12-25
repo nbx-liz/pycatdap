@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `ValueError` は、理由が分かる文にした。
 - 連続変数の区間分割 (`optimal_binning`、`catdap2` の `pool=0` と `pool=1`) を速くした (#214)。
   区間を統合するたびに全ての組の表を計算し直す処理をなくした。結果は変わらない。
+- 必要な pandas を 2.0 以上から 2.2.1 以上に上げた (H-0031, #213)。pandas 2.2.0 以前では、
+  `target_analysis`、`error_analysis`、`compare_cohorts` の結果の表を文字列の列で絞り込むと
+  `ValueError` になる。値のない数値列を含む `association_matrix` も、2.0.0、2.0.3、2.1.0 で
+  `IndexError` になることを確認した。1.0.0 でも同じなので、pandas を 2.2.1 以上に上げる。
+- 開発: CI の `Quality (lowest-direct deps)` が、`uv.lock` の版ではなく宣言した最低バージョンの
+  numpy と pandas を試すようにした (H-0031, #213)。
 - 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
   自動では上げない。
 
