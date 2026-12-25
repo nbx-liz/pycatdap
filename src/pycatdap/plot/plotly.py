@@ -885,6 +885,13 @@ _DEFAULT_SCALE = (
     (0.7, "rgb(230,145,90)"),
     (1.0, "rgb(178,10,28)"),
 )
+# The scale of plotly.js for a heatmap that asks for an automatic one
+_DEFAULT_AUTOMATIC_SCALE = (
+    (0.0, "rgb(220,220,220)"),
+    (0.2, "rgb(245,195,157)"),
+    (0.4, "rgb(245,160,105)"),
+    (1.0, "rgb(178,10,28)"),
+)
 
 
 def _plot_background(fig: _go.Figure) -> list[float]:
@@ -906,7 +913,7 @@ def _shown_scale(fig: _go.Figure) -> list[tuple[float, str]]:
         scale = scale or defaults.colorscale
         if defaults.autocolorscale:
             # It wins over any scale of the trace. No count is negative.
-            scale = template.layout.colorscale.sequential
+            scale = template.layout.colorscale.sequential or _DEFAULT_AUTOMATIC_SCALE
     scale = scale or _DEFAULT_SCALE
     if defaults is not None and defaults.reversescale:
         return [(1.0 - stop, color) for stop, color in reversed(scale)]

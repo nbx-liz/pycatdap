@@ -241,15 +241,22 @@ _CLEAR_FIRST = [[0, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,1)"]]
         ({"colorscale": _DARK_FIRST}, _LIGHT_FIRST, None, True),
         ({"colorscale": _DARK_FIRST}, _DARK_FIRST, _LIGHT_FIRST, False),
         ({"autocolorscale": True}, _DARK_FIRST, _LIGHT_FIRST, True),
+        ({"autocolorscale": True}, None, _DARK_FIRST, False),
         ({"reversescale": True}, _LIGHT_FIRST, _LIGHT_FIRST, True),
     ],
-    ids=["heatmap scale", "scale of the caller", "automatic scale", "reversed"],
+    ids=[
+        "heatmap scale",
+        "scale of the caller",
+        "automatic scale",
+        "automatic without a scale",
+        "reversed",
+    ],
 )
 @needs_plotly
 def test_plotly_scale_of_a_template(
     default_template: Callable[[Any], None],
     heatmap: dict[str, Any],
-    layout: list[list[Any]],
+    layout: list[list[Any]] | None,
     scale: Any,
     larger_is_light: bool,
 ) -> None:
