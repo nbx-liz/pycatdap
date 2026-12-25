@@ -11,7 +11,6 @@ See :mod:`pycatdap.plot` for the canonical dispatcher.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +18,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from pycatdap.plot._colors import parse_color
 from pycatdap.plot._contrast import over, text_color
 
 if TYPE_CHECKING:
@@ -875,32 +875,42 @@ def plot_missing(
 # ---------------------------------------------------------------------------
 
 
-_NUMBER = r"\s*\d*\.?\d+\s*"
 _WHITE = (1.0, 1.0, 1.0)
+# The scale of plotly.js for a heatmap without one
+_DEFAULT_SCALE = (
+    (0.0, "rgb(5,10,172)"),
+    (0.35, "rgb(106,137,247)"),
+    (0.5, "rgb(190,190,190)"),
+    (0.6, "rgb(220,170,132)"),
+    (0.7, "rgb(230,145,90)"),
+    (1.0, "rgb(178,10,28)"),
+)
 
 
-def _parse_color(text: str | None) -> list[float] | None:
-    """RGBA channels from 0 to 1 of a hex, ``rgb()`` or ``rgba()`` colour."""
-    if text is None:
-        return None
-    if re.fullmatch(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})", text):
-        width = (len(text) - 1) // 3
-        digits = [text[i : i + width] for i in range(1, len(text), width)]
-        return [int(d * (2 // width), 16) / 255 for d in digits] + [1.0]
-    if not re.fullmatch(rf"rgba?\({_NUMBER}(,{_NUMBER}){{2,3}}\)", text):
-        return None
-    red, green, blue, *rest = map(float, re.findall(r"\d*\.?\d+", text))
-    return [red / 255, green / 255, blue / 255, rest[0] if rest else 1.0]
-
-
-def _plot_background(fig: _go.Figure) -> list[float] | tuple[float, ...]:
+def _plot_background(fig: _go.Figure) -> list[float]:
     """RGB colour behind the cells, from the layout or its template."""
-    shown: list[float] | tuple[float, ...] = _WHITE
+    shown = list(_WHITE)
     for name in ("paper_bgcolor", "plot_bgcolor"):
-        color = _parse_color(fig.layout[name] or fig.layout.template.layout[name])
-        if color is not None:
-            shown = over(color, shown)
+        # Both are white in plotly.js unless they are given.
+        color = fig.layout[name] or fig.layout.template.layout[name] or "white"
+        shown = over(parse_color(color) or [*_WHITE, 1.0], shown)
     return shown
+
+
+def _shown_scale(fig: _go.Figure) -> list[tuple[float, str]]:
+    """Colour scale of the heatmap of ``fig``, chosen in the way of plotly.js."""
+    template = fig.layout.template
+    defaults = template.data.heatmap[0] if template.data.heatmap else None
+    scale = fig.data[0].colorscale
+    if defaults is not None:
+        scale = scale or defaults.colorscale
+        if defaults.autocolorscale:
+            # It wins over any scale of the trace. No count is negative.
+            scale = template.layout.colorscale.sequential
+    scale = scale or _DEFAULT_SCALE
+    if defaults is not None and defaults.reversescale:
+        return [(1.0 - stop, color) for stop, color in reversed(scale)]
+    return list(scale)
 
 
 def _cell_text_color(
@@ -913,14 +923,11 @@ def _cell_text_color(
         # Plotly widens a range of zero width: its cells get the middle colour.
         return (value - low) / (high - low) if high > low else 0.5
 
-    # Without a scale, Plotly takes the one of the template.
-    scale = (
-        fig.data[0].colorscale or fig.layout.template.layout.colorscale.sequential or ()
-    )
-    parsed = [_parse_color(color) for _, color in scale]
+    scale = _shown_scale(fig)
+    parsed = [parse_color(color) for _, color in scale]
     colors = [color for color in parsed if color is not None]
-    if not colors or len(colors) != len(parsed):
-        # A colour given by name: assume the usual scale, from light to dark.
+    if len(colors) != len(parsed):
+        # A colour in another form: assume the usual scale, from light to dark.
         return lambda value: "white" if position(value) > 0.5 else "black"
     stops = [stop for stop, _ in scale]
     background = _plot_background(fig)

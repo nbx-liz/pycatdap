@@ -13,6 +13,7 @@ import pytest
 
 from pycatdap.plot import matplotlib as mpl
 from pycatdap.plot import plotly as ply
+from pycatdap.plot._colors import parse_color
 from pycatdap.plot._contrast import relative_luminance, text_color
 
 needs_matplotlib = pytest.mark.skipif(
@@ -210,6 +211,159 @@ def test_plotly_background_of_the_template(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(pio.templates, "default", "plotly_dark")
 
     assert _plotly_colors(truth, guess, scale) == [BLACK, WHITE, WHITE, BLACK]
+
+
+@pytest.fixture
+def default_template() -> Iterator[Callable[[Any], None]]:
+    """Return a function that makes a template the default one for a test."""
+    import plotly.io as pio
+
+    before = pio.templates.default
+
+    def use(template: Any) -> None:
+        pio.templates["custom"] = template
+        pio.templates.default = "custom"
+
+    yield use
+    pio.templates.default = before
+    if "custom" in pio.templates:
+        del pio.templates["custom"]
+
+
+_DARK_FIRST = [[0, "#000"], [1, "#fff"]]
+_LIGHT_FIRST = [[0, "#fff"], [1, "#000"]]
+_CLEAR_FIRST = [[0, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,1)"]]
+
+
+@pytest.mark.parametrize(
+    ("heatmap", "layout", "scale", "larger_is_light"),
+    [
+        ({"colorscale": _DARK_FIRST}, _LIGHT_FIRST, None, True),
+        ({"colorscale": _DARK_FIRST}, _DARK_FIRST, _LIGHT_FIRST, False),
+        ({"autocolorscale": True}, _DARK_FIRST, _LIGHT_FIRST, True),
+        ({"reversescale": True}, _LIGHT_FIRST, _LIGHT_FIRST, True),
+    ],
+    ids=["heatmap scale", "scale of the caller", "automatic scale", "reversed"],
+)
+@needs_plotly
+def test_plotly_scale_of_a_template(
+    default_template: Callable[[Any], None],
+    heatmap: dict[str, Any],
+    layout: list[list[Any]],
+    scale: Any,
+    larger_is_light: bool,
+) -> None:
+    """The expected colours are those that plotly.js draws in a browser."""
+    import plotly.graph_objects as go
+
+    template = go.layout.Template(
+        data={"heatmap": [heatmap]}, layout={"colorscale": {"sequential": layout}}
+    )
+    default_template(template)
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    larger, smaller = (BLACK, WHITE) if larger_is_light else (WHITE, BLACK)
+    assert _plotly_colors(truth, guess, scale) == [larger, smaller, smaller, larger]
+
+
+@needs_plotly
+def test_plotly_scale_without_a_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    import plotly.io as pio
+
+    monkeypatch.setattr(pio.templates, "default", "none")
+    truth, guess = _labels([[60, 50], [40, 60]])
+
+    # plotly.js goes from dark blue over grey to dark red.
+    assert _plotly_colors(truth, guess, None) == [WHITE, BLACK, WHITE, WHITE]
+
+
+@needs_plotly
+@pytest.mark.parametrize(
+    ("layout", "is_dark"),
+    [
+        ({"plot_bgcolor": "black"}, True),
+        ({"paper_bgcolor": "black", "plot_bgcolor": "rgba(0,0,0,0)"}, True),
+        ({"paper_bgcolor": "black"}, False),
+    ],
+    ids=["plot", "paper behind a clear plot", "paper behind the white plot"],
+)
+def test_plotly_background_given_by_name(
+    default_template: Callable[[Any], None], layout: dict[str, str], is_dark: bool
+) -> None:
+    import plotly.graph_objects as go
+
+    template = go.layout.Template(layout=layout)
+    default_template(template)
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    smaller = WHITE if is_dark else BLACK
+    colors = _plotly_colors(truth, guess, _CLEAR_FIRST)
+
+    assert colors == [BLACK, smaller, smaller, BLACK]
+
+
+@pytest.mark.parametrize(
+    ("first", "last"),
+    [
+        ("rgb(0%, 0%, 0%)", "rgb(100%, 100%, 100%)"),
+        ("black", "white"),
+        ("hsl(0, 0%, 0%)", "hsl(0, 0%, 100%)"),
+        ("hsv(0, 0%, 0%)", "hsv(0, 0%, 100%)"),
+    ],
+)
+@needs_plotly
+def test_plotly_dark_to_light_in_each_notation(first: str, last: str) -> None:
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    colors = _plotly_colors(truth, guess, [[0, first], [1, last]])
+
+    assert colors == [BLACK, WHITE, WHITE, BLACK]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("RoyalBlue", [65, 105, 225, 1]),
+        ("#0aF", [0, 170, 255, 1]),
+        ("rgb(300, 51, 0)", [255, 51, 0, 1]),
+        ("rgb(10%, .5%, 100%)", [25.5, 1.275, 255, 1]),
+        ("rgb(1, 2, 3, 0.5)", [1, 2, 3, 1]),
+        ("rgba(1, 2, 3, .25)", [1, 2, 3, 0.25]),
+        ("hsl(120, 100%, 25%)", [0, 127.5, 0, 1]),
+        ("hsla(120, 1, 0.25, 0.5)", [0, 127.5, 0, 0.5]),
+        ("hsl(480, 100%, 25%)", [127.5, 0, 0, 1]),
+        ("hsv(240, 50, 100)", [127.5, 127.5, 255, 1]),
+    ],
+)
+def test_parse_color(text: str, expected: list[float]) -> None:
+    *channels, alpha = expected
+    assert parse_color(text) == pytest.approx([c / 255 for c in channels] + [alpha])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [None, "", "blackish", "#1234", "rgba(1,2,3)", "rgb(1,2)", "rgb(-1,2,3)"]
+    + ["rgb(1.2.3,4,5)", "xrgb(1,2,3)", "rgb(1,2,3)x", "var(--dark)"],
+)
+def test_parse_color_refuses_other_text(text: str | None) -> None:
+    assert parse_color(text) is None
+
+
+@needs_plotly
+def test_every_color_name_of_plotly_is_known() -> None:
+    from _plotly_utils.basevalidators import ColorValidator
+
+    unknown = [n for n in ColorValidator.named_colors if parse_color(n) is None]
+    assert unknown == []
+
+
+@needs_plotly
+def test_other_colors_use_the_position_in_the_scale() -> None:
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    colors = _plotly_colors(truth, guess, [[0, "var(--light)"], [1, "var(--dark)"]])
+
+    assert colors == [WHITE, BLACK, BLACK, WHITE]
 
 
 @needs_matplotlib
