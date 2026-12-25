@@ -128,7 +128,7 @@ jobs:
           uv pip show pysubgroup
 
       # The variable makes a missing or wrong version a failure. The check of the
-      # report makes any other skip of these tests a failure.
+      # report makes any other skipped or missing test a failure.
       - name: Test the bridge and its documentation
         env:
           PYCATDAP_PYSUBGROUP_MAJOR: ${{ matrix.pysubgroup }}

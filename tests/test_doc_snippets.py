@@ -105,12 +105,20 @@ def test_unreadable_condition_is_an_error_on_a_page_that_is_skipped(
     assert "skip page.md: needs no_such_package" in capsys.readouterr().out
 
 
-def test_condition_inside_a_sentence_is_not_a_condition(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "line",
+    [
+        "A note <!-- snippet: if=no-such-package>=1 -->",
+        "<!-- snippet: if=no-such-package>=1 --> A note",
+        "<!-- snippet: if=no-such-package>=1 --> A note <!-- end of note -->",
+        "<!-- snippet: if=no-such-package>=1 --> <!-- end of note -->",
+    ],
+)
+def test_condition_that_shares_its_line_is_not_a_condition(
+    tmp_path: Path, line: str
+) -> None:
     page = tmp_path / "page.md"
-    page.write_text(
-        "A note <!-- snippet: if=no-such-package>=1 -->\n```python\n1 / 0\n```\n",
-        encoding="utf-8",
-    )
+    page.write_text(f"{line}\n```python\n1 / 0\n```\n", encoding="utf-8")
     with pytest.raises(AssertionError, match="ZeroDivisionError"):
         doc_snippets.check_page(page)
 

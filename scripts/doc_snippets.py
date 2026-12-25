@@ -44,7 +44,7 @@ _FENCE = re.compile(
     r"^(?P<indent>[ ]*)```(?P<info>[^\n`]*)\n(?P<body>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
-_CONDITION = re.compile(r"^[ ]*<!-- snippet: if=(.*?) -->\s*\Z", re.MULTILINE)
+_CONDITION = re.compile(r"^[ ]*<!-- snippet: if=((?:(?!-->).)*) -->\s*\Z", re.MULTILINE)
 _REQUIRES = re.compile(r"<!-- snippet: requires=([\w,]+) -->")
 
 

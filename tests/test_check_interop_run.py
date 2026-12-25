@@ -5,71 +5,86 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+from xml.sax.saxutils import quoteattr
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_interop_run.py"
-OTHER_VERSION = "test_version_2_rejects_other_and_unfitted_targets"
-GUIDE = "test_page_examples[docs/interop/pysubgroup.md]"
-CASES = {
-    "test_expected_pysubgroup_is_installed": "test_measures_pysubgroup",
-    "test_aicmeasure_empty_subgroup_is_nan": "test_measures_pysubgroup",
-    OTHER_VERSION: "test_measures_pysubgroup",
-    GUIDE: "test_doc_snippets",
-    "test_page_examples[docs/faq.md]": "test_doc_snippets",
-}
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import check_interop_run  # noqa: E402
+
+BRIDGE = check_interop_run.BRIDGE
+GUIDE = check_interop_run.GUIDE
+EMPTY = (BRIDGE, "test_aicmeasure_empty_subgroup_is_nan")
+OTHER_VERSION = (BRIDGE, "test_version_2_rejects_other_and_unfitted_targets")
+OTHER_PAGE = ("tests.test_doc_snippets", "test_page_examples[docs/faq.md]")
 
 
-def _check(
-    tmp_path: Path,
-    major: str,
-    outcomes: dict[str, str] | None = None,
-    missing: tuple[str, ...] = (),
-) -> subprocess.CompletedProcess[str]:
-    cases = "".join(
-        f'<testcase classname="tests.{module}" name="{name}">'
-        f"{f'<{outcomes[name]}/>' if outcomes and name in outcomes else ''}</testcase>"
-        for name, module in CASES.items()
-        if name not in missing
-    )
-    report = tmp_path / "report.xml"
-    report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>")
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), str(report), major],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+@pytest.fixture(scope="module")
+def bridge() -> set[tuple[str, str]]:
+    return check_interop_run.bridge_tests()
+
+
+def _report(
+    tests: set[tuple[str, str]], outcomes: dict[tuple[str, str], str] | None = None
+) -> str:
+    cases = []
+    for test in sorted(tests):
+        names = f"classname={quoteattr(test[0])} name={quoteattr(test[1])}"
+        outcome = (outcomes or {}).get(test)
+        cases.append(f"<testcase {names}>{f'<{outcome}/>' if outcome else ''}")
+        cases.append("</testcase>")
+    return f"<testsuites><testsuite>{''.join(cases)}</testsuite></testsuites>"
+
+
+def test_the_list_has_every_test_of_the_bridge(bridge: set[tuple[str, str]]) -> None:
+    source = (ROOT / "tests/test_measures_pysubgroup.py").read_text(encoding="utf-8")
+    functions = {
+        line.removeprefix("def ").split("(")[0]
+        for line in source.splitlines()
+        if line.startswith("def test_")
+    }
+    assert {name.split("[")[0] for _, name in bridge} == functions
+    assert len(bridge) > len(functions)  # each case of a parametrized test
 
 
 @pytest.mark.parametrize("major", ["0", "2"])
-def test_a_complete_run_passes(tmp_path: Path, major: str) -> None:
-    assert _check(tmp_path, major).returncode == 0
+def test_a_complete_run_passes(bridge: set[tuple[str, str]], major: str) -> None:
+    report = _report(bridge | {GUIDE, OTHER_PAGE}, {OTHER_PAGE: "skipped"})
+    assert check_interop_run.problems(report, major, bridge) == []
 
 
 @pytest.mark.parametrize("major", ["0", "2"])
-@pytest.mark.parametrize("outcome", ["skipped", "failure", "error"])
-@pytest.mark.parametrize("name", ["test_aicmeasure_empty_subgroup_is_nan", GUIDE])
-def test_a_required_test_that_did_not_pass_is_reported(
-    tmp_path: Path, name: str, outcome: str, major: str
+@pytest.mark.parametrize("outcome", ["skipped", "failure", "error", "absent"])
+def test_each_required_test_that_did_not_pass_is_reported(
+    bridge: set[tuple[str, str]], outcome: str, major: str
 ) -> None:
-    result = _check(tmp_path, major, {name: outcome})
-    assert result.returncode == 1
-    assert f"::{name}\n" in result.stdout
+    tests = bridge | {GUIDE}
+    for test in tests - {OTHER_VERSION}:
+        if outcome == "absent":
+            report = _report(tests - {test})
+        else:
+            report = _report(tests, {test: outcome})
+        found = check_interop_run.problems(report, major, bridge)
+        assert found == [f"did not pass: {test[0]}::{test[1]}"]
 
 
-@pytest.mark.parametrize("name", ["test_expected_pysubgroup_is_installed", GUIDE])
-def test_a_module_that_did_not_run_is_reported(tmp_path: Path, name: str) -> None:
-    result = _check(tmp_path, "2", missing=(name,))
-    assert result.returncode == 1
-    assert f"::{name}\n" in result.stdout
+def test_only_the_tests_of_the_other_version_may_be_missing(
+    bridge: set[tuple[str, str]],
+) -> None:
+    skipped = _report(bridge | {GUIDE}, {OTHER_VERSION: "skipped"})
+    absent = _report((bridge | {GUIDE}) - {OTHER_VERSION})
+    for report in (skipped, absent):
+        assert check_interop_run.problems(report, "0", bridge) == []
+        assert len(check_interop_run.problems(report, "2", bridge)) == 1
 
 
-def test_only_the_tests_of_the_other_version_may_be_skipped(tmp_path: Path) -> None:
-    assert _check(tmp_path, "0", {OTHER_VERSION: "skipped"}).returncode == 0
-    assert _check(tmp_path, "2", {OTHER_VERSION: "skipped"}).returncode == 1
-
-
-def test_other_pages_may_be_skipped(tmp_path: Path) -> None:
-    outcomes = {"test_page_examples[docs/faq.md]": "skipped"}
-    assert _check(tmp_path, "2", outcomes).returncode == 0
+def test_the_command_fails_for_a_deselected_test(
+    bridge: set[tuple[str, str]], tmp_path: Path
+) -> None:
+    path = tmp_path / "report.xml"
+    command = [sys.executable, check_interop_run.__file__, str(path), "2"]
+    for tests, code in ((bridge | {GUIDE}, 0), ((bridge | {GUIDE}) - {EMPTY}, 1)):
+        path.write_text(_report(tests), encoding="utf-8")
+        assert subprocess.run(command, check=False).returncode == code

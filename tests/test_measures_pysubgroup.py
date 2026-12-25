@@ -331,16 +331,12 @@ def test_searches_find_every_subgroup_with_its_quality(
     df = df.loc[:, df.nunique() < 8].assign(target=target)
 
     rows = _search(df, algorithm, depth=depth, size=5000)
-    found = {conditions: q for q, conditions in rows if not np.isnan(q)}
+    found = {conditions: round(q, 9) for q, conditions in rows if not np.isnan(q)}
 
-    expected = _all_subgroups(df, depth)
+    expected = {c: round(q, 9) for c, q in _all_subgroups(df, depth).items()}
     assert len(expected) == count
     assert sum(not np.isnan(q) for q, _ in rows) == count
-    assert found.keys() == expected.keys()
-    order = sorted(expected)
-    np.testing.assert_allclose(
-        [found[c] for c in order], [expected[c] for c in order], rtol=0, atol=5e-10
-    )
+    assert found == expected
 
 
 def test_docstring_has_an_example_for_both_versions() -> None:
