@@ -100,6 +100,8 @@ overall error rate: 30%
 49% of 160 rows: checking_status = <0 × credit_history = existing paid
 ```
 
+Many level names in this dataset are wrong: `<0` really means "no checking account". The notes of [`load_german_credit`](https://nbx-liz.github.io/pycatdap/reference/datasets/) explain this.
+
 `pycatdap.error_analysis(X, y_true, y_pred)` gives a full report with the confusion matrix, residuals and calibration.
 
 ## Where to go next

@@ -25,6 +25,8 @@ overall error rate: 30%
 39% of 146 rows: checking_status = 0<=X<200 × credit_history = existing paid
 ```
 
+The bundled data keeps the level names of the original file, and many of them are wrong. In `checking_status`, `<0` means "no checking account" and `0<=X<200` means "below 0 DM". The names of `credit_history` are mixed up as well. See the notes of [`load_german_credit`](../reference/datasets.md) before you interpret a slice.
+
 Slices are ordered by the measure for the **combination of variables**, not by error rate. A listed slice can therefore have an error rate below the overall one. Filter when you want only the bad ones:
 
 ```python

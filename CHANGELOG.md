@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - `load_german_credit` の説明に、多くの水準名が誤っていること (Grömping, 2019) と、不良債権の割合が
   実際より高いことを追記した (#229)。返すデータは変わらない。
+- チュートリアルの間のリンク切れを直し、公開するサイトのリンク切れを CI で検査するようにした (#232)。
+- README と手引き、チュートリアルで German Credit の水準名を使う箇所に、名前の誤りの注記を加えた (#232)。
 
 ### Fixed
 
