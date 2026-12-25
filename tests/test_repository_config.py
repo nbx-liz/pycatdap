@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import yaml
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # pytest installs it on Python 3.10
+    import tomli as tomllib
 
 ROOT = Path(__file__).parents[1]
 
@@ -42,20 +48,29 @@ def test_installation_page_names_the_minimum_versions() -> None:
     assert [(name.lower(), version) for name, version in stated] == declared
 
 
+def _first_cells(page: str, heading: str) -> list[str]:
+    """Return the first cell of each row of the only table under ``heading``."""
+    text = (ROOT / page).read_text(encoding="utf-8")
+    level = heading.split()[0]
+    section = re.search(
+        rf"^{re.escape(heading)}\n(.*?)(?=^{level} |\Z)", text, re.M | re.S
+    )
+    assert section is not None
+    # Every line with a bar is a row, however it is spaced.
+    rows = [line.strip() for line in section[1].splitlines() if "|" in line]
+    assert re.fullmatch(r"[|\s:-]+", rows[1])
+    return [row.removeprefix("|").split("|")[0].strip() for row in rows[2:]]
+
+
 def test_pages_list_the_extras_that_exist() -> None:
     """Both tables of extras name each extra of ``pyproject.toml`` once (#239)."""
-    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    block = re.search(
-        r"^\[project\.optional-dependencies\]\n(.*?)^\[", project, re.M | re.S
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = sorted(project["project"]["optional-dependencies"])
+    commands = _first_cells(
+        "docs/getting-started/installation.md", "## Optional extras"
     )
-    assert block is not None
-    declared = sorted(re.findall(r"^([\w-]+) = \[$", block[1], re.M))
-    assert "all" in declared
-    installation = (ROOT / "docs/getting-started/installation.md").read_text(
-        encoding="utf-8"
-    )
-    commands = re.findall(r'^\| `pip install "pycatdap\[(.+?)\]"`', installation, re.M)
-    assert sorted(commands) == declared
-    faq = (ROOT / "docs/faq.md").read_text(encoding="utf-8")
-    section = faq.split("### Which extras do I need?")[1].split("\n### ")[0]
-    assert sorted(re.findall(r"^\| `([\w-]+)` \|", section, re.M)) == declared
+    assert sorted(commands) == [
+        f'`pip install "pycatdap[{extra}]"`' for extra in declared
+    ]
+    names = _first_cells("docs/faq.md", "### Which extras do I need?")
+    assert sorted(names) == sorted(["none", *(f"`{extra}`" for extra in declared)])
