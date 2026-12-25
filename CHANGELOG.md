@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - 事例のチュートリアル
-  [Case study: credit risk](https://nbx-liz.github.io/pycatdap/tutorials/15-credit-risk-case/)
+  [Case study: credit risk](https://nbx-liz.github.io/pycatdap/tutorials/credit-risk-case/)
   を追加した (#229)。German Credit を使い、変数の順位付けから、偶然による見かけの関連の見分け方、
   組み合わせの安定性の確認、結論までを 1 本で示す。
 
@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - チュートリアル 01〜09 を、学ぶ順に並べた 4 本 (最初の分析、数値の列と区間、変数の組み合わせ、変数どうしの
     関連) にまとめた。元の URL は対応するページに転送する。
   - 旧版の誤った説明を除いた。ΔAIC が向きで変わる、部分集合が AIC の順に並ぶ、年齢の区間が自動で最適になる、の 3 点。
+  - チュートリアル 10〜14 を 2 本 (モデルの誤差、確率と誤差の群とドリフト) にまとめた。低く予測した群の残差が
+    0 の線の下に出るという誤りも除いた。
 
 ### Fixed
 
