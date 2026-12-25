@@ -456,7 +456,11 @@ def _plot_target_regression_plotly(
 ) -> _go.Figure:
     """Continuous-target Plotly plotting (H-0005 regression mode)."""
     go = _import_plotly()
-    from pycatdap._target_pair import _summary_regression
+    from pycatdap._target_pair import (
+        _summary_regression,
+        boundaries_in_range,
+        group_by_bin,
+    )
     from pycatdap.eda import _detect_kind
 
     expl_kind = _detect_kind(df[explanatory])
@@ -474,28 +478,10 @@ def _plot_target_regression_plotly(
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
-            x_arr = work[explanatory].to_numpy(dtype=float)
             y_arr = work[target].to_numpy(dtype=float)
-            y_groups = []
-            if summary.intervals:
-                import numpy as _np
-
-                edges = [
-                    float(_np.nanmin(x_arr)) - 1e-9,
-                    *summary.intervals,
-                    float(_np.nanmax(x_arr)) + 1e-9,
-                ]
-                cuts = pd.cut(x_arr, bins=edges, include_lowest=True).astype(str)
-                for label in labels:
-                    mask: npt.NDArray[np.bool_]
-                    if label == "_missing_":
-                        mask = pd.isna(work[explanatory]).to_numpy()
-                    else:
-                        mask = np.asarray(cuts == label, dtype=bool)
-                    y_groups.append(y_arr[mask])
-            else:
-                y_groups = [y_arr]
-                labels = labels or [str(explanatory)]
+            y_groups = [
+                *group_by_bin(work[explanatory], y_arr, summary.intervals, labels)
+            ]
         else:
             x_filled = (
                 work[explanatory]
@@ -566,10 +552,11 @@ def _plot_target_regression_plotly(
             bins=bins,
             criterion="bic",
         )
-        if summary.intervals:
+        inside = boundaries_in_range(x, summary.intervals or [])
+        if inside:
             edges = [
                 float(_np.nanmin(x)),
-                *summary.intervals,
+                *inside,
                 float(_np.nanmax(x)),
             ]
             centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(edges) - 1)]

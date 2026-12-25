@@ -26,7 +26,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -441,10 +441,97 @@ def _jsonable(value: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
+def _check_bins(bins: int | Iterable[float] | None) -> int | list[float] | None:
+    """Return ``bins`` with a sequence of boundaries sorted and checked.
+
+    Raises
+    ------
+    ValueError
+        If a boundary is NaN or occurs more than once.
+    """
+    if bins is None or np.isscalar(bins):
+        return cast("int | None", bins)
+    boundaries = sorted(float(b) for b in cast("Iterable[float]", bins))
+    if any(np.isnan(b) for b in boundaries):
+        msg = "bins must not contain NaN"
+        raise ValueError(msg)
+    if len(set(boundaries)) != len(boundaries):
+        msg = f"bins must not contain duplicate boundaries; got {boundaries}"
+        raise ValueError(msg)
+    return boundaries
+
+
+def boundaries_in_range(
+    values: npt.NDArray[np.float64], boundaries: list[float]
+) -> list[float]:
+    """Return the boundaries that lie within the range of ``values``.
+
+    A boundary outside the range only adds an empty bin, so it can be left
+    out. This happens when boundaries found on one dataset are reused on
+    another. NaN in ``values`` is ignored.
+    """
+    observed = values[~np.isnan(values)]
+    if len(observed) == 0:
+        return []
+    low, high = observed.min(), observed.max()
+    return [b for b in boundaries if low <= b <= high]
+
+
+def cut_at_boundaries(
+    values: npt.NDArray[np.float64], boundaries: list[float]
+) -> pd.Categorical:
+    """Assign each value to a bin; the categories are in bin order.
+
+    NaN in ``values`` stays missing. Without a boundary in range, all values
+    share one bin.
+    """
+    inside = boundaries_in_range(values, boundaries)
+    is_missing = np.isnan(values)
+    observed = values[~is_missing]
+    if not inside:
+        labels = (
+            [f"[{observed.min():.3g}, {observed.max():.3g}]"] if len(observed) else []
+        )
+        return pd.Categorical.from_codes(
+            np.where(is_missing, -1, 0).tolist(), categories=pd.Index(labels)
+        )
+    # A step of 1e-9 is lost in rounding for large values; nextafter is not.
+    low, high = float(observed.min()), float(observed.max())
+    edges = [
+        min(low - 1e-9, float(np.nextafter(low, -np.inf))),
+        *inside,
+        max(high + 1e-9, float(np.nextafter(high, np.inf))),
+    ]
+    return pd.cut(values, bins=edges, include_lowest=True)
+
+
+def group_by_bin(
+    x: pd.Series,
+    y: npt.NDArray[np.float64],
+    boundaries: list[float] | None,
+    labels: list[str],
+) -> list[npt.NDArray[np.float64]]:
+    """Return the ``y`` values of each bin label, for the regression plots.
+
+    ``boundaries`` and ``labels`` come from the regression summary of the same
+    rows. ``None`` means that the summary did not bin ``x``.
+    """
+    if boundaries is None:
+        bin_of = np.asarray(x.astype(str))
+    else:
+        cut = cut_at_boundaries(x.to_numpy(dtype=float), boundaries)
+        bin_of = np.asarray(cut.astype(str))
+    is_missing = x.isna().to_numpy()
+    return [
+        y[is_missing] if label == MISSING_LABEL else y[~is_missing & (bin_of == label)]
+        for label in labels
+    ]
+
+
 def _bin_continuous(
     values: pd.Series,
     target: pd.Series,
-    bins: int | Iterable[float] | None,
+    bins: int | list[float] | None,
 ) -> tuple[pd.Series, list[float]]:
     """Categorize a continuous explanatory variable for the categorical path.
 
@@ -464,26 +551,16 @@ def _bin_continuous(
         edges = np.linspace(arr.min(), arr.max(), bins + 1)
         boundaries = [float(e) for e in edges[1:-1]]
     else:
-        boundaries = sorted(float(b) for b in bins)
+        boundaries = bins
 
-    if not boundaries:
-        label = f"[{arr.min():.3g}, {arr.max():.3g}]"
-        labels = pd.Series([label] * len(arr), index=values.index)
-        return labels, []
-
-    edge_list: list[float] = [
-        float(arr.min()) - 1e-9,
-        *boundaries,
-        float(arr.max()) + 1e-9,
-    ]
-    cut = pd.cut(arr, bins=edge_list, include_lowest=True)
+    cut = cut_at_boundaries(arr, boundaries)
     labels = pd.Series(cut.astype(str), index=values.index)
     return labels, boundaries
 
 
 def _build_regression_x_codes(
     x: pd.Series,
-    bins: int | Iterable[float] | None,
+    bins: int | list[float] | None,
 ) -> tuple[npt.NDArray[np.intp], list[str], list[float] | None]:
     """Map an explanatory variable to integer bin codes for regression mode.
 
@@ -526,21 +603,12 @@ def _build_regression_x_codes(
             edges = np.linspace(x_clean.min(), x_clean.max(), bins + 1)
             boundaries = [float(e) for e in edges[1:-1]]
         else:
-            boundaries = sorted(float(b) for b in bins)
+            boundaries = bins
 
-        if not boundaries:
-            labels = [f"[{x_clean.min():.3g}, {x_clean.max():.3g}]"]
-            codes_clean = np.zeros(len(x_clean), dtype=np.intp)
-        else:
-            edge_list = [
-                float(x_clean.min()) - 1e-9,
-                *boundaries,
-                float(x_clean.max()) + 1e-9,
-            ]
-            cut = pd.cut(x_clean, bins=edge_list, include_lowest=True)
-            codes_clean_raw, cut_uniques = pd.factorize(cut, sort=True)
-            codes_clean = codes_clean_raw.astype(np.intp)
-            labels = [str(u) for u in cut_uniques]
+        cut = cut_at_boundaries(x_clean, boundaries)
+        codes_clean_raw, cut_uniques = pd.factorize(cut, sort=True)
+        codes_clean = codes_clean_raw.astype(np.intp)
+        labels = [str(u) for u in cut_uniques]
         intervals: list[float] | None = boundaries
     else:
         x_clean_series = x[~is_missing].astype(str)
@@ -686,7 +754,9 @@ def target_summary(
     bins : int, sequence of float, or None
         Binning specification for a continuous explanatory variable.
         Default ``None`` selects AIC-optimal binning in categorical mode
-        and quantile (decile) binning in regression mode.
+        and quantile (decile) binning in regression mode. A sequence gives
+        the interior boundaries; one outside the range of the data has no
+        effect, so boundaries found on another dataset can be reused.
     target_bins : int, sequence, "quantile", "equal_width", "fd", or None
         Optional discretization of a continuous target (H-0005 fallback
         path). Ignored when target is already categorical.
@@ -704,8 +774,9 @@ def target_summary(
     KeyError
         If *target* or *explanatory* is not in *df*.
     ValueError
-        If ``target_bins`` is given but target is not continuous, or if
-        all rows of Y are missing.
+        If ``target_bins`` is given but target is not continuous, if
+        all rows of Y are missing, or if ``bins`` contains NaN or a
+        duplicate boundary.
 
     Examples
     --------
@@ -750,6 +821,7 @@ def _summary_categorical(
     bins: int | Iterable[float] | None,
 ) -> TargetSummary:
     """Categorical / boolean target path."""
+    bins = _check_bins(bins)
     work = df[[target, explanatory]].dropna()
     if work.empty:
         msg = "no non-null rows in (target, explanatory)"
@@ -824,6 +896,7 @@ def _summary_regression(
     "_missing_" pseudo-bin. This ensures ``n_effective`` and the null AIC
     are identical across X candidates that share the same Y.
     """
+    bins = _check_bins(bins)
     y_series = df[target]
     y_mask = y_series.notna().to_numpy()
     if not y_mask.any():
