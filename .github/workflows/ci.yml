@@ -225,7 +225,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install notebook deps
-        run: uv sync --frozen --group notebooks --extra all --extra tutorial
+        run: uv sync --frozen --group notebooks --extra all
 
       - name: Execute tutorial notebooks
         run: uv run pytest --nbmake docs/tutorials/ --no-cov -q

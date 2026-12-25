@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - チュートリアル 10〜14 を 2 本 (モデルの誤差、確率と誤差の群とドリフト) にまとめた。低く予測した群の残差が
     0 の線の下に出るという誤りも除いた。
 
+### Removed
+
+- extra の `tutorial` を削除した (H-0033, #239)。入るのは seaborn だけで、チュートリアルはもう使わない。
+  `pip install "pycatdap[tutorial]"` は成功するが、pip が警告し、seaborn は入らない。seaborn が必要な場合は
+  `pip install seaborn` で入れる。
+
 ### Fixed
 
 - `plot_confusion` と `plot_confusion_by_slice` で、薄い色のセルの値が白い文字になって読めない
