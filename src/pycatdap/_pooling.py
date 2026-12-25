@@ -228,7 +228,7 @@ def _merge_greedily(freq: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
     ndarray of int
         For each bin that remains, the index of its first initial bin.
     """
-    first = np.arange(freq.shape[1], dtype=np.intp)
+    first: npt.NDArray[np.intp] = np.arange(freq.shape[1], dtype=np.intp)
     n = float(freq.sum())
     # Far above the rounding error of the sums, which is relative to this scale
     tolerance = 1e-11 * (n * np.log(n + 1.0) + 2.0 * freq.size + 1.0)
