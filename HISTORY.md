@@ -5025,15 +5025,19 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 | `DFS` | 楽観的上界が必要 | 上界のない品質関数では、枝刈りせずに全て評価する |
 | 依存の制約 | `numpy<2` | Python 3.11 以上、`numpy>=2`、`scikit-learn<1.8` など |
 
-試作で 0.9.0 (numpy 1.26.4) と 2.0.0 (numpy 2.5.5) を比べた。Titanic と German Credit、
-深さ 1 と 2、ビーム探索と全探索の 8 通りで、上位 20 件の条件と品質値(小数 9 桁)は一致した。
-違いは、0.x だけが条件のない「全体」を結果に含める点だった。
+試作で 0.9.0 (numpy 1.26.4) と 2.0.0 (numpy 2.5.5) を比べた。受け入れ条件 4 の設定の 8 通りの
+探索で、全ての部分集合(計 3,356 件)の条件と品質値(小数 9 桁)が一致した。違いは、0.x だけが
+条件のない「全体」を結果に含める点だった。
 
 ### Proposal
 
-1. `src/pycatdap/measures/_pysubgroup.py` の `AICMeasure` を、import 時に見つかった API に
-   合わせて定義する。版の番号ではなく、基底クラスの有無で判定する。`QualityFunction` があれば
-   2 の API、なければ `SimplePositivesQF` で 0.x の API を使う。
+1. `src/pycatdap/measures/_pysubgroup.py` に、版ごとの非公開の基底クラスを置く。import 時に、
+   版の番号ではなく pysubgroup のクラスの有無で選ぶ。`QualityFunction` があれば 2 の API、なければ
+   `SimplePositivesQF` で 0.x の API を使う。`evaluate` はこの基底クラスが持つ。
+   公開クラス `AICMeasure` は、選ばれた基底クラスを継承し、モジュールの最上位で 1 回だけ定義する。
+   docstring も 1 つで、両方の版の `evaluate` の引数と `+SKIP` 付きの例を書く。これで、pysubgroup が
+   ない環境でソースから docstring を読む検査(`tests/test_docstring_examples.py`)と、
+   API リファレンスは今の仕組みのまま動く。
 2. 4 つの件数(全体の行数と陽性数、部分集合の行数と陽性数)から品質値を求める処理は、1 つの
    関数にまとめ、両方のクラスから使う。空の部分集合と、件数が矛盾する部分集合は、今と同じ
    `nan` とする。
@@ -5050,11 +5054,12 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 | 対象 | 変更 |
 |---|---|
 | `src/pycatdap/measures/_pysubgroup.py`、`measures/__init__.py` | 両 API への対応、docstring、エラー文 |
-| `tests/test_measures_pysubgroup.py`、`tests/test_pysubgroup_bridge_branches.py` | 両 API のテスト。既存の観点は減らさない。「2 は未対応」と `pysubgroup<2` の案内を確かめる 2 つのテストは、新しい仕様に合わせて期待値を変える |
+| `tests/test_measures_pysubgroup.py`、`tests/test_pysubgroup_bridge_branches.py` | 両 API のテスト。既存の観点は減らさない。エラー文を確かめる 3 つのテストは、新しい仕様に合わせて期待値を変える。`test_aicmeasure_raises_importerror_without_pysubgroup` と `test_bridge_import_error_names_pip_install` は `pip install pysubgroup` の案内を、`test_pysubgroup_2_is_reported_as_unsupported` は、空のモジュールを使う今の形のまま「どちらの API もない」場合を確かめ、名前もそれに合わせる |
 | `.github/workflows/ci.yml` | interop ジョブを 2 つの版で実行 |
 | `scripts/doc_snippets.py`、`tests/test_doc_snippets.py` | 文書の例に、必要な pysubgroup の版を指定できるようにする |
 | `pyproject.toml` | 必要なら、`_pysubgroup.py` に対する mypy の例外の説明を直す(依存は変えない) |
 | `docs/interop/pysubgroup.md`、`docs/reference/measures.md`、`BLUEPRINT.md` §5.11、`CHANGELOG.md` | 使い方と対応する版 |
+| `PLAN.md`、`docs/project/roadmap.md` の v1.1.0 の行 | 「pysubgroup 2 対応」を予定として挙げている。0.x と 2 の両方に対応することを書き、H-0030 を引用する。版の状態は、リリースのときに他の項目と一緒に更新する |
 
 ### Compatibility
 
@@ -5081,17 +5086,30 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 1. 0.x と 2 のそれぞれで、`tests/test_measures_pysubgroup.py` の今のデータを使い、情報のある条件は
    正、独立な条件は 0 以下、空の部分集合は `nan` になり、全行を含む部分集合で `RuntimeWarning` が
    出ない。
-2. 両方の版で、`evaluate` の値が、同じ 2×2 の表に対する `-pycatdap.measures.aic(表)` と一致する。
-3. 両方の版で、ビーム探索の最上位の変数が `discover_error_slices` の最上位の変数と一致する。
-4. 同梱データの Titanic と German Credit で、深さ 2 までの上位 20 件の条件と品質値(小数 9 桁)が
-   2 つの版で一致する。条件のない「全体」は比較から除く。結果は実装の PR に記録する。
+2. 両方の版で、行が 1 つ以上あり件数が矛盾しない部分集合について、`evaluate` の値が、同じ 2×2 の
+   表に対する `-pycatdap.measures.aic(表)` と一致する。空の部分集合の `nan` は、条件 1 で別に
+   確かめる。
+3. 両方の版で、`test_aicmeasure_consistent_with_native_discover_error_slices` の今のデータを使い、
+   ビーム探索の最上位の部分集合が使う変数と、`discover_error_slices` の最上位のスライスが使う
+   変数が、どちらも `a` になる。
+4. 次の設定で、全ての部分集合の条件と品質値(小数 9 桁)が 2 つの版で一致する。結果は実装の PR に
+   記録する。
+   - データ: 同梱の Titanic (応答 `Survived`、陽性 `No`) と German Credit (応答 `class`、陽性
+     `bad`)。全列を文字列にする。
+   - 条件: 応答以外で、異なる値が 8 個未満の列の、各値との等値条件。Titanic は 3 列 8 条件、
+     German Credit は 16 列 58 条件になる。
+   - 探索: 深さ 1 と 2 のそれぞれで、`BeamSearch` どうしと、0.x の `SimpleDFS` と 2 の `DFS`。
+     `result_set_size` と `beam_width` は 5000 とし、打ち切りが起きないようにする。
+   - 除くもの: 条件のない「全体」と、行が 1 つもない部分集合。
 5. 2 の API で、`BinaryTarget` 以外の target は `TypeError`、学習していない target は
    `ValueError` になる。
 6. pysubgroup がない環境と、どちらの基底クラスもない環境では、`AICMeasure` を参照したときだけ
    `ImportError` になる。`import pycatdap.measures` は成功する。
 7. CI の interop ジョブが 0.x と 2 の両方で成功し、それぞれが入れた版をログで確かめられる。
    対応する版のテストが skip されたときは失敗する。
-8. `docs/interop/pysubgroup.md` に、両方の版の実行できる例と、使える探索方法の表がある。例は、
+8. pysubgroup がない環境で、`tests/test_docstring_examples.py` と `tests/test_docs_coverage.py` が
+   変更なしで成功し、`AICMeasure` の docstring に例がある。
+9. `docs/interop/pysubgroup.md` に、両方の版の実行できる例と、使える探索方法の表がある。例は、
    対応する版の CI で実行される。
 
 ### Decision
