@@ -44,7 +44,7 @@ _FENCE = re.compile(
     r"^(?P<indent>[ ]*)```(?P<info>[^\n`]*)\n(?P<body>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
-_CONDITION = re.compile(r"<!-- snippet: if=(.*?) -->\s*\Z")
+_CONDITION = re.compile(r"^[ ]*<!-- snippet: if=(.*?) -->\s*\Z", re.MULTILINE)
 _REQUIRES = re.compile(r"<!-- snippet: requires=([\w,]+) -->")
 
 
@@ -185,7 +185,9 @@ def main() -> int:
     os.environ.setdefault("MPLBACKEND", "Agg")
     failures = []
     for path in [p.resolve() for p in args.paths] or pages():
-        missing = missing_requirements(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        parse(text)  # an unreadable condition is an error on a skipped page too
+        missing = missing_requirements(text)
         if missing:
             print(f"skip {path.name}: needs {', '.join(missing)}")
         elif args.write:

@@ -21,7 +21,7 @@ pip install pysubgroup
 
 | | pysubgroup 0.x | pysubgroup 2 |
 | --- | --- | --- |
-| Python | 3.10 or later (as pycatdap) | 3.11 to 3.14 |
+| Python, among the versions that pycatdap supports | 3.10 to 3.13 | 3.11 to 3.13 |
 | numpy | below 2 | 2 or later |
 | scikit-learn | 1.7.1 or later | 1.5 to 1.7 |
 | Tested with | 0.9.0 | 2.0.0 |
@@ -148,16 +148,17 @@ empty subgroup yields `nan` (matching pysubgroup's own `StandardQF`).
 ## Which searches to use
 
 `AICMeasure` implements `evaluate` only; it deliberately does **not** provide
-`optimistic_estimate`. ΔAIC has no sound optimistic upper bound (pycatdap's own
-slice discovery prunes by support, not ΔAIC — see HISTORY `H-0014 §C`), so an
-estimate would make pruning unsound. Use a search that works without a bound:
+`optimistic_estimate`. The ΔAIC of a subgroup does not bound the ΔAIC of the
+smaller subgroups inside it, so it cannot tell a search what to prune (pycatdap's
+own slice discovery prunes by support, not ΔAIC — see HISTORY `H-0014 §C`). Use a
+search that works without an estimate:
 
 | Search | pysubgroup 0.x | pysubgroup 2 |
 | --- | --- | --- |
 | `BeamSearch` | ✅ | ✅ |
 | `SimpleDFS` | ✅ exhaustive | not available |
-| `DFS` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without a bound, nothing is pruned |
-| `Apriori` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without a bound, nothing is pruned |
+| `DFS` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without an estimate, nothing is pruned |
+| `Apriori` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without an estimate, nothing is pruned |
 
 In pysubgroup 2 the target must be a fitted `BinaryTarget`. Another kind of
 target raises a `TypeError`, and an unfitted one a `ValueError`.

@@ -16,10 +16,14 @@ pysubgroup is an **optional** dependency:
 
 from __future__ import annotations
 
+import ast
+import doctest
+import itertools
 import os
 import sys
 import warnings
 from importlib import metadata
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -190,7 +194,8 @@ def test_aicmeasure_accessible_via_measures_namespace() -> None:
 
 
 def test_aicmeasure_has_no_optimistic_estimate() -> None:
-    """ΔAIC has no sound upper bound, so no search may prune with one."""
+    """The ΔAIC of a subgroup does not bound that of its refinements, so
+    ``AICMeasure`` gives a search nothing to prune with."""
     ps = _pysubgroup()
     bounded = (
         ps.BoundedInterestingnessMeasure
@@ -281,28 +286,79 @@ def test_aicmeasure_consistent_with_native_discover_error_slices() -> None:
     assert [c.split("=")[0] for c in conditions] == ["a"]
 
 
+def _all_subgroups(df: pd.DataFrame, depth: int) -> dict[tuple[str, ...], float]:
+    """List every subgroup with rows, with its ``-ΔAIC``, without pysubgroup."""
+    positive = df["target"].to_numpy()
+    masks = {
+        (name, value): (df[name] == value).to_numpy()
+        for name in df.columns.drop("target")
+        for value in df[name].unique()
+    }
+    found = {}
+    for size in range(1, depth + 1):
+        for pairs in itertools.combinations(sorted(masks), size):
+            inside = np.logical_and.reduce([masks[pair] for pair in pairs])
+            if inside.any():
+                table = [
+                    [np.sum(row & inside), np.sum(row & ~inside)]
+                    for row in (positive, ~positive)
+                ]
+                quality = -pycatdap.measures.aic(np.array(table, dtype=np.float64))
+                found[tuple(f"{name}={value}" for name, value in pairs)] = quality
+    return found
+
+
 @pytest.mark.parametrize("algorithm", ["BeamSearch", "exhaustive"])
-def test_both_versions_find_the_same_titanic_subgroups(algorithm: str) -> None:
-    """The expected values are the same for 0.x and 2, so CI compares them."""
+@pytest.mark.parametrize(
+    ("dataset", "response", "label", "depth", "count"),
+    [
+        ("titanic", "Survived", "No", 1, 8),
+        ("titanic", "Survived", "No", 2, 27),
+        ("german_credit", "class", "bad", 1, 58),
+        ("german_credit", "class", "bad", 2, 1585),
+    ],
+)
+def test_searches_find_every_subgroup_with_its_quality(
+    dataset: str, response: str, label: str, depth: int, count: int, algorithm: str
+) -> None:
+    """Criterion 4 of H-0030. Both versions are compared with one list that does
+    not come from pysubgroup, so they also agree with each other."""
     _pysubgroup()
     if algorithm == "exhaustive":
         algorithm = "SimpleDFS" if _installed_major() == 0 else "DFS"
-    df = pycatdap.datasets.load_titanic().astype(str)
-    df["target"] = df.pop("Survived") == "No"
-    rows = _search(df, algorithm, depth=2, size=100)
-    # The two values of Sex tie, so order equal qualities by their conditions.
-    rows = sorted(
-        ((round(q, 6), conditions) for q, conditions in rows if not np.isnan(q)),
-        key=lambda row: (-row[0], row[1]),
+    df = getattr(pycatdap.datasets, f"load_{dataset}")().astype(str)
+    target = df.pop(response) == label
+    df = df.loc[:, df.nunique() < 8].assign(target=target)
+
+    rows = _search(df, algorithm, depth=depth, size=5000)
+    found = {conditions: q for q, conditions in rows if not np.isnan(q)}
+
+    expected = _all_subgroups(df, depth)
+    assert len(expected) == count
+    assert sum(not np.isnan(q) for q, _ in rows) == count
+    assert found.keys() == expected.keys()
+    order = sorted(expected)
+    np.testing.assert_allclose(
+        [found[c] for c in order], [expected[c] for c in order], rtol=0, atol=5e-10
     )
 
-    assert len(rows) == 27
-    assert rows[:4] == [
-        (432.687154, ("Age=Adult", "Sex=Male")),
-        (432.468838, ("Sex=Female",)),
-        (432.468838, ("Sex=Male",)),
-        (401.17262, ("Age=Adult", "Sex=Female")),
+
+def test_docstring_has_an_example_for_both_versions() -> None:
+    """Read from the source, because the class needs pysubgroup."""
+    source = Path(pycatdap.measures.__file__).with_name("_pysubgroup.py")
+    (docstring,) = [
+        ast.get_docstring(node) or ""
+        for node in ast.parse(source.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.ClassDef) and node.name == "AICMeasure"
     ]
+    tasks = [
+        example.source
+        for example in doctest.DocTestParser().get_examples(docstring)
+        if "AICMeasure()" in example.source
+    ]
+    assert len(tasks) == 2
+    assert 'ps.BinaryTarget().fit(df, "y", True)' in tasks[0]
+    assert 'ps.BinaryTarget("y", True)' in tasks[1]
 
 
 # ---------- the target checks of version 2 ----------

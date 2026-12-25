@@ -82,10 +82,36 @@ def test_versioned_example_runs_only_with_that_version(tmp_path: Path) -> None:
 
 def test_unreadable_version_condition_is_an_error(tmp_path: Path) -> None:
     page = tmp_path / "page.md"
-    page.write_text(
-        "<!-- snippet: if=numpy is 2 -->\n```python\n1\n```\n", encoding="utf-8"
-    )
+    block = "<!-- snippet: if=numpy is 2 -->\n```python\n1\n```\n"
+    page.write_text(block, encoding="utf-8")
     with pytest.raises(ValueError, match="numpy is 2"):
+        doc_snippets.check_page(page)
+
+
+def test_unreadable_condition_is_an_error_on_a_page_that_is_skipped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    page = tmp_path / "page.md"
+    text = "<!-- snippet: requires=no_such_package -->\n\n<!-- snippet: if={} -->\n"
+    text += "```python\n1 / 0\n```\n"
+    monkeypatch.setattr(sys, "argv", ["doc_snippets.py", str(page)])
+
+    page.write_text(text.format("numpy is 2"), encoding="utf-8")
+    with pytest.raises(ValueError, match="numpy is 2"):
+        doc_snippets.main()
+
+    page.write_text(text.format("numpy>=1"), encoding="utf-8")
+    assert doc_snippets.main() == 0
+    assert "skip page.md: needs no_such_package" in capsys.readouterr().out
+
+
+def test_condition_inside_a_sentence_is_not_a_condition(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(
+        "A note <!-- snippet: if=no-such-package>=1 -->\n```python\n1 / 0\n```\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="ZeroDivisionError"):
         doc_snippets.check_page(page)
 
 

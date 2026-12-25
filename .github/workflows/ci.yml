@@ -127,14 +127,20 @@ jobs:
           uv pip install "pysubgroup==${{ matrix.pysubgroup }}.*"
           uv pip show pysubgroup
 
-      # The variable turns a skip of the tests for this version into a failure.
+      # The variable makes a missing or wrong version a failure. The check of the
+      # report makes any other skip of these tests a failure.
       - name: Test the bridge and its documentation
         env:
           PYCATDAP_PYSUBGROUP_MAJOR: ${{ matrix.pysubgroup }}
         run: >-
-          uv run --no-sync pytest --no-cov -q -rs
+          uv run --no-sync pytest --no-cov -q -rs --junitxml=interop.xml
           tests/test_measures_pysubgroup.py tests/test_doc_snippets.py
           tests/test_docstring_examples.py
+
+      - name: Check that the tests for this version ran
+        run: >-
+          uv run --no-sync python scripts/check_interop_run.py
+          interop.xml ${{ matrix.pysubgroup }}
 
   workflow-lint:
     name: Workflow lint (actionlint)

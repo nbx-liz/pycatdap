@@ -1029,7 +1029,8 @@ m = pycatdap.association_matrix(df, measure="my_measure")   # 登録済みなら
 
 - pysubgroup 0.x と 2 の両方で、同じ名前と同じ値で使える。基底クラスと `evaluate` の引数は、入っている
   pysubgroup の版で決まる(0.x は `SimplePositivesQF`、2 は `QualityFunction`)。
-- `optimistic_estimate` は持たない。ΔAIC には正しい上界がないため、上界を必要としない探索で使う。
+- `optimistic_estimate` は持たない。部分集合の ΔAIC は、それをさらに絞った部分集合の ΔAIC の上界に
+  ならない（H-0014 §C）。枝刈り用の見積もりを必要としない探索で使う。
 - pysubgroup は extra にせず、`AICMeasure` を参照したときだけ import する。ない場合は `ImportError`。
 
 ---

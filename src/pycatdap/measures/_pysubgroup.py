@@ -13,10 +13,10 @@ or offers neither interface; :mod:`pycatdap.measures` only imports it lazily
 Scope
 -----
 ``AICMeasure`` implements ``evaluate`` only and deliberately does **not**
-provide ``optimistic_estimate``. ΔAIC has no sound optimistic upper bound
-(HISTORY H-0014 §C), so an estimate would make pruning unsound. It is meant
-for ``BeamSearch`` in both versions, ``SimpleDFS`` in 0.x and ``DFS`` in 2,
-which need no bound.
+provide ``optimistic_estimate``: the ΔAIC of a subgroup does not bound that
+of its refinements (HISTORY H-0014 §C), so it cannot tell a search what to
+prune. The measure is meant for ``BeamSearch`` in both versions, ``SimpleDFS``
+in 0.x and ``DFS`` in 2, which work without an estimate.
 """
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ class AICMeasure(_Bridge):
 
     Use ``BeamSearch`` with both versions, or an exhaustive search:
     ``SimpleDFS`` with 0.x, ``DFS`` with 2. ``Apriori`` and ``DFS`` of 0.x
-    need ``optimistic_estimate``, which ΔAIC cannot provide soundly.
+    need ``optimistic_estimate``, which this class does not provide.
 
     Examples
     --------
