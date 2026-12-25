@@ -815,7 +815,7 @@ class CohortComparison:
 
 @dataclass(frozen=True)
 class DriftReport:
-    drift_ranking: pd.DataFrame      # variable / delta_aic（|delta_aic| 降順）
+    drift_ranking: pd.DataFrame      # variable / delta_aic（delta_aic 昇順、H-0028）
     n_train: int
     n_prod: int
     error_rate_prod: float | None    # y_true/y_pred 指定時のみ
