@@ -451,7 +451,7 @@ def _check_bins(bins: int | Iterable[float] | None) -> int | list[float] | None:
     """
     if bins is None or isinstance(bins, int):
         return bins
-    boundaries = sorted(_as_float(b) for b in bins)
+    boundaries = sorted(float(b) for b in bins)
     if any(np.isnan(b) for b in boundaries):
         msg = "bins must not contain NaN"
         raise ValueError(msg)
@@ -459,14 +459,6 @@ def _check_bins(bins: int | Iterable[float] | None) -> int | list[float] | None:
         msg = f"bins must not contain duplicate boundaries; got {boundaries}"
         raise ValueError(msg)
     return boundaries
-
-
-def _as_float(boundary: float) -> float:
-    """Convert to float; an integer too large for a float becomes infinite."""
-    try:
-        return float(boundary)
-    except OverflowError:
-        return float("inf") if boundary > 0 else float("-inf")
 
 
 def boundaries_in_range(
@@ -524,7 +516,7 @@ def group_by_bin(
     rows. ``None`` means that the summary did not bin ``x``.
     """
     if boundaries is None:
-        bin_of = x.astype(str).to_numpy()
+        bin_of = np.asarray(x.astype(str))
     else:
         cut = cut_at_boundaries(x.to_numpy(dtype=float), boundaries)
         bin_of = np.asarray(cut.astype(str))

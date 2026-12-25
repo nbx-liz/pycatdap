@@ -22,7 +22,6 @@ OUTSIDE = {
     "both sides": [-99.0, 3.0, 6.0, 99.0],
     "infinite": [-np.inf, 3.0, 6.0, np.inf],
     "just outside": [-5e-10, 3.0, 6.0, 8 + 5e-10],
-    "too large for a float": [3.0, 6.0, 10**400],
 }
 
 
@@ -84,10 +83,7 @@ def test_an_outside_boundary_does_not_change_the_result(
     expected = pycatdap.target_summary(df, target, "x", bins=INSIDE)
     pd.testing.assert_frame_equal(_table(result), _table(expected))
     assert result.delta_aic == expected.delta_aic
-    assert result.intervals is not None
-    assert len(result.intervals) == len(OUTSIDE[case])
-    assert result.intervals == sorted(result.intervals)
-    assert set(INSIDE) < set(result.intervals)
+    assert result.intervals == OUTSIDE[case]
 
 
 @pytest.mark.parametrize("target", ["label", "y"])
