@@ -389,7 +389,7 @@ def plot_target(
 
     # Categorical/boolean target × continuous explanatory
     work = df[[target, explanatory]].dropna()
-    groups = labels_in_order(work[target])
+    groups = labels_in_order(work[target], work[target].astype(str))
     data = [
         work.loc[work[target].astype(str) == g, explanatory].to_numpy(dtype=float)
         for g in groups
@@ -490,7 +490,7 @@ def _plot_target_regression(
                 .where(work[explanatory].notna(), "_missing_")
             )
             x_str = x_str.astype(str)
-            labels = labels_in_order(work[explanatory], with_missing=True)
+            labels = labels_in_order(work[explanatory], x_str)
             data = [
                 work.loc[x_str == lbl, target].to_numpy(dtype=float) for lbl in labels
             ]
@@ -582,7 +582,7 @@ def _plot_target_regression(
             .where(work[explanatory].notna(), "_missing_")
         )
         x_str = x_str.astype(str)
-        groups_h = labels_in_order(work[explanatory], with_missing=True)
+        groups_h = labels_in_order(work[explanatory], x_str)
         for g in groups_h:
             ax.hist(
                 work.loc[x_str == g, target].to_numpy(dtype=float),

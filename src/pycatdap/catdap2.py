@@ -254,8 +254,8 @@ def catdap2(
     marg_e: npt.NDArray[np.float64] = np.asarray(
         resp_col.value_counts().to_numpy(), dtype=np.float64
     )
-    # Rows without a response are in neither count
-    base_aic = compute_base_aic(marg_e, int(marg_e.sum()))
+    # Rows without a response count only if there is no other row
+    base_aic = compute_base_aic(marg_e, int(marg_e.sum()) or len(resp_col))
 
     # Identify explanatory variables
     expl_cols = [c for c in prepared.columns if c != response_name]

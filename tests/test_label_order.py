@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
+from pytest import approx
 
 import pycatdap
 from pycatdap._target_pair import labels_in_order
@@ -45,15 +46,31 @@ def test_bins_run_from_low_to_high(df: pd.DataFrame, table: str, bins: Any) -> N
     assert lower == sorted(lower)
 
 
-def test_cells_and_delta_aic_do_not_depend_on_the_order(df: pd.DataFrame) -> None:
-    summary = pycatdap.target_summary(df, "y", "x", bins=EDGES)
+@pytest.mark.parametrize("bins", [EDGES, 7, None], ids=["edges", "number", "automatic"])
+def test_values_belong_to_their_bin(df: pd.DataFrame, bins: Any) -> None:
+    """Each table is computed again from the rows, bin by bin."""
+    summary = pycatdap.target_summary(df, "y", "x", bins=bins)
+    share_of_level = df["y"].value_counts(normalize=True)
 
-    # The first edge is widened, so the lowest bin holds -20 to -15.
-    codes = np.digitize(df["x"], [-14.5, 0.5, 5.5, 10.5, 100.5])
-    expected = pd.crosstab(df["y"], codes).to_numpy()
-    assert summary.counts.to_numpy().tolist() == expected.tolist()
+    codes = pd.Series(-1, index=df.index)
+    for k, label in enumerate(summary.counts.columns):
+        low, high = (float(v) for v in str(label).strip("(]").split(", "))
+        inside = df["y"][(df["x"] > low) & (df["x"] <= high)]
+        codes[inside.index] = k
+        for level in ["a", "b"]:
+            count = (inside == level).sum()
+            expected = share_of_level[level] * len(inside)
+            cell = (level, label)
+            assert summary.counts.loc[cell] == count
+            assert summary.row_prop.loc[cell] == approx(count / sum(df["y"] == level))
+            assert summary.col_prop.loc[cell] == approx(count / len(inside))
+            assert summary.expected.loc[cell] == approx(expected)
+            residual = (count - expected) / np.sqrt(expected)
+            assert summary.pearson_residuals.loc[cell] == approx(residual)
+
+    assert codes.min() == 0
     direct = pycatdap.catdap1(df.assign(x=codes)[["y", "x"]]).aic.loc["y", "x"]
-    assert summary.delta_aic == pytest.approx(direct)
+    assert summary.delta_aic == approx(direct)
 
 
 def test_numeric_categories_run_from_low_to_high(df: pd.DataFrame) -> None:
@@ -79,6 +96,71 @@ def test_missing_target_is_not_a_category(df: pd.DataFrame) -> None:
 
     assert "nan" not in counts.index
     assert int(counts.to_numpy().sum()) == 500
+
+
+def test_target_outside_the_bins_is_not_lost_with_pandas_2() -> None:
+    data = pd.DataFrame({"y": [-20.0, 0.0, 20.0], "x": ["p", "p", "q"]})
+
+    counts = pycatdap.target_summary(data, "y", "x", target_bins=[-5, 5]).counts
+
+    # pandas 3 leaves these rows out; pandas 2 names them "nan".
+    names_missing = "nan" in pd.Series(pd.cut(data["y"], [-5, 5])).astype(str).tolist()
+    assert int(counts.to_numpy().sum()) == (3 if names_missing else 1)
+    assert float(str(counts.index[0]).strip("(").split(",")[0]) == -5
+
+
+@pytest.mark.parametrize(
+    "levels",
+    [
+        pd.Index([10, 3, 4], dtype=object),
+        pd.Index([10, 3, 4]),
+        pd.Index([10.0, 3.0, 4.0]),
+    ],
+    ids=["object", "integer", "float"],
+)
+def test_numeric_levels_declared_in_another_order(levels: pd.Index) -> None:
+    data = pd.DataFrame({"y": ["a", "b", "a"], "x": pd.Categorical(levels, levels)})
+
+    counts = pycatdap.target_summary(data, "y", "x").counts
+
+    assert [float(c) for c in counts.columns] == [3, 4, 10]
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["box", "violin", "hist"])
+def test_each_group_in_a_chart_has_its_rows(backend: Any, kind: str) -> None:
+    pytest.importorskip(backend)
+    levels = ["z", "_missing_", "a"]
+    data = pd.DataFrame(
+        {
+            "y": np.arange(1.0, 9.0),
+            "date": pd.to_datetime(
+                ["2026-01-02"] * 3 + ["2026-01-01"] * 3 + [None] * 2
+            ),
+            "text": pd.Categorical(["z", "z", "z", "a", "a", "a", "_missing_", None])
+            .set_categories(levels)
+            .as_ordered(),
+        }
+    )
+    low, high, missing = [4.0, 5.0, 6.0], [1.0, 2.0, 3.0], [7.0, 8.0]
+
+    for column, expected in [
+        ("date", [low, high, missing]),
+        ("text", [missing, low, high]),
+    ]:
+        chart = pycatdap.plot_target(data, "y", column, kind=kind, backend=backend)
+        if backend == "plotly":
+            groups = [list(t.x if kind == "hist" else t.y) for t in chart.data]
+            assert groups == expected
+        elif kind == "hist":
+            sizes = [sum(p.get_height() for p in bars) for bars in chart.containers]
+            assert sizes == [len(group) for group in expected]
+        else:
+            labels = [tick.get_text() for tick in chart.get_xticklabels()]
+            assert labels.index("_missing_") == expected.index(missing)
+            if kind == "box":
+                medians = [line.get_ydata()[0] for line in chart.lines[5::7]]
+                assert medians == [np.median(group) for group in expected]
 
 
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
@@ -150,28 +232,25 @@ def test_numeric_target_groups_run_from_low_to_high(
 @pytest.mark.parametrize(
     ("values", "expected"),
     [
-        (pd.Series([10, 2, None, 2]), ["2.0", "10.0"]),
-        (pd.Series(["b", "a", None]), ["a", "b"]),
+        (pd.Series([10, 2, None, 2]), ["2.0", "10.0", "nan"]),
+        (pd.Series([10, 2, 2], dtype=object), ["2", "10"]),
+        (pd.Series(["b", "a", "b"]), ["a", "b"]),
         (pd.Series([10, "b", 2], dtype=object), ["10", "2", "b"]),
+        (pd.Series([(1,), 10, 2], dtype=object), ["(1,)", "10", "2"]),
         (pd.Series([True, False]), ["False", "True"]),
-        (
-            pd.Series(["low", "high"]).astype(
-                pd.CategoricalDtype(["low", "mid", "high"], ordered=True)
-            ),
-            ["low", "high"],
-        ),
-        (pd.Series(["b", "a"]).astype(pd.CategoricalDtype(["b", "a"])), ["a", "b"]),
+        (pd.Series(pd.Categorical(["b", "a"], ["b", "a"], ordered=True)), ["a", "b"]),
         (pd.Series([10, 2]).astype("category"), ["2", "10"]),
         (pd.Series(pd.cut([7, 50, 1], [0, 5, 10, 100])), None),
         (pd.Series([], dtype=float), []),
     ],
-    ids=["number", "text", "mixed", "bool", "ordered", "unordered", "codes"]
-    + ["intervals", "empty"],
+    ids=["number", "objects", "text", "mixed", "no order", "bool", "ordered text"]
+    + ["codes", "intervals", "empty"],
 )
 def test_labels_in_order(values: pd.Series, expected: list[str] | None) -> None:
     if expected is None:
         expected = ["(0, 5]", "(5, 10]", "(10, 100]"]
-    assert labels_in_order(values) == expected
+    text = values.astype(object).where(values.notna(), "nan").astype(str)
+    assert labels_in_order(values, text) == expected
 
 
 def test_base_aic_leaves_out_rows_without_a_response(df: pd.DataFrame) -> None:
@@ -182,7 +261,24 @@ def test_base_aic_leaves_out_rows_without_a_response(df: pd.DataFrame) -> None:
     result = pycatdap.catdap2(data, response_name="y")
     complete = pycatdap.catdap2(data.dropna(), response_name="y")
 
-    assert result.base_aic == pytest.approx(complete.base_aic)
+    assert result.base_aic == approx(complete.base_aic)
     counts = data["y"].value_counts().to_numpy()
     by_hand = -2 * (counts * np.log(counts / counts.sum())).sum() + 2
-    assert result.base_aic == pytest.approx(by_hand)
+    assert result.base_aic == approx(by_hand)
+
+
+def test_base_aic_of_a_complete_response() -> None:
+    """120 and 80 rows, computed by hand: the value of version 1.1.0."""
+    data = pd.DataFrame({"y": ["a"] * 120 + ["b"] * 80, "x": ["p", "q"] * 100})
+
+    result = pycatdap.catdap2(data, response_name="y")
+
+    by_hand = -2 * (120 * np.log(0.6) + 80 * np.log(0.4)) + 2
+    assert result.base_aic == approx(by_hand)
+    assert result.base_aic == approx(271.2046)
+
+
+def test_base_aic_without_any_response() -> None:
+    data = pd.DataFrame({"y": pd.Categorical([None], categories=["a"])})
+
+    assert pycatdap.catdap2(data, response_name="y").base_aic == 0.0

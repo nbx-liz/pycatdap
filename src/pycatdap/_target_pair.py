@@ -528,31 +528,23 @@ def group_by_bin(
     ]
 
 
-def labels_in_order(x: pd.Series, *, with_missing: bool = False) -> list[str]:
-    """Return the labels of the categories in ``x``, in the order of the values.
+def labels_in_order(x: pd.Series, text: pd.Series) -> list[str]:
+    """Return the different labels in ``text``, in the order of the values in ``x``.
 
-    Numbers, dates and ordered categories keep their own order: as text, 10 would
-    come before 2. Other categories are sorted as text. ``with_missing`` adds the
-    label of the missing values if there are any: last, or in its place in the text.
+    ``text`` holds the label of each row of ``x``. Numbers, dates and intervals
+    are sorted by value, because 10 comes before 2 as text, and the label of the
+    missing values comes last. All other categories are sorted as text.
     """
-    missing = [MISSING_LABEL] if with_missing and x.isna().any() else []
-    x = x.dropna()
-    text = x.astype(str).to_numpy()
-    if isinstance(x.dtype, pd.CategoricalDtype):
-        by_value = x.dtype.ordered or not (
-            pd.api.types.is_object_dtype(x.dtype.categories.dtype)
-            or pd.api.types.is_string_dtype(x.dtype.categories.dtype)
-        )
-    else:
-        by_value = not (
-            pd.api.types.is_object_dtype(x.dtype)
-            or pd.api.types.is_string_dtype(x.dtype)
-        )
-    if by_value:
-        codes, _ = pd.factorize(x, sort=True)
-        text = text[np.argsort(codes, kind="stable")]
-        return [*dict.fromkeys(text.tolist()), *missing]
-    return sorted({*text.tolist(), *missing})
+    labels: list[str] = sorted(text.unique().tolist())
+    first = pd.Series(x.to_numpy(dtype=object), index=text.to_numpy())
+    first = first[~first.index.duplicated()]
+    values = first.dropna()
+    if any(isinstance(value, str) for value in values):
+        return labels
+    try:
+        return sorted(labels, key=lambda k: (k not in values, values.get(k, 0)))
+    except TypeError:  # values of different kinds have no order
+        return labels
 
 
 def _bin_continuous(
@@ -725,7 +717,7 @@ def _apply_target_discretization(
 
     df_new: pd.DataFrame = df.copy()
     # Without `where`, pandas 2 turns a missing value into the text "nan".
-    df_new[target] = cut.astype(str).where(cut.notna())
+    df_new[target] = cut.astype(str).where(y.notna())
     return df_new, [str(c) for c in cut.cat.categories]
 
 
@@ -870,14 +862,16 @@ def _summary_categorical(
         )
     else:
         binned = work[explanatory].astype(str)
-        order = labels_in_order(work[explanatory])
+        order = labels_in_order(work[explanatory], binned)
         intervals = None
 
     counts = pd.crosstab(work[target], binned)
     # The labels are text, which pandas would sort as text
     counts = counts[[label for label in order if label in counts.columns]]
     if target_order is not None:
-        counts = counts.loc[[r for r in target_order if r in counts.index]]
+        # pandas 2 also has the row "nan", for the values outside the bins
+        rows = [r for r in target_order if r in counts.index]
+        counts = counts.loc[[*rows, *counts.index.difference(rows)]]
     counts.index.name = target
     counts.columns.name = explanatory
 

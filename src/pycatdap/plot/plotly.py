@@ -423,7 +423,7 @@ def plot_target(
     from pycatdap._target_pair import labels_in_order
 
     work = df[[target, explanatory]].dropna()
-    groups = labels_in_order(work[target])
+    groups = labels_in_order(work[target], work[target].astype(str))
 
     fig = go.Figure()
     for g in groups:
@@ -492,7 +492,7 @@ def _plot_target_regression_plotly(
                 .where(work[explanatory].notna(), "_missing_")
                 .astype(str)
             )
-            labels = labels_in_order(work[explanatory], with_missing=True)
+            labels = labels_in_order(work[explanatory], x_filled)
             y_groups = [
                 work.loc[x_filled == lbl, target].to_numpy(dtype=float)
                 for lbl in labels
@@ -592,7 +592,7 @@ def _plot_target_regression_plotly(
             .where(work[explanatory].notna(), "_missing_")
             .astype(str)
         )
-        labels = labels_in_order(work[explanatory], with_missing=True)
+        labels = labels_in_order(work[explanatory], x_filled)
         fig = go.Figure()
         for label in labels:
             fig.add_trace(
