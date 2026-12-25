@@ -20,4 +20,7 @@ Each guide solves one task. All examples run on bundled data.
 - [Check data quality in CI](ci-data-checks.md)
 - [Share results as HTML or JSON](share-reports.md)
 
-To use pycatdap together with other subgroup tools, see [DivExplorer](../interop/divexplorer.md) and [pysubgroup](../interop/pysubgroup.md).
+**Use it with other subgroup tools**
+
+- [Export slices to DivExplorer](divexplorer.md)
+- [Search with ΔAIC in pysubgroup](pysubgroup.md)

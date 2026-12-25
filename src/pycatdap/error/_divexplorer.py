@@ -10,7 +10,7 @@ DivExplorer-0.2.6 column layout
 
 ``error_t`` carries pycatdap's own statistic (``measure_value`` for multivariable
 slices, ``pearson_residual`` for single-variable cells), NOT DivExplorer's
-Bayesian/Welch t-value — see ``docs/interop/divexplorer.md``.
+Bayesian/Welch t-value — see ``docs/how-to/divexplorer.md``.
 """
 
 from __future__ import annotations

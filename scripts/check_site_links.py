@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Fail when a link of the built site leads to a page that does not exist.
+"""Fail when a link or an old address of the built site leads to no page.
 
-``mkdocs build --strict`` does not check the links inside notebooks.
+``mkdocs build --strict`` does not check the links inside notebooks. The second
+argument names a file with one page address per line; each needs a page, which
+may be a redirect.
 
 Usage:
-    python scripts/check_site_links.py site
+    python scripts/check_site_links.py site [addresses.txt]
 """
 
 from __future__ import annotations
@@ -52,13 +54,29 @@ def problems(site: Path) -> list[str]:
     return found
 
 
+def missing_pages(site: Path, addresses: Path) -> list[str]:
+    """Return one message for every listed address without a page."""
+    lines = addresses.read_text(encoding="utf-8").splitlines()
+    listed = [line for line in lines if line and not line.startswith("#")]
+    if not listed:
+        return [f"{addresses}: no addresses found"]
+    return [
+        f"{address}: this old address has no page"
+        for address in listed
+        if not (site / address / "index.html").is_file()
+    ]
+
+
 def main() -> None:
     """Check the site directory given on the command line."""
-    found = problems(Path(sys.argv[1]))
+    site = Path(sys.argv[1])
+    found = problems(site)
+    for addresses in sys.argv[2:]:
+        found += missing_pages(site, Path(addresses))
     if found:
         print("\n".join(found))
         sys.exit(1)
-    print("Every internal link leads to a file")
+    print("Every internal link and listed address leads to a file")
 
 
 if __name__ == "__main__":

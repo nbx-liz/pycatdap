@@ -125,7 +125,7 @@ def test_condition_that_shares_its_line_is_not_a_condition(
 
 def test_pysubgroup_page_runs_the_example_of_the_installed_version() -> None:
     """The search example exists once per version, and exactly one of them runs."""
-    text = (doc_snippets.ROOT / "docs/interop/pysubgroup.md").read_text("utf-8")
+    text = (doc_snippets.ROOT / "docs/how-to/pysubgroup.md").read_text("utf-8")
     searches = [s for s in doc_snippets.parse(text) if "AICMeasure()" in s.code]
     if doc_snippets.missing_requirements(text):
         assert not os.environ.get("PYCATDAP_PYSUBGROUP_MAJOR")

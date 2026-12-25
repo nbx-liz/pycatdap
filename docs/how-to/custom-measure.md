@@ -73,4 +73,4 @@ print(found.measure, "|", found.slices[0].description)
 cramers_v | Class = 3rd × Sex = Female
 ```
 
-To use ΔAIC inside pysubgroup, see [pysubgroup interoperability](../interop/pysubgroup.md).
+To use ΔAIC inside pysubgroup, see [pysubgroup interoperability](pysubgroup.md).
