@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
+  自動では上げない。
+
 ## [1.0.0] — 2026-12-25
 
 公開 API を確定した最初の安定版。数値列の自動ビンと ΔAIC が 0.14 と変わりうる。変更点と対応は
