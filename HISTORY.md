@@ -5302,3 +5302,59 @@ Gate-category: none
 ### Migration
 
 不要。
+
+## 2026-12-26: 使われていない seaborn と `tutorial` extra を削除する
+
+- ID: `H-0033`
+- Status: `accepted`
+- Scope: `packaging`
+- Related: [#239](https://github.com/nbx-liz/pycatdap/issues/239)、[#233](https://github.com/nbx-liz/pycatdap/issues/233)
+
+Gate-category: none
+
+### Purpose
+
+#233 でチュートリアルを同梱データと生成データだけで動くようにした。seaborn を import するものは、
+ソース、テスト、チュートリアル、手引きのどこにもない。それでも `pyproject.toml` の 2 か所に残っている。
+
+- 利用者向けの extra `tutorial`。入るのは seaborn だけ。
+- 開発用の依存グループ `notebooks`。CI がチュートリアルの実行に使う。
+
+### Proposal
+
+- extra `tutorial` と、`notebooks` の seaborn を削除する。`uv.lock` を更新する。
+- CI とドキュメントの手順から `--extra tutorial` を外す。
+- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、テストで確かめる。
+
+### Impact
+
+- `pyproject.toml`、`uv.lock`、CI のワークフロー 2 つ、インストールのページ、`CONTRIBUTING.md`、`PLAN.md`。
+- `src/` の動作と公開 API は変わらない。
+
+### Compatibility
+
+- `pip install "pycatdap[tutorial]"` は成功する。pip は extra がないと警告し、seaborn を入れない。
+- seaborn を自分のコードで使い、この extra で入れていた場合は、`pip install seaborn` が必要になる。
+- バージョニングの方針が公開 API とするのは各モジュールの `__all__` の名前で、extra は含まない。
+  そのためメジャー版を待たずに削除する。
+
+### Alternatives Considered
+
+- **A1: 開発用だけ外し、extra は非推奨として v2.0 まで残す** — 使われないものが残り続ける。maintainer が却下。
+- **A2: 両方とも残す** — CI と利用者が不要なものをダウンロードし続ける。maintainer が却下。
+
+### Acceptance Criteria
+
+1. `pyproject.toml` と `uv.lock` に seaborn がない。
+2. チュートリアルの実行とサイトのビルドが、seaborn なしで成功する。
+3. インストールのページと FAQ の extra の一覧が `pyproject.toml` と違うときに、テストが失敗する。
+
+### Decision
+
+- Date: `2026-12-26`
+- Result: `accepted`
+- Notes: 両方とも今削除することは、maintainer が #239 で決定。
+
+### Migration
+
+seaborn を使っている場合は、`pip install seaborn` で直接入れる。
