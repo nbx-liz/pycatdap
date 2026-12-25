@@ -4896,7 +4896,7 @@ previous.query("delta_aic < 0")
 ## 2026-12-25: `pool=0` を `pool=1` の別名と明記する
 
 - ID: `H-0029`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API(引数の意味の文書化)| 内部実装 | docs`
 - Related: `BLUEPRINT.md §5.3`(`_pooling.py`)と `catdap2` の `pool`、[#186](https://github.com/nbx-liz/pycatdap/issues/186)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
 
@@ -4989,9 +4989,9 @@ R の `catdap` では `pool = 0` は等間隔の区間を保つので、R の利
 
 ### Decision
 
-- Date: —
-- Result: `proposed`
-- Notes: —
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer が #204 で方針を決定。Proposal は lizy-reviewer の 3 回目で APPROVE(#209)。
 
 ### Migration
 

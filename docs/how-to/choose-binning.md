@@ -99,6 +99,10 @@ With `accuracy=None`, pycatdap uses the smallest gap between two distinct values
 |---|---|
 | `2` | Categorical. Every distinct value is its own category. |
 | `1` | Numeric. Bin with the search described above. |
-| `0` | Numeric. In this version it gives the same result as `1` ([#186](https://github.com/nbx-liz/pycatdap/issues/186)). |
+| `0` | Alias of `1`, with the same result. |
+
+Without `pool`, every column is treated as categorical (`2`).
+
+In the R package, `pool = 0` keeps the bins equally wide. `pool=0` in pycatdap does not. For equally wide bins, cut the column first, for example with `pandas.cut`, and use `2`.
 
 Use `2` for integer codes without an order, such as a region number. `target_summary` and `target_analysis` treat every numeric column with more than two values as numeric; convert such a column with `df["region"].astype(str)` first.

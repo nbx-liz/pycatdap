@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping
 
 import numpy as np
@@ -10,6 +11,7 @@ import pytest
 
 from pycatdap._subset_search import SubsetResult, search_best_subset
 from pycatdap.catdap2 import Catdap2Result, catdap2
+from pycatdap.datasets import load_iris
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -153,13 +155,39 @@ class TestCatdap2WithContinuous:
         assert "Cont" in result.intervals
 
     def test_equal_pooling_dispatch(self, mixed_df: pd.DataFrame) -> None:
-        """pool=0 should use equal pooling."""
+        """pool=0 should bin the column."""
         result = catdap2(
             mixed_df,
             pool=[2, 0, 2],
             response_name="Y",
         )
         assert "Cont" in result.intervals
+
+    def test_pool_0_is_an_alias_of_pool_1(self) -> None:
+        """Same intervals, scores and subsets for both values (H-0029)."""
+        iris = load_iris()
+        zero = catdap2(iris, pool=[0, 0, 0, 0, 2], response_name="Species")
+        one = catdap2(iris, pool=[1, 1, 1, 1, 2], response_name="Species")
+        assert [len(cuts) for cuts in one.intervals.values()] == [4, 4, 3, 3]
+        assert zero.intervals == one.intervals
+        pd.testing.assert_frame_equal(zero.aic, one.aic)
+        assert zero.subsets == one.subsets
+
+    @pytest.mark.parametrize("pool", [0, 1])
+    def test_bin_limit_warning_is_the_same_for_both_values(self, pool: int) -> None:
+        """The alias adds no warning and hides none (H-0029)."""
+        capped = pd.DataFrame({"y": [0, 1, 0], "x": [0.0, 0.001, 1.0]})
+        with pytest.warns(UserWarning, match="more than 256 initial bins") as caught:
+            catdap2(capped, pool=[2, pool], response_name="y")
+        assert len(caught) == 1
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            catdap2(capped, pool=[2, pool], response_name="y", accuracy=[0.0, 0.5])
+            catdap2(capped.round(0), pool=[2, pool], response_name="y")
+
+    def test_omitted_pool_bins_nothing(self) -> None:
+        """Without pool every column is categorical, so 1 is not the default."""
+        assert dict(catdap2(load_iris(), response_name="Species").intervals) == {}
 
 
 # ---------------------------------------------------------------------------

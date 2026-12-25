@@ -1,11 +1,9 @@
 """Continuous variable categorization (pooling) via AIC minimization.
 
 Converts continuous variables into categorical ones by finding AIC-optimal
-bin boundaries.  Two methods are provided:
-
-* **Equal pooling** (``pool=0``): top-down, equal-interval bins merged greedily.
-* **Unequal pooling** (``pool=1``, default): bottom-up, fine bins merged until
-  no merge improves AIC.
+bin boundaries.  There is one algorithm: start from fine bins and merge the
+adjacent pair that lowers the AIC most, until no merge lowers it.  ``pool=1`` of
+:func:`pycatdap.catdap2` selects it, and ``pool=0`` is an alias (H-0029).
 
 Input arrays are never mutated.
 """
@@ -201,90 +199,7 @@ def _codes_from_boundaries(
 
 
 # ---------------------------------------------------------------------------
-# Equal pooling (pool=0, top-down)
-# ---------------------------------------------------------------------------
-
-
-def equal_pooling(
-    values: npt.NDArray[np.float64],
-    response: npt.NDArray[np.object_],
-    accuracy: float,
-) -> PoolingResult:
-    """Equal-interval pooling (top-down greedy merge).
-
-    Start with bins of width *accuracy*, then greedily merge adjacent
-    bins when merging reduces AIC.
-
-    Parameters
-    ----------
-    values : ndarray
-        Continuous variable values.
-    response : ndarray
-        Response variable labels (categorical).
-    accuracy : float
-        Minimum bin width (observation precision).
-
-    Returns
-    -------
-    PoolingResult
-    """
-    values = np.asarray(values, dtype=np.float64)
-    if len(values) == 0:
-        return PoolingResult(codes=np.array([], dtype=np.intp), boundaries=[])
-
-    resp_codes, _ = _encode_response(np.asarray(response))
-
-    bin_codes, edges = _initial_bins(values, accuracy)
-    n_bins = len(edges) - 1
-    n_resp_cats = int(resp_codes.max()) + 1
-
-    freq = _build_bin_freq_table(bin_codes, resp_codes, n_bins, n_resp_cats)
-
-    # Remove empty bins
-    nonempty = freq.sum(axis=0) > 0
-    if not np.all(nonempty):
-        freq = freq[:, nonempty]
-        edges = np.concatenate(
-            # Keep first edge, then non-empty right edges
-            [edges[:1], edges[1:][nonempty]]
-        )
-        # Pad last edge if needed
-        if len(edges) <= freq.shape[1]:
-            edges = np.append(edges, edges[-1] + accuracy)
-
-    # Greedy merge: merge the pair that most decreases AIC
-    current_aic = _bin_aic(freq)
-    changed = True
-    while changed and freq.shape[1] > 1:
-        changed = False
-        best_delta = 0.0
-        best_idx = -1
-        best_freq: npt.NDArray[np.float64] | None = None
-
-        for i in range(freq.shape[1] - 1):
-            merged = _merge_bins(freq, i)
-            new_aic = _bin_aic(merged)
-            delta = new_aic - current_aic
-            if delta < best_delta:
-                best_delta = delta
-                best_idx = i
-                best_freq = merged
-
-        if best_freq is not None:
-            freq = best_freq
-            # Remove the merged edge
-            edges = np.delete(edges, best_idx + 1)
-            current_aic += best_delta
-            changed = True
-
-    # Build boundaries (internal edges, excluding first and last)
-    boundaries = _centre_boundaries(values, sorted(float(e) for e in edges[1:-1]))
-    codes = _codes_from_boundaries(values, boundaries)
-    return PoolingResult(codes=codes, boundaries=boundaries)
-
-
-# ---------------------------------------------------------------------------
-# Unequal pooling (pool=1, bottom-up) — default
+# Greedy merge (pool=1, and its alias pool=0)
 # ---------------------------------------------------------------------------
 
 
@@ -293,7 +208,7 @@ def unequal_pooling(
     response: npt.NDArray[np.object_],
     accuracy: float,
 ) -> PoolingResult:
-    """Unequal-interval pooling (bottom-up greedy merge).
+    """Bin by a bottom-up greedy merge; the bins can differ in width.
 
     Start with fine bins of width *accuracy*, then iteratively merge the
     adjacent pair that yields the largest AIC decrease.  Stop when no
@@ -360,6 +275,19 @@ def unequal_pooling(
     return PoolingResult(codes=codes, boundaries=boundaries)
 
 
+def equal_pooling(
+    values: npt.NDArray[np.float64],
+    response: npt.NDArray[np.object_],
+    accuracy: float,
+) -> PoolingResult:
+    """Alias of :func:`unequal_pooling` (H-0029).
+
+    The name does not mean equally wide bins: the result is the same as that
+    of :func:`unequal_pooling` for every input.
+    """
+    return unequal_pooling(values, response, accuracy)
+
+
 # ---------------------------------------------------------------------------
 # Public dispatch
 # ---------------------------------------------------------------------------
@@ -380,8 +308,7 @@ def optimal_binning(
     response : ndarray
         Response variable labels (categorical).
     method : {'bottom_up', 'top_down'}
-        ``'bottom_up'`` (default) uses unequal pooling;
-        ``'top_down'`` uses equal pooling.
+        Both give the same result; ``'top_down'`` is an alias (H-0029).
     accuracy : float or None
         Minimum bin width.  If ``None``, auto-detected from the data as the
         smallest non-zero gap between sorted values, capped at 1/256 of the
@@ -405,10 +332,8 @@ def optimal_binning(
     if accuracy is None:
         accuracy = _auto_accuracy(values)
 
-    if method == "bottom_up":
+    if method in ("bottom_up", "top_down"):
         return unequal_pooling(values, response, accuracy)
-    if method == "top_down":
-        return equal_pooling(values, response, accuracy)
 
     msg = f"method must be 'bottom_up' or 'top_down', got '{method}'"
     raise ValueError(msg)

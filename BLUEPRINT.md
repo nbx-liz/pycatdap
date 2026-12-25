@@ -419,7 +419,8 @@ def build_multidim_crosstab(
 
 ### 5.3 `_pooling.py` — 連続変数のカテゴリ化
 
-CATDAP-02の重要な機能。連続変数を離散化する2つの方式を実装する。
+CATDAP-02の重要な機能。連続変数をAICで離散化する。アルゴリズムは1つで、`pool=0` は `pool=1` の
+別名である（H-0029）。Rの `pool = 0`（等間隔）とは異なる。
 
 ```python
 def equal_pooling(
@@ -427,9 +428,7 @@ def equal_pooling(
     accuracy: float,
 ) -> np.ndarray:
     """
-    等間隔プーリング（pool=0）。
-    accuracy（観測精度）で指定した最小幅で等間隔に分割後、
-    トップダウンで隣接区間をAICに基づき統合する。
+    unequal_pooling の別名（pool=0）。全ての入力で同じ結果を返す。
     """
 
 def unequal_pooling(
@@ -437,7 +436,7 @@ def unequal_pooling(
     accuracy: float,
 ) -> np.ndarray:
     """
-    不等間隔プーリング（pool=1、デフォルト）。
+    ボトムアップのプーリング（pool=1）。
     accuracyで指定した最小幅の区間に分割後、
     ボトムアップで隣接区間をAICに基づき統合する。
     """
@@ -445,7 +444,7 @@ def unequal_pooling(
 def optimal_binning(
     values: np.ndarray,
     response: np.ndarray,
-    method: str = 'bottom_up',  # 'top_down' or 'bottom_up'
+    method: str = 'bottom_up',  # 'top_down' は別名（同じ結果）
     accuracy: float = None,
 ) -> tuple[np.ndarray, list[float]]:
     """
@@ -542,9 +541,10 @@ def catdap2(
         data: DataFrame（カテゴリカル・連続変数混在可）
         pool: 各変数のプーリング方式
               -m: m区間ヒストグラム（目的変数のみ）
-               0: 等間隔プーリング（トップダウン）
-               1: 不等間隔プーリング（ボトムアップ、デフォルト）
+               0: 1 の別名（同じ結果）
+               1: AICによるプーリング（ボトムアップ）
                2: プーリングなし（離散変数）
+              省略すると全ての列を 2 として扱う
         response_name: 目的変数名
         accuracy: 各変数の離散化の最小幅
         nvar: 多次元分析に保持する変数数
@@ -1070,7 +1070,7 @@ pycatdap.plot.aic_comparison(result2)
 
 ### Phase 3: プーリング機能（推定工数：3日）
 
-- `_pooling.py`: 等間隔・不等間隔プーリング
+- `_pooling.py`: AICによるプーリング（`pool=0` は `pool=1` の別名）
 - AIC最小化による最適区間統合
 - 連続変数のカテゴリ化テスト
 
