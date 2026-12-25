@@ -420,8 +420,10 @@ def plot_target(
         fig.update_layout(title=f"{target} × {explanatory}")
         return fig
 
+    from pycatdap._target_pair import labels_in_order
+
     work = df[[target, explanatory]].dropna()
-    groups = sorted(work[target].astype(str).unique().tolist())
+    groups = labels_in_order(work[target])
 
     fig = go.Figure()
     for g in groups:
@@ -460,6 +462,7 @@ def _plot_target_regression_plotly(
         _summary_regression,
         boundaries_in_range,
         group_by_bin,
+        labels_in_order,
     )
     from pycatdap.eda import _detect_kind
 
@@ -489,7 +492,7 @@ def _plot_target_regression_plotly(
                 .where(work[explanatory].notna(), "_missing_")
                 .astype(str)
             )
-            labels = sorted(x_filled.unique().tolist())
+            labels = labels_in_order(work[explanatory], with_missing=True)
             y_groups = [
                 work.loc[x_filled == lbl, target].to_numpy(dtype=float)
                 for lbl in labels
@@ -589,7 +592,7 @@ def _plot_target_regression_plotly(
             .where(work[explanatory].notna(), "_missing_")
             .astype(str)
         )
-        labels = sorted(x_filled.unique().tolist())
+        labels = labels_in_order(work[explanatory], with_missing=True)
         fig = go.Figure()
         for label in labels:
             fig.add_trace(

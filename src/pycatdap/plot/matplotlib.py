@@ -341,7 +341,7 @@ def plot_target(
     """
     plt = _import_matplotlib()
 
-    from pycatdap._target_pair import _summary_categorical
+    from pycatdap._target_pair import _summary_categorical, labels_in_order
     from pycatdap.eda import _detect_kind
 
     if target not in df.columns:
@@ -389,7 +389,7 @@ def plot_target(
 
     # Categorical/boolean target × continuous explanatory
     work = df[[target, explanatory]].dropna()
-    groups: list[Any] = sorted(work[target].astype(str).unique().tolist())
+    groups = labels_in_order(work[target])
     data = [
         work.loc[work[target].astype(str) == g, explanatory].to_numpy(dtype=float)
         for g in groups
@@ -457,6 +457,7 @@ def _plot_target_regression(
         _summary_regression,
         boundaries_in_range,
         group_by_bin,
+        labels_in_order,
     )
     from pycatdap.eda import _detect_kind
 
@@ -489,7 +490,7 @@ def _plot_target_regression(
                 .where(work[explanatory].notna(), "_missing_")
             )
             x_str = x_str.astype(str)
-            labels = sorted(x_str.unique().tolist())
+            labels = labels_in_order(work[explanatory], with_missing=True)
             data = [
                 work.loc[x_str == lbl, target].to_numpy(dtype=float) for lbl in labels
             ]
@@ -581,7 +582,7 @@ def _plot_target_regression(
             .where(work[explanatory].notna(), "_missing_")
         )
         x_str = x_str.astype(str)
-        groups_h: list[str] = sorted(x_str.unique().tolist())
+        groups_h = labels_in_order(work[explanatory], with_missing=True)
         for g in groups_h:
             ax.hist(
                 work.loc[x_str == g, target].to_numpy(dtype=float),

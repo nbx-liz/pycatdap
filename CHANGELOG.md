@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `target_summary` の 5 つの表と、それを描く `plot_target` の図で、数値の区間を小さい順に並べるように
+  した (#242)。これまでは区間の名前を文字として並べていたため、`(10, 100]` が `(5, 10]` より前に出ていた。
+  数値や順序付きのカテゴリの水準、`target_bins` で区切った目的変数の行も値の順に並べる。文字の水準の順序、
+  各セルの値、ΔAIC は変わらない。**表の列や行を位置で参照しているコードは、ラベルで参照するように直す。**
+- `target_bins` を使うとき、目的変数の欠損が pandas 2 で `nan` という水準に数えられないようにした (#242)。
+- `catdap2` の `base_aic` を、目的変数に欠損があるときに正しく計算するようにした (#241)。これまでは
+  欠損の行も件数に含めていた。ΔAIC と変数の順位は変わらない。
 - `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に
   ならないようにした (#228)。範囲外の境界は集計に影響しない。あるデータで求めた境界を別のデータに
   使う手順([ビンの選び方](https://nbx-liz.github.io/pycatdap/how-to/choose-binning/))が、範囲の

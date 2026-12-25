@@ -27,7 +27,8 @@ class Catdap2Result:
     Attributes
     ----------
     base_aic : float
-        AIC of the null model (no explanatory variables).
+        AIC of the null model (no explanatory variables), over the rows that
+        have a response.
     aic : pd.DataFrame
         Single-variable ΔAIC values with columns ``['variable', 'aic']``.
     aic_order : list[str]
@@ -253,8 +254,8 @@ def catdap2(
     marg_e: npt.NDArray[np.float64] = np.asarray(
         resp_col.value_counts().to_numpy(), dtype=np.float64
     )
-    n_total = len(resp_col)
-    base_aic = compute_base_aic(marg_e, n_total)
+    # Rows without a response are in neither count
+    base_aic = compute_base_aic(marg_e, int(marg_e.sum()))
 
     # Identify explanatory variables
     expl_cols = [c for c in prepared.columns if c != response_name]
