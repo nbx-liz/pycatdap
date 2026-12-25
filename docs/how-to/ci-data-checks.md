@@ -37,15 +37,18 @@ penguins = pycatdap.datasets.load_penguins()
 print(pycatdap.quality_report(penguins).passed)
 
 strict = pycatdap.quality_report(penguins, quality_thresholds={"high_missing": 0.02})
-print(strict.passed, [(w.column, w.kind) for w in strict.warnings])
+print(strict.passed)
+for kind, warnings in strict.by_kind().items():
+    print(kind, [warning.column for warning in warnings])
 ```
 
 ```text title="Output"
 True
-False [('sex', 'high_missing')]
+False
+high_missing ['sex']
 ```
 
-By default, a column fails when more than half of its values are missing. `profile` accepts the same argument.
+By default, a column fails when more than half of its values are missing. `by_kind()` groups the warnings by their cause. `profile` accepts the same argument.
 
 ## Choose the checks and limits
 
