@@ -4996,3 +4996,110 @@ R の `catdap` では `pool = 0` は等間隔の区間を保つので、R の利
 ### Migration
 
 不要。`pool=0` を使うコードは、そのまま同じ結果になる。
+
+## 2026-12-25: `AICMeasure` を pysubgroup 0.x と 2 の両方で使えるようにする
+
+- ID: `H-0030`
+- Status: `proposed`
+- Scope: `API | interop | docs`
+- Related: H-0018、`BLUEPRINT.md` §5.11、[#195](https://github.com/nbx-liz/pycatdap/issues/195)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Purpose
+
+`pycatdap.measures.AICMeasure` を、pysubgroup 0.x と 2 のどちらを入れた環境でも、同じ名前と
+同じ品質値(`-ΔAIC`)で使えるようにする。
+
+### Context
+
+pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラス `SimplePositivesQF` が
+ない。現在は `ImportError` で `pysubgroup<2` を案内している。
+
+| 項目 | 0.x (0.9.0 で確認) | 2.0.0 |
+|---|---|---|
+| 品質関数の基底クラス | `SimplePositivesQF` | `QualityFunction` |
+| `evaluate` の引数 | `(subgroup, target, data, statistics)` | `(coverage, target)`。`coverage` は行ごとの真偽値 |
+| 件数の取り方 | `dataset_statistics` と `statistics` | 学習済みの `target` の属性と `coverage` |
+| 探索の結果 | `to_descriptions()` を持つ結果オブジェクト | `(品質値, Rule)` のリスト |
+| `DFS` | 楽観的上界が必要 | 上界のない品質関数では、枝刈りせずに全て評価する |
+| 依存の制約 | `numpy<2` | Python 3.11 以上、`numpy>=2`、`scikit-learn<1.8` など |
+
+試作で 0.9.0 (numpy 1.26.4) と 2.0.0 (numpy 2.5.5) を比べた。Titanic と German Credit、
+深さ 1 と 2、ビーム探索と全探索の 8 通りで、上位 20 件の条件と品質値(小数 9 桁)は一致した。
+違いは、0.x だけが条件のない「全体」を結果に含める点だった。
+
+### Proposal
+
+1. `src/pycatdap/measures/_pysubgroup.py` の `AICMeasure` を、import 時に見つかった API に
+   合わせて定義する。版の番号ではなく、基底クラスの有無で判定する。`QualityFunction` があれば
+   2 の API、なければ `SimplePositivesQF` で 0.x の API を使う。
+2. 4 つの件数(全体の行数と陽性数、部分集合の行数と陽性数)から品質値を求める処理は、1 つの
+   関数にまとめ、両方のクラスから使う。空の部分集合と、件数が矛盾する部分集合は、今と同じ
+   `nan` とする。
+3. 2 の API では、`evaluate(coverage, target)` だけを実装する。対象は `BinaryTarget` とし、
+   他の種類の target と、学習していない target は、基底クラスの検査でエラーにする。
+   `optimistic_estimate` と一括評価(`batchable`)は実装しない。
+4. どちらの基底クラスもないとき、または pysubgroup がないときは `ImportError` とし、
+   `pip install pysubgroup` を案内する。
+5. pysubgroup は今後も pycatdap の extra にしない。
+6. CI の interop ジョブを、0.x と 2 の両方で実行する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/measures/_pysubgroup.py`、`measures/__init__.py` | 両 API への対応、docstring、エラー文 |
+| `tests/test_measures_pysubgroup.py`、`tests/test_pysubgroup_bridge_branches.py` | 両 API のテスト。既存の観点は減らさない。「2 は未対応」と `pysubgroup<2` の案内を確かめる 2 つのテストは、新しい仕様に合わせて期待値を変える |
+| `.github/workflows/ci.yml` | interop ジョブを 2 つの版で実行 |
+| `scripts/doc_snippets.py`、`tests/test_doc_snippets.py` | 文書の例に、必要な pysubgroup の版を指定できるようにする |
+| `pyproject.toml` | 必要なら、`_pysubgroup.py` に対する mypy の例外の説明を直す(依存は変えない) |
+| `docs/interop/pysubgroup.md`、`docs/reference/measures.md`、`BLUEPRINT.md` §5.11、`CHANGELOG.md` | 使い方と対応する版 |
+
+### Compatibility
+
+- 0.x を使うコードは、値も使い方も変わらない。
+- 2 を使う環境では、`ImportError` だった `AICMeasure` が使えるようになる。
+- `AICMeasure` の基底クラスと `evaluate` の引数は、入っている pysubgroup の版で決まる。探索の
+  書き方(target の作り方、条件の作り方、結果の読み方)も版ごとに異なり、pycatdap はその違いを
+  吸収しない。
+
+### Alternatives Considered
+
+- **A1: 0.x の対応をやめ、2 だけにする** — 0.x の利用者が壊れる。Python 3.10 では 2 を使えない。
+  却下(maintainer の決定、#204)。
+- **A2: 別名のクラス(`AICQualityFunction` など)を加える** — 同じ指標に名前が 2 つでき、公開 API が
+  増える。却下。
+- **A3: extra にする** — 0.x の `numpy<2` と 2 の `scikit-learn<1.8` が、全ての利用者の lock に
+  影響する。却下(H-0018 と同じ理由)。
+- **A4: 2 の一括評価も実装する** — 速くなるが、今は要望がない。pysubgroup の内部の型に依存する
+  範囲も増える。見送り。
+- **A5: 版の番号で判定する** — 0.9.0 は `__version__` を持たない。却下。
+
+### Acceptance Criteria
+
+1. 0.x と 2 のそれぞれで、`tests/test_measures_pysubgroup.py` の今のデータを使い、情報のある条件は
+   正、独立な条件は 0 以下、空の部分集合は `nan` になり、全行を含む部分集合で `RuntimeWarning` が
+   出ない。
+2. 両方の版で、`evaluate` の値が、同じ 2×2 の表に対する `-pycatdap.measures.aic(表)` と一致する。
+3. 両方の版で、ビーム探索の最上位の変数が `discover_error_slices` の最上位の変数と一致する。
+4. 同梱データの Titanic と German Credit で、深さ 2 までの上位 20 件の条件と品質値(小数 9 桁)が
+   2 つの版で一致する。条件のない「全体」は比較から除く。結果は実装の PR に記録する。
+5. 2 の API で、`BinaryTarget` 以外の target は `TypeError`、学習していない target は
+   `ValueError` になる。
+6. pysubgroup がない環境と、どちらの基底クラスもない環境では、`AICMeasure` を参照したときだけ
+   `ImportError` になる。`import pycatdap.measures` は成功する。
+7. CI の interop ジョブが 0.x と 2 の両方で成功し、それぞれが入れた版をログで確かめられる。
+   対応する版のテストが skip されたときは失敗する。
+8. `docs/interop/pysubgroup.md` に、両方の版の実行できる例と、使える探索方法の表がある。例は、
+   対応する版の CI で実行される。
+
+### Decision
+
+- Date: 未定
+- Result: 未定
+- Notes: 両方の版に対応する方針は、maintainer が #204 で決定済み。
+
+### Migration
+
+不要。0.x を使うコードはそのまま動く。
