@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- 事例のチュートリアル
+  [Case study: credit risk](https://nbx-liz.github.io/pycatdap/tutorials/15-credit-risk-case/)
+  を追加した (#229)。German Credit を使い、変数の順位付けから、偶然による見かけの関連の見分け方、
+  組み合わせの安定性の確認、結論までを 1 本で示す。
+
+### Documentation
+
+- `load_german_credit` の説明に、多くの水準名が誤っていること (Grömping, 2019) と、不良債権の割合が
+  実際より高いことを追記した (#229)。返すデータは変わらない。
+
 ### Fixed
 
 - `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に
