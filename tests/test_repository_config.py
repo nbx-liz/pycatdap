@@ -56,8 +56,12 @@ def _first_cells(page: str, heading: str) -> list[str]:
         rf"^{re.escape(heading)}\n(.*?)(?=^{level} |\Z)", text, re.M | re.S
     )
     assert section is not None
-    # Every line with a bar is a row, however it is spaced.
-    rows = [line.strip() for line in section[1].splitlines() if "|" in line]
+    # Every line with a bar is a row, however it is spaced. An empty line would end
+    # the table, so the rows have to follow each other.
+    lines = section[1].splitlines()
+    places = [i for i, line in enumerate(lines) if "|" in line]
+    assert places == list(range(places[0], places[0] + len(places)))
+    rows = [lines[i].strip() for i in places]
     assert re.fullmatch(r"[|\s:-]+", rows[1])
     return [row.removeprefix("|").split("|")[0].strip() for row in rows[2:]]
 
