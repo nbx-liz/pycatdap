@@ -173,11 +173,8 @@ def _prepare_data(
         response_vals = data.loc[valid_mask, response_name].to_numpy()
 
         acc = accuracy[i] if accuracy is not None else None
-        method = "top_down" if pool_val == 0 else "bottom_up"
 
-        result: PoolingResult = optimal_binning(
-            values, response_vals, method=method, accuracy=acc
-        )
+        result: PoolingResult = optimal_binning(values, response_vals, accuracy=acc)
         intervals[col] = result.boundaries
         # Write codes back for valid rows; NaN rows stay NaN for dropna
         codes_series = pd.array([pd.NA] * len(data), dtype=pd.Int64Dtype())
@@ -202,10 +199,14 @@ def catdap2(
         Input data with categorical and/or continuous variables.
         Not modified.
     pool : list[int] or None
-        Pooling method per column:
-        ``0`` = equal pooling, ``1`` = unequal pooling (default),
+        How to treat each column, in column order:
+        ``1`` = numeric, with bins chosen by AIC;
+        ``0`` = alias of ``1``, with the same result;
         ``2`` = categorical (no pooling).
-        If ``None``, all columns treated as categorical.
+        If ``None``, all columns are treated as categorical.
+        ``pool = 0`` of the R package keeps the bins equally wide, and
+        ``pool=0`` here does not. For equally wide bins, cut the column
+        first (for example with ``pandas.cut``) and pass ``2``.
     response_name : str or None
         Response variable column name.  If ``None``, uses the first column.
     accuracy : list[float] or None

@@ -141,7 +141,7 @@ class TestContinuousExplanatory:
         # intervals must be populated for continuous explanatory
         assert result.intervals is not None
         assert len(result.intervals) >= 1
-        # ΔAIC must match catdap2 with pool=[2, 1] (bottom-up, default)
+        # ΔAIC must match catdap2 with pool=[2, 1]
         r2 = pycatdap.catdap2(
             cont_df[["y", "x"]],
             pool=[2, 1],

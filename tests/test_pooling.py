@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
 
 import numpy as np
+import pandas as pd
 import pytest
 
+from pycatdap import _pooling
 from pycatdap._pooling import (
     _MAX_AUTO_BINS,
     PoolingResult,
@@ -15,6 +18,7 @@ from pycatdap._pooling import (
     optimal_binning,
     unequal_pooling,
 )
+from pycatdap.datasets import load_german_credit, load_iris
 
 # ---------------------------------------------------------------------------
 # Helper to create response arrays aligned with continuous values
@@ -90,7 +94,7 @@ class TestPoolingResult:
 
 
 class TestEqualPooling:
-    """Tests for top-down equal-interval pooling (pool=0)."""
+    """Tests for the alias of unequal_pooling (H-0029)."""
 
     def test_returns_pooling_result(self) -> None:
         values, response = _make_bimodal_data()
@@ -127,7 +131,7 @@ class TestEqualPooling:
 
 
 class TestUnequalPooling:
-    """Tests for bottom-up unequal-interval pooling (pool=1)."""
+    """Tests for the greedy merge behind pool=0 and pool=1."""
 
     def test_returns_pooling_result(self) -> None:
         values, response = _make_bimodal_data()
@@ -161,6 +165,63 @@ class TestUnequalPooling:
         unequal_pooling(values, response, accuracy=1.0)
         np.testing.assert_array_equal(values, v_copy)
         np.testing.assert_array_equal(response, r_copy)
+
+
+# ---------------------------------------------------------------------------
+# One algorithm under both names (H-0029)
+# ---------------------------------------------------------------------------
+
+#: Boundaries before the two implementations became one.
+_PINNED = [
+    (load_iris, "Species", "Sepal.Length", [4.85, 5.45, 5.85, 7.05]),
+    (load_iris, "Species", "Sepal.Width", [2.45, 2.85, 2.95, 3.35]),
+    (load_iris, "Species", "Petal.Length", [2.45, 4.75, 5.15]),
+    (load_iris, "Species", "Petal.Width", [0.8, 1.35, 1.75]),
+    (
+        load_german_credit,
+        "class",
+        "duration",
+        [7.5, 9.5, 11.5, 12.5, 15.5, 34.5, 43.5],
+    ),
+    (
+        load_german_credit,
+        "class",
+        "age",
+        [25.5, 34.5, 36.5, 48.5, 52.5, 53.5, 61.5, 67.5, 69.0],
+    ),
+]
+
+
+@pytest.mark.parametrize("method", ["top_down", "bottom_up"])
+@pytest.mark.parametrize(
+    ("load", "response", "column", "expected"),
+    _PINNED,
+    ids=[case[2] for case in _PINNED],
+)
+def test_both_methods_keep_the_pinned_boundaries(
+    load: Callable[[], pd.DataFrame],
+    response: str,
+    column: str,
+    expected: list[float],
+    method: str,
+) -> None:
+    df = load()
+    result = optimal_binning(
+        df[column].to_numpy(float), df[response].to_numpy(object), method=method
+    )
+    assert result.boundaries == pytest.approx(expected)
+    codes = np.digitize(df[column], result.boundaries)
+    np.testing.assert_array_equal(result.codes, codes)
+
+
+def test_the_merge_exists_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """equal_pooling and top_down return what unequal_pooling returns."""
+    values, response = _make_bimodal_data()
+    marker = PoolingResult(codes=np.array([7]), boundaries=[42.0])
+    monkeypatch.setattr(_pooling, "unequal_pooling", lambda *args: marker)
+    assert equal_pooling(values, response, 1.0) is marker
+    for method in ("top_down", "bottom_up"):
+        assert optimal_binning(values, response, method, 1.0) is marker
 
 
 # ---------------------------------------------------------------------------

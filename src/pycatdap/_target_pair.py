@@ -454,7 +454,7 @@ def _bin_continuous(
     arr = values.to_numpy(dtype=float)
 
     if bins is None:
-        # AIC-optimal binning: bottom-up merge (catdap2 pool=1 default)
+        # AIC-optimal binning: the same merge as catdap2 with pool=1
         result = optimal_binning(arr, target.to_numpy(), accuracy=None)
         boundaries = list(result.boundaries)
     elif isinstance(bins, int):
