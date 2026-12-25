@@ -42,9 +42,17 @@ def test_another_version_is_a_problem(name: str, version: str) -> None:
         DECLARED[1:],
         [DECLARED[0], DECLARED[2]],
         [*DECLARED, "scipy>=1.10"],
+        [*DECLARED, 'scipy>=1.10; os_name != "extra"'],
         [*DECLARED, "numpy>=1.24"],
     ],
-    ids=["none", "numpy missing", "pandas missing", "one more", "numpy twice"],
+    ids=[
+        "none",
+        "numpy missing",
+        "pandas missing",
+        "one more",
+        "one more with a marker",
+        "numpy twice",
+    ],
 )
 def test_other_requirements_than_numpy_and_pandas_are_a_problem(
     declared: list[str],
@@ -54,10 +62,22 @@ def test_other_requirements_than_numpy_and_pandas_are_a_problem(
     assert found[0].startswith("required: ")
 
 
-@pytest.mark.parametrize("pandas", ["pandas", "pandas>2.2", "pandas==2.2.1"])
-def test_a_requirement_without_a_minimum_is_a_problem(pandas: str) -> None:
-    found = check_lowest_versions.problems([DECLARED[0], pandas], LOWEST)
-    assert found == [f"no single minimum version: {pandas}"]
+@pytest.mark.parametrize(
+    "bounds",
+    [
+        "",
+        ">2.2",
+        "==2.2.1",
+        "~=2.2.1",
+        "<3,>=2.2.1",
+        "!=2.2.2,>=2.2.1",
+        ">=2.0,>=2.2.1",
+    ],
+)
+def test_other_bounds_than_one_minimum_are_a_problem(bounds: str) -> None:
+    found = check_lowest_versions.problems([DECLARED[0], f"pandas{bounds}"], LOWEST)
+    assert len(found) == 1
+    assert found[0].startswith("not a single minimum version: pandas")
 
 
 def test_a_package_that_is_not_installed_is_a_problem() -> None:
@@ -65,15 +85,21 @@ def test_a_package_that_is_not_installed_is_a_problem() -> None:
     assert found == ["not installed: pandas>=2.2.1"]
 
 
-@pytest.mark.parametrize(("pandas", "code"), [("2.2.1", 0), ("2.3.3", 1)])
-def test_the_exit_code_follows_the_installed_versions(
-    pandas: str,
+@pytest.mark.parametrize(
+    ("bounds", "installed", "code"),
+    [(">=2.2.1", "2.2.1", 0), (">=2.2.1", "2.3.3", 1), (">=2.2.1,<3", "2.2.1", 1)],
+)
+def test_the_exit_code_follows_the_metadata_and_the_installed_versions(
+    bounds: str,
+    installed: str,
     code: int,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     metadata = check_lowest_versions.metadata
-    monkeypatch.setattr(metadata, "requires", lambda name: DECLARED)
-    monkeypatch.setattr(metadata, "version", {**LOWEST, "pandas": pandas}.__getitem__)
+    declared = [DECLARED[0], f"pandas{bounds}", DECLARED[2]]
+    versions = {**LOWEST, "pandas": installed}
+    monkeypatch.setattr(metadata, "requires", lambda _: declared)
+    monkeypatch.setattr(metadata, "version", versions.__getitem__)
     assert check_lowest_versions.main() == code
-    assert pandas in capsys.readouterr().out
+    assert ("at the declared minimum" in capsys.readouterr().out) == (code == 0)

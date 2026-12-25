@@ -24,19 +24,22 @@ REQUIRED = ("numpy", "pandas")
 def problems(declared: Sequence[str], installed: Mapping[str, str]) -> list[str]:
     """Return one message per requirement that is missing or not at its minimum."""
     requirements = [Requirement(text) for text in declared]
-    required = [r for r in requirements if "extra" not in str(r.marker)]
+    # No extra is requested, so the marker of an optional dependency is false.
+    required = [
+        r for r in requirements if r.marker is None or r.marker.evaluate({"extra": ""})
+    ]
     names = sorted(r.name for r in required)
     found = []
     if names != sorted(REQUIRED):
         found.append(f"required: {names}, expected: {sorted(REQUIRED)}")
     for requirement in required:
-        minimums = [s.version for s in requirement.specifier if s.operator == ">="]
+        bounds = list(requirement.specifier)
         version = installed.get(requirement.name)
-        if len(minimums) != 1:
-            found.append(f"no single minimum version: {requirement}")
+        if len(bounds) != 1 or bounds[0].operator != ">=":
+            found.append(f"not a single minimum version: {requirement}")
         elif version is None:
             found.append(f"not installed: {requirement}")
-        elif Version(version) != Version(minimums[0]):
+        elif Version(version) != Version(bounds[0].version):
             found.append(f"{requirement}: {version} is installed")
     return found
 
