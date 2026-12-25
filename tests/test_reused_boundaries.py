@@ -112,6 +112,34 @@ def test_nan_and_duplicate_boundaries_are_rejected(
         pycatdap.target_summary(frame, target, "x", bins=bins)
 
 
+@pytest.mark.parametrize("target", ["label", "y"])
+def test_a_numpy_bin_count_is_ignored_for_two_values(
+    frame: pd.DataFrame, target: str
+) -> None:
+    """Only a sequence is checked; a count has no effect on such a column."""
+    frame = frame.assign(x=(frame["x"] > 4).astype(float))
+    count: Any = np.int64(4)
+    result = pycatdap.target_summary(frame, target, "x", bins=count)
+    expected = pycatdap.target_summary(frame, target, "x")
+    pd.testing.assert_frame_equal(_table(result), _table(expected))
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["box", "violin"])
+@pytest.mark.parametrize("bins", [[np.nan], [0.5, 0.5]])
+def test_plots_reject_wrong_boundaries_for_two_values(
+    backend: Any, kind: str, bins: list[float]
+) -> None:
+    """Two distinct values are drawn without bins; the argument is still checked."""
+    if backend == "plotly":
+        pytest.importorskip("plotly")
+    frame = pd.DataFrame(
+        {"x": [0.0, 0.0, 1.0, 1.0, np.nan, np.nan], "y": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]}
+    )
+    with pytest.raises(ValueError):
+        pycatdap.plot_target(frame, "y", "x", kind=kind, bins=bins, backend=backend)
+
+
 def _matplotlib_groups(
     monkeypatch: pytest.MonkeyPatch, *args: Any, kind: str, **kwargs: Any
 ) -> dict[str, list[float]]:

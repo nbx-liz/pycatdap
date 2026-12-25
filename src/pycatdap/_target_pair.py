@@ -449,7 +449,7 @@ def _check_bins(bins: int | Iterable[float] | None) -> int | list[float] | None:
     ValueError
         If a boundary is NaN or occurs more than once.
     """
-    if bins is None or isinstance(bins, int):
+    if not isinstance(bins, Iterable):
         return bins
     boundaries = sorted(float(b) for b in bins)
     if any(np.isnan(b) for b in boundaries):
@@ -473,7 +473,8 @@ def boundaries_in_range(
     observed = values[~np.isnan(values)]
     if len(observed) == 0:
         return []
-    return [b for b in boundaries if observed.min() <= b <= observed.max()]
+    low, high = observed.min(), observed.max()
+    return [b for b in boundaries if low <= b <= high]
 
 
 def cut_at_boundaries(
