@@ -274,7 +274,7 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
   - `[plot]`: `matplotlib`, `statsmodels`
   - `[plotly]`: `plotly`, `jinja2`
   - `[data]`: `scikit-learn`(fetch 用)
-  - `[tutorial]`: `seaborn`(tutorial 05 用)
+  - `[tutorial]`: `seaborn`(#233 以降のチュートリアルでは使わない)
   - `[all]`: `[plot]` + `[plotly]` + `[data]`
 - `scipy` は任意。`scipy.special.xlogy` があれば使い、なければ自前実装にフォールバック
 
