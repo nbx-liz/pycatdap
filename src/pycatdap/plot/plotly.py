@@ -478,9 +478,10 @@ def _plot_target_regression_plotly(
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
-            x_arr = work[explanatory].to_numpy(dtype=float)
             y_arr = work[target].to_numpy(dtype=float)
-            y_groups = [*group_by_bin(x_arr, y_arr, summary.intervals or [], labels)]
+            y_groups = [
+                *group_by_bin(work[explanatory], y_arr, summary.intervals, labels)
+            ]
         else:
             x_filled = (
                 work[explanatory]
@@ -551,10 +552,11 @@ def _plot_target_regression_plotly(
             bins=bins,
             criterion="bic",
         )
-        if summary.intervals:
+        inside = boundaries_in_range(x, summary.intervals or [])
+        if inside:
             edges = [
                 float(_np.nanmin(x)),
-                *boundaries_in_range(x, summary.intervals),
+                *inside,
                 float(_np.nanmax(x)),
             ]
             centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(edges) - 1)]

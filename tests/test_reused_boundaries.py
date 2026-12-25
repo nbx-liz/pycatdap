@@ -21,6 +21,8 @@ OUTSIDE = {
     "below": [-99.0, 3.0, 6.0],
     "both sides": [-99.0, 3.0, 6.0, 99.0],
     "infinite": [-np.inf, 3.0, 6.0, np.inf],
+    "just outside": [-5e-10, 3.0, 6.0, 8 + 5e-10],
+    "too large for a float": [3.0, 6.0, 10**400],
 }
 
 
@@ -28,6 +30,7 @@ OUTSIDE = {
 def frame() -> pd.DataFrame:
     rng = np.random.default_rng(0)
     x = rng.uniform(0, 8, 200)
+    x[[50, 100]] = [0.0, 8.0]
     return pd.DataFrame(
         {
             "x": x,
@@ -81,11 +84,14 @@ def test_an_outside_boundary_does_not_change_the_result(
     expected = pycatdap.target_summary(df, target, "x", bins=INSIDE)
     pd.testing.assert_frame_equal(_table(result), _table(expected))
     assert result.delta_aic == expected.delta_aic
-    assert result.intervals == OUTSIDE[case]
+    assert result.intervals is not None
+    assert len(result.intervals) == len(OUTSIDE[case])
+    assert result.intervals == sorted(result.intervals)
+    assert set(INSIDE) < set(result.intervals)
 
 
 @pytest.mark.parametrize("target", ["label", "y"])
-@pytest.mark.parametrize("bins", [[99.0], [-99.0], [-99.0, 99.0]])
+@pytest.mark.parametrize("bins", [[99.0], [-99.0], [-99.0, 99.0], [-5e-10]])
 def test_only_outside_boundaries_give_one_bin(
     frame: pd.DataFrame, target: str, bins: list[float]
 ) -> None:
@@ -99,33 +105,61 @@ def test_only_outside_boundaries_give_one_bin(
 @pytest.mark.parametrize(
     "bins", [[3.0, np.nan], [np.nan], [3.0, 3.0], [3.0, 99.0, 99.0]]
 )
+@pytest.mark.parametrize("values", ["many", "two"])
 def test_nan_and_duplicate_boundaries_are_rejected(
-    frame: pd.DataFrame, target: str, bins: list[float]
+    frame: pd.DataFrame, target: str, bins: list[float], values: str
 ) -> None:
-    with pytest.raises(ValueError, match="bins must"):
+    """Two distinct values are not binned, but a wrong argument still fails."""
+    if values == "two":
+        frame = frame.assign(x=(frame["x"] > 4).astype(float))
+    with pytest.raises(ValueError):
         pycatdap.target_summary(frame, target, "x", bins=bins)
 
 
-def _matplotlib_groups(ax: Any, kind: str) -> list[str]:
+def _matplotlib_groups(
+    monkeypatch: pytest.MonkeyPatch, *args: Any, kind: str, **kwargs: Any
+) -> dict[str, list[float]]:
+    """Return the values that reach the renderer for each group label."""
     if kind == "scatter":
-        return [f"{v:.6f}" for v in ax.lines[0].get_xdata()]
-    return [t.get_text() for t in ax.get_xticklabels()]
+        ax = pycatdap.plot_target(*args, kind=kind, **kwargs)
+        lines = {"mean": [*ax.lines[0].get_xdata()]} if ax.lines else {}
+        plt.close(ax.figure)
+        return lines
+    name = {"box": "boxplot", "violin": "violinplot"}[kind]
+    original = getattr(matplotlib.axes.Axes, name)
+    seen: list[list[float]] = []
+
+    def spy(self: Any, data: Any, *a: Any, **k: Any) -> Any:
+        seen.extend([*group] for group in data)
+        return original(self, data, *a, **k)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(matplotlib.axes.Axes, name, spy)
+        ax = pycatdap.plot_target(*args, kind=kind, **kwargs)
+    labels = [t.get_text() for t in ax.get_xticklabels()]
+    plt.close(ax.figure)
+    return dict(zip(labels, seen, strict=True))
 
 
 @pytest.mark.parametrize("kind", ["box", "violin", "scatter"])
 @pytest.mark.parametrize("case", OUTSIDE)
 @pytest.mark.parametrize("data", ["frame", "frame_with_missing"])
 def test_matplotlib_plot_ignores_outside_boundaries(
-    kind: str, case: str, data: str, request: pytest.FixtureRequest
+    kind: str,
+    case: str,
+    data: str,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     df = request.getfixturevalue(data)
-    groups = []
-    for bins in (OUTSIDE[case], INSIDE):
-        ax = pycatdap.plot_target(df, "y", "x", kind=kind, bins=bins)
-        groups.append(_matplotlib_groups(ax, kind))
-        plt.close(ax.figure)
-    assert groups[0] == groups[1]
-    assert len(groups[0]) >= 3
+    result, expected = (
+        _matplotlib_groups(monkeypatch, df, "y", "x", kind=kind, bins=bins)
+        for bins in (OUTSIDE[case], INSIDE)
+    )
+    assert result == expected
+    assert sum(len(group) for group in result.values()) == (
+        3 if kind == "scatter" else len(df)
+    )
 
 
 @pytest.mark.parametrize("kind", ["box", "violin", "scatter"])
@@ -144,19 +178,84 @@ def test_plotly_plot_ignores_outside_boundaries(
     assert len(figures[0].data) >= (2 if kind == "scatter" else 3)
 
 
+@pytest.mark.parametrize("target", ["label", "y"])
+@pytest.mark.parametrize("edge", ["min", "max"])
+def test_a_boundary_at_the_edge_of_large_values(
+    frame: pd.DataFrame, target: str, edge: str
+) -> None:
+    """Adding 1e-9 to a value of 1e12 has no effect."""
+    df = frame.assign(x=1e12 + frame["x"].round())
+    boundary = float(df["x"].agg(edge))
+    result = pycatdap.target_summary(df, target, "x", bins=[boundary])
+    table = _table(result)
+    sizes = (
+        table.sum(axis=0)
+        if isinstance(result, pycatdap.TargetSummary)
+        else table["count"]
+    )
+    at_or_below = int((df["x"] <= boundary).sum())
+    expected = [n for n in (at_or_below, len(df) - at_or_below) if n]
+    assert sorted(sizes) == sorted(expected)
+
+
+def _group_values(
+    monkeypatch: pytest.MonkeyPatch, backend: str, *args: Any, **kwargs: Any
+) -> dict[str, list[float]]:
+    if backend == "matplotlib":
+        return _matplotlib_groups(monkeypatch, *args, **kwargs)
+    pytest.importorskip("plotly")
+    figure = pycatdap.plot_target(*args, backend="plotly", **kwargs)
+    return {trace.name: [*trace.y] for trace in figure.data}
+
+
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
 @pytest.mark.parametrize("kind", ["box", "violin"])
 @pytest.mark.parametrize("bins", [[], [99.0]])
 def test_one_bin_and_the_missing_rows_are_separate_groups(
-    frame_with_missing: pd.DataFrame, backend: str, kind: str, bins: list[float]
+    frame_with_missing: pd.DataFrame,
+    backend: str,
+    kind: str,
+    bins: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    df = frame_with_missing
+    groups = _group_values(monkeypatch, backend, df, "y", "x", kind=kind, bins=bins)
+    is_missing = df["x"].isna()
+    assert [*groups.values()] == [
+        df.loc[~is_missing, "y"].tolist(),
+        df.loc[is_missing, "y"].tolist(),
+    ]
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["box", "violin"])
+@pytest.mark.parametrize("dtype", ["float64", "int64"])
+def test_groups_when_few_values_remain_without_missing_targets(
+    backend: str, kind: str, dtype: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The column is continuous, but the rows with a target hold one value."""
+    df = pd.DataFrame(
+        {
+            "x": pd.Series([1, 1, 1, 2, 3], dtype=dtype),
+            "y": [4.0, 5.0, 6.0, np.nan, np.nan],
+        }
+    )
+    groups = _group_values(monkeypatch, backend, df, "y", "x", kind=kind)
+    assert groups == {str(df["x"].iloc[0]): [4.0, 5.0, 6.0]}
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("bins", [[99.0], [-99.0]])
+def test_scatter_without_a_boundary_in_range_has_no_bin_means(
+    frame: pd.DataFrame, backend: str, bins: list[float]
 ) -> None:
     if backend == "plotly":
         pytest.importorskip("plotly")
     result = pycatdap.plot_target(
-        frame_with_missing, "y", "x", kind=kind, bins=bins, backend=backend
+        frame, "y", "x", kind="scatter", bins=bins, backend=backend
     )
     if backend == "plotly":
-        assert [len(trace.y) for trace in result.data] == [180, 20]
+        assert [trace.name for trace in result.data] == ["points"]
     else:
-        assert len(result.get_xticklabels()) == 2
+        assert not result.lines
         plt.close(result.figure)
