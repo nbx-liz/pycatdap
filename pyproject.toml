@@ -77,7 +77,7 @@ dev = [
     "matplotlib>=3.7",
 ]
 notebooks = [
-    "nbmake>=1.5",
+    "nbmake>=1.5.5",
     "seaborn>=0.13",
     "plotly>=5.20",
     "matplotlib>=3.7",
