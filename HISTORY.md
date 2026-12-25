@@ -4789,7 +4789,7 @@ from pycatdap.datasets import load_titanic
 ## 2026-12-25: `detect_drift` の順位を ΔAIC の昇順にする
 
 - ID: `H-0028`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API(結果の行の順序)| docs`
 - Related: `BLUEPRINT.md`(`DriftReport`)、H-0014(cohort 比較と drift 検出)、[#187](https://github.com/nbx-liz/pycatdap/issues/187)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
 
@@ -4871,9 +4871,9 @@ Gate-category: none
 
 ### Decision
 
-- Date: —
-- Result: `proposed`
-- Notes: —
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer が #204 で方針と版を決定。Proposal は lizy-reviewer の 2 回目で APPROVE(#207)。
 
 ### Migration
 

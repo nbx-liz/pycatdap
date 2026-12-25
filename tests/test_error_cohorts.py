@@ -10,6 +10,7 @@ import pandas as pd
 import pandas.testing as pdt
 import pytest
 
+import pycatdap
 from pycatdap.error import (
     CohortComparison,
     DriftReport,
@@ -120,6 +121,8 @@ def test_response_delta_present_when_response_given() -> None:
     assert cmp.response_delta is not None
     assert "shift" in cmp.response_delta.columns
     assert set(cmp.response_delta["variable"]) == {"feat", "age"}
+    # a shift in either direction is a change, so its magnitude ranks (H-0028)
+    assert cmp.response_delta["shift"].abs().is_monotonic_decreasing
     # response column itself is excluded from the feature comparison
     assert "target" not in set(cmp.summary["variable"])
     # to_html exercises the has_response branch
@@ -194,17 +197,57 @@ def test_to_html_writes_file(tmp_path: object) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_detect_drift_ranks_by_magnitude() -> None:
+def _german_cohorts() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Two halves of German Credit, the second with a shifted ``duration``."""
+    data = pycatdap.datasets.load_german_credit().drop(columns="class")
+    prod = data.iloc[500:].assign(duration=lambda d: d["duration"] + 6)
+    return data.iloc[:500], prod
+
+
+def test_detect_drift_ranks_the_strongest_evidence_first() -> None:
     train, prod = _two_cohorts()
     report = detect_drift(train, prod)
     assert isinstance(report, DriftReport)
     assert report.n_train == 300
     assert report.n_prod == 300
-    # most-drifted feature first; |delta_aic| descending
-    mags = report.drift_ranking["delta_aic"].abs().tolist()
-    assert mags == sorted(mags, reverse=True)
+    # strongest evidence of drift first; delta_aic ascending (H-0028)
+    assert report.drift_ranking["delta_aic"].is_monotonic_increasing
     assert report.drift_ranking.iloc[0]["variable"] == "region"
     assert report.error_rate_prod is None
+
+
+def test_detect_drift_never_ranks_missing_evidence_above_evidence() -> None:
+    """A large positive delta AIC means no evidence of drift (#187)."""
+    ranking = detect_drift(*_german_cohorts()).drift_ranking
+    delta = ranking.set_index("variable")["delta_aic"]
+    # the case of #187: the magnitude of `purpose` is larger
+    assert delta["purpose"] > -delta["credit_amount"] > 0
+    order = ranking["variable"].tolist()
+    assert order.index("credit_amount") < order.index("purpose")
+
+
+def test_detect_drift_ranking_matches_the_cohort_summary() -> None:
+    train, prod = _german_cohorts()
+    ranking = detect_drift(train, prod).drift_ranking
+    summary = compare_cohorts(train, prod).summary[["variable", "delta_aic"]]
+    pdt.assert_frame_equal(ranking, summary)
+    assert ranking.index.tolist() == list(range(train.shape[1]))
+
+
+def test_drift_ranking_migration_restores_the_order_by_magnitude() -> None:
+    """The snippet in H-0028 gives back the order and labels before v1.1.0."""
+    ranking = detect_drift(*_german_cohorts()).drift_ranking
+    previous = ranking.sort_values(
+        "delta_aic", key=abs, ascending=False, ignore_index=True
+    )
+    assert previous["variable"].tolist()[:5] == [
+        "duration",
+        "age",
+        "purpose",
+        "credit_amount",
+        "employment",
+    ]
+    assert previous.query("delta_aic < 0").index.tolist() == [0, 1, 3]
 
 
 def test_detect_drift_reports_prod_error_rate() -> None:

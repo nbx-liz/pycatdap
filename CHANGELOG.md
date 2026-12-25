@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `detect_drift` の `drift_ranking` を ΔAIC の昇順にした (H-0028, #187)。差の証拠が強い列が先頭に
+  なり、証拠のない列(ΔAIC が 0 以上)が証拠のある列より上に来ることはない。列と値は変わらない。
+  `head(n)`、行番号、index のラベルで行を取るコードは結果が変わる。以前の順序は
+  `drift_ranking.sort_values("delta_aic", key=abs, ascending=False, ignore_index=True)` で得られる。
 - 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
   自動では上げない。
 
