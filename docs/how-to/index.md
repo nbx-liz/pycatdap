@@ -1,6 +1,6 @@
 # How-to guides
 
-Each guide solves one task. All examples run on bundled data.
+Each guide solves one task. The examples run on bundled data, except one that downloads larger data sets.
 
 **Understand the results**
 
