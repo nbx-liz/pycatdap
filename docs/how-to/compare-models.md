@@ -12,8 +12,8 @@ df = pycatdap.datasets.load_german_credit()
 y_true = df["class"]
 X = df.drop(columns="class")
 
-low_balance = X["checking_status"].isin(["<0", "0<=X<200"])
-pred_a = np.where(low_balance & (X["duration"] > 24), "bad", "good")
+no_funds = X["checking_status"].isin(["<0", "0<=X<200"])
+pred_a = np.where(no_funds & (X["duration"] > 24), "bad", "good")
 pred_b = np.where((X["checking_status"] == "<0") | (X["duration"] > 36), "bad", "good")
 
 models = {"A": pred_a, "B": pred_b}
@@ -29,6 +29,8 @@ for name, r in results.items():
 A accuracy: 0.728
 B accuracy: 0.685
 ```
+
+The bundled data keeps the level names of the original file, and many of them are wrong. In `checking_status`, `<0` means "no checking account" and `0<=X<200` means "below 0 DM". See the notes of [`load_german_credit`](../reference/datasets.md).
 
 ## Compare the kinds of error
 
