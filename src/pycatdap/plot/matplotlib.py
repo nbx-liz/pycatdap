@@ -941,6 +941,22 @@ def _build_confusion_matrix(
     return matrix, label_strs
 
 
+def _drawn_background(ax: Axes) -> list[float]:
+    """RGB colour behind the contents of ``ax``: matplotlib leaves out some patches."""
+    from matplotlib.colors import to_rgba
+    from matplotlib.patches import Patch
+
+    # The figure of a subfigure is the whole figure; that of a figure is itself.
+    patches: list[Patch] = [ax.figure.figure.patch, ax.figure.patch]
+    if ax.axison and ax.get_frame_on():
+        patches.append(ax.patch)
+    shown = [1.0, 1.0, 1.0]
+    for patch in patches:
+        if patch.get_visible():
+            shown = over(to_rgba(patch.get_facecolor()), shown)
+    return shown
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -978,7 +994,6 @@ def plot_confusion(
     Axes
     """
     plt = _import_matplotlib()
-    from matplotlib.colors import to_rgba
 
     y_true_arr = np.asarray(y_true)
     y_pred_arr = np.asarray(y_pred)
@@ -1006,16 +1021,21 @@ def plot_confusion(
 
     if show_values:
         fmt = ".2f" if normalize else ".0f"
-        # Transparent cells show the background of the axes.
-        page = over(to_rgba(ax.figure.get_facecolor()), (1.0, 1.0, 1.0))
-        background = over(to_rgba(ax.get_facecolor()), page)
-        middle = over(image.cmap(0.5), background)
+        background = _drawn_background(ax)
+        given: Any = image.get_alpha()
+        opacity = np.broadcast_to(1.0 if given is None else given, matrix.shape)
+
+        def drawn(rgba: Sequence[float], alpha: float) -> list[float]:
+            return over([*rgba[:3], rgba[3] * alpha], background)
+
         for i in range(n):
             for j in range(n):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                cell = over(image.cmap(image.norm(value)), background)
+                alpha = float(opacity[i, j])
+                cell = drawn(image.cmap(image.norm(value)), alpha)
+                middle = drawn(image.cmap(0.5), alpha)
                 ax.text(
                     j,
                     i,

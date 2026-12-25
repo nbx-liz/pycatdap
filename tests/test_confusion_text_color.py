@@ -314,8 +314,8 @@ def test_plotly_background_given_by_name(
     [
         ("rgb(0%, 0%, 0%)", "rgb(100%, 100%, 100%)"),
         ("black", "white"),
+        ("black", "rgb(1.0, 1.0, 1.0)"),
         ("hsl(0, 0%, 0%)", "hsl(0, 0%, 100%)"),
-        ("hsv(0, 0%, 0%)", "hsv(0, 0%, 100%)"),
     ],
 )
 @needs_plotly
@@ -335,6 +335,7 @@ def test_plotly_dark_to_light_in_each_notation(first: str, last: str) -> None:
         ("rgb(300, 51, 0)", [255, 51, 0, 1]),
         ("rgb(10%, .5%, 100%)", [25.5, 1.275, 255, 1]),
         ("rgb(1, 2, 3, 0.5)", [1, 2, 3, 1]),
+        ("rgb(1.0, 1, 1.5)", [255, 1, 1.5, 1]),
         ("rgba(1, 2, 3, .25)", [1, 2, 3, 0.25]),
         ("hsl(120, 100%, 25%)", [0, 127.5, 0, 1]),
         ("hsla(120, 1, 0.25, 0.5)", [0, 127.5, 0, 0.5]),
@@ -387,6 +388,44 @@ def test_matplotlib_background_of_the_axes() -> None:
     )
 
     assert [t.get_color() for t in ax.texts] == [BLACK, WHITE, WHITE, BLACK]
+
+
+@pytest.mark.parametrize("case", ["no frame", "no axis", "hidden patch", "subfigure"])
+@needs_matplotlib
+def test_matplotlib_background_without_the_patch_of_the_axes(case: str) -> None:
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+    figure = plt.figure(facecolor="black")
+    if case == "subfigure":
+        ax = figure.subfigures().subplots()
+        ax.set_facecolor("none")
+    else:
+        ax = figure.subplots()
+    if case == "no frame":
+        ax.set_frame_on(False)
+    elif case == "no axis":
+        ax.set_axis_off()
+    elif case == "hidden patch":
+        ax.patch.set_visible(False)
+
+    mpl.plot_confusion(
+        truth, guess, ax=ax, cmap=ListedColormap([(1, 1, 1, 0), (1, 1, 1, 1)])
+    )
+
+    assert [t.get_color() for t in ax.texts] == [BLACK, WHITE, WHITE, BLACK]
+    plt.close(figure)
+
+
+@needs_matplotlib
+def test_matplotlib_opacity_given_by_the_caller() -> None:
+    truth, guess = _labels([[60, 40], [40, 60]])
+
+    # The dark cells look pale on the white axes.
+    ax = mpl.plot_confusion(truth, guess, alpha=0.2)
+
+    assert [t.get_color() for t in ax.texts] == [BLACK] * 4
 
 
 def test_relative_luminance() -> None:

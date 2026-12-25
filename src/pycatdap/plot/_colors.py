@@ -44,6 +44,8 @@ _NAMED = dict(zip(_CSS[::2], _CSS[1::2], strict=True))
 
 def _part(text: str, whole: float) -> float:
     """Return a channel as a share from 0 to 1. ``whole`` is its largest number."""
+    if re.fullmatch(r"0*1\.0*", text):
+        return 1.0  # plotly.js reads "1.0" as 100 %, but not "1"
     share = float(text[:-1]) / 100 if text.endswith("%") else float(text) / whole
     return min(share, 1.0)
 
