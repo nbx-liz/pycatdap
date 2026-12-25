@@ -144,6 +144,10 @@ extend-exclude = [
     "tests/artifact-language-probe.py",
 ]
 
+[tool.ruff.format]
+# Ruff 0.17 also formats the Python blocks of Markdown files. Keep those as written.
+exclude = ["*.md"]
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "D"]
 # D105: magic-method docstrings are not "public functions" in the sense of
