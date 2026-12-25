@@ -32,7 +32,7 @@ git checkout -b feat/<feature-name>
 3. 最小限のコードで実装（GREEN）
 4. テストが通ることを確認
 5. リファクタリング（IMPROVE）
-6. カバレッジ 80%+ を確認
+6. カバレッジ 96%+（分岐を含む）を確認
 
 ### 2. 品質チェック
 
@@ -45,7 +45,7 @@ make ci    # lint, format-check, typecheck, test を一括実行
 | Lint | `uv run ruff check .` | エラーなし（`D` で public 関数の docstring 欠落も検出） |
 | Format | `uv run ruff format --check .` | 差分なし |
 | Type | `uv run mypy src/pycatdap/` | strict, エラーなし（型注釈欠落を検出） |
-| Test | `uv run pytest --cov-fail-under=80` | カバレッジ 80%+ |
+| Test | `make test` | カバレッジ 96%+（分岐を含む） |
 
 `pre-commit install` 済みなら、上記の `ruff`（lint + format）と `mypy --strict`
 は push 前のフックで自動実行される。docstring 規約は NumPy convention
@@ -65,6 +65,20 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
 
 - `develop` ブランチへ squash merge
 - PR テンプレートのチェックリストを完了させる
+
+## ドキュメント
+
+- `README.md` と `docs/` の Python コードは CI で実行される（`tests/test_doc_snippets.py`）。
+  出力例は手で書かず、次のコマンドで生成する。
+
+  ```bash
+  uv run python scripts/doc_snippets.py --write docs/how-to/<page>.md
+  ```
+
+- 公開 API を追加したら `docs/reference/` に項目を追加する（`tests/test_docs_coverage.py` が検査）。
+- サイトの確認: `uv run --group docs mkdocs serve`
+- チュートリアルの notebook は出力を保存しない。公開サイトのビルド時に実行する。手元で実行結果も
+  確認する場合は `DOCS_EXECUTE=true` を付け、`--group notebooks --extra all --extra tutorial` を加える。
 
 ## コーディング規約
 
@@ -138,7 +152,7 @@ git add docs/r_reference/*.csv
 1. `CHANGELOG.md` に `## [X.Y.Z]` セクションを追加
 2. `develop` にコミット & push
 3. `python scripts/release.py X.Y.Z` を実行
-4. 作成されたPRをレビュー & squash merge
+4. 作成された PR をレビューし、**merge commit** でマージ（squash しない。`develop` ブランチは削除しない）
 5. auto-release.yml がタグ作成 → release.yml が PyPI に公開
 
 ## 実装フェーズ

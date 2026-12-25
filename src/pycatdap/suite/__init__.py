@@ -1,23 +1,7 @@
-"""CI-integrable suite of data-quality and independence checks (H-0008 PR-D5).
+"""Data-quality and independence checks that can gate a CI run.
 
-Implements the deepchecks-style API requested by Issue #15:
-
-    import pycatdap
-
-    suite = pycatdap.suite.AICIndependenceSuite(df, response="symptoms")
-    result = suite.run()
-    assert result.passed, result.summary()
-
-Individual checks are also usable on their own:
-
-    pycatdap.suite.HighCardinalityCheck(max_categories=50).run(df)
-
-Safety
-------
-Every :class:`Check` is a frozen dataclass. The suite never uses
-``eval()`` / ``exec()`` / string-based DSL — the contracts are pure
-Python data, so the suite is safe to run on CI against untrusted
-DataFrames.
+Run the preset :class:`AICIndependenceSuite`, or single checks on their own, and
+assert on the result's ``passed`` flag.
 """
 
 from __future__ import annotations

@@ -1,17 +1,23 @@
-# How-to Guides
+# How-to guides
 
-Task-oriented guides that solve specific problems.
+Each guide solves one task. All examples run on bundled data.
 
-!!! note "Coming soon"
-    Task-oriented how-to guides are being written. In the meantime, the
-    [Tutorials](../tutorials/index.md) cover the full feature set end to end.
+**Understand the results**
 
-## Planned topics
+- [Interpret ΔAIC values](interpret-delta-aic.md)
+- [Choose bins for a numeric column](choose-binning.md)
+- [Use another association measure](custom-measure.md)
 
-- How to interpret ΔAIC values
-- How to choose pooling parameters for continuous variables
-- How to compare two models using error_analysis
-- How to integrate pycatdap into a sklearn pipeline
-- How to detect dataset drift between train and production
-- How to use AIC as a pysubgroup interestingness measure
-- How to export results to DivExplorer format
+**Analyse a model**
+
+- [Find the slices where a model fails](find-error-slices.md)
+- [Compare the errors of two models](compare-models.md)
+- [Use pycatdap with scikit-learn](scikit-learn.md)
+
+**Use it in production**
+
+- [Detect drift between training and production data](detect-drift.md)
+- [Check data quality in CI](ci-data-checks.md)
+- [Share results as HTML or JSON](share-reports.md)
+
+To use pycatdap together with other subgroup tools, see [DivExplorer](../interop/divexplorer.md) and [pysubgroup](../interop/pysubgroup.md).

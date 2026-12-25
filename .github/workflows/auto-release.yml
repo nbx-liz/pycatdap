@@ -23,9 +23,10 @@ jobs:
 
       - name: Extract version from PR title
         id: version
+        env:
+          TITLE: ${{ github.event.pull_request.title }}  # untrusted: never inline it
         run: |
-          TITLE="${{ github.event.pull_request.title }}"
-          VERSION=$(echo "$TITLE" | grep -oP 'v\d+\.\d+\.\d+')
+          VERSION=$(printf '%s' "$TITLE" | grep -oP '^release: \Kv\d+\.\d+\.\d+$' || true)
           if [ -z "$VERSION" ]; then
             echo "::error::No version found in PR title: $TITLE"
             exit 1
@@ -35,16 +36,20 @@ jobs:
           echo "Detected version: $VERSION"
 
       - name: Check tag does not already exist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if git rev-parse "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
-            echo "::error::Tag ${{ steps.version.outputs.tag }} already exists"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists"
             exit 1
           fi
 
       - name: Extract release notes from CHANGELOG.md
         id: notes
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          VERSION="${TAG#v}"
           NOTES=$(awk "/^## \[${VERSION}\]/{flag=1; next} /^## \[/{flag=0} flag" CHANGELOG.md)
           if [ -z "$NOTES" ]; then
             NOTES="Release ${VERSION}"
@@ -54,22 +59,26 @@ jobs:
           cat /tmp/release-notes.md
 
       - name: Create tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          git tag "${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
+          git tag "$TAG"
+          git push origin "$TAG"
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" \
-            --title "${{ steps.version.outputs.tag }}" \
+          gh release create "$TAG" \
+            --title "$TAG" \
             --notes-file /tmp/release-notes.md
 
       - name: Dispatch PyPI release workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           gh workflow run "Release to PyPI" \
             --ref main \
-            -f tag="${{ steps.version.outputs.tag }}"
+            -f tag="$TAG"

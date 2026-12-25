@@ -1,4 +1,4 @@
-"""Suite base types (H-0008 PR-D5).
+"""Suite base types.
 
 deepchecks-style CI-integrable suite per Issue #15. Each individual
 :class:`Check` is a frozen dataclass exposing a ``run`` method that
@@ -51,8 +51,17 @@ class CheckResult:
         cardinality ratio). ``None`` when no single metric makes sense.
     affected_columns : tuple[str, ...]
         Column names the check flagged. Empty tuple when ``passed`` is
-        True. Immutable since v0.6.1 (H-0009) — call ``list(...)`` to
+        True. Immutable since v0.6.1 — call ``list(...)`` to
         get a mutable copy.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from pycatdap.suite import ConstantColumnCheck
+    >>> df = pd.DataFrame({"a": [1, 1, 1], "b": [1, 2, 3]})
+    >>> result = ConstantColumnCheck().run(df)
+    >>> result.passed, result.severity, result.affected_columns
+    (False, 'warning', ('a',))
     """
 
     name: str
@@ -73,6 +82,23 @@ class Check(Protocol):
     ``name`` is declared as ``@property`` so frozen dataclasses (whose
     attributes are effectively read-only) can satisfy this Protocol
     under ``mypy --strict``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.suite import AICIndependenceSuite, CheckResult
+    >>> class MinRowsCheck:
+    ...     name = "MinRowsCheck"
+    ...     def run(self, df, *, response=None):
+    ...         passed = len(df) >= 100
+    ...         return CheckResult(
+    ...             name=self.name, passed=passed, severity="warning",
+    ...             message="row count", metric=float(len(df)), affected_columns=(),
+    ...         )
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> result = AICIndependenceSuite(df, checks=[MinRowsCheck()]).run()
+    >>> result.passed, result.checks[0].metric
+    (True, 2201.0)
     """
 
     @property
@@ -96,11 +122,24 @@ class SuiteResult:
         Class name of the suite that produced this result.
     checks : tuple[CheckResult, ...]
         Per-check outcomes in execution order. Immutable since
-        v0.6.1 (H-0009) — call ``list(...)`` to get a mutable copy.
+        v0.6.1 — call ``list(...)`` to get a mutable copy.
     n_rows, n_cols : int
         Shape of the inspected frame.
     response : str or None
         Response column the suite was bound to, if any.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> suite = pycatdap.suite.AICIndependenceSuite(df, response="Survived")
+    >>> result = suite.run()
+    >>> result.n_rows, result.n_cols
+    (2201, 4)
+    >>> result.summary()
+    'AICIndependenceSuite: all 4 checks passed (2201 rows × 4 cols)'
+    >>> sorted(result.to_dict())[:3]
+    ['checks', 'n_cols', 'n_rows']
     """
 
     suite_name: str
@@ -247,7 +286,7 @@ class SuiteResult:
         }
 
     def to_plotly_json(self) -> dict[str, Any]:
-        """Return a Plotly Table spec for the checks list (DP-4)."""
+        """Return a Plotly Table spec for the checks list."""
         return {"checks_table": _checks_table_spec(self.checks)}
 
 

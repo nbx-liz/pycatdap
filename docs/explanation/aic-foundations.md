@@ -47,5 +47,8 @@ Unlike Cramér's V or mutual information, AIC explicitly trades **information ga
 
 ## References
 
-- Sakamoto, Y., & Katsura, K. (1980). *Categorical Data Analysis by AIC*. Mathematical Sciences.
-- Akaike, H. (1973). *Information theory as an extension of the maximum likelihood principle*.
+- Akaike, H. (1973). Information theory and an extension of the maximum likelihood principle. In *2nd International Symposium on Information Theory* (pp. 267–281). Akadémiai Kiadó.
+- Sakamoto, Y., & Akaike, H. (1978). Analysis of cross-classified data by AIC. *Annals of the Institute of Statistical Mathematics*, 30, 185–197.
+- Katsura, K., & Sakamoto, Y. (1980). *CATDAP, A Categorical Data Analysis Program Package*. Computer Science Monographs, No. 14. The Institute of Statistical Mathematics.
+- Sakamoto, Y., Ishiguro, M., & Kitagawa, G. (1983). *Information Statistics* (in Japanese). Kyoritsu Shuppan.
+- The R package [`catdap`](https://cran.r-project.org/package=catdap).

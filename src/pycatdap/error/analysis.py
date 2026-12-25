@@ -1,6 +1,6 @@
-"""Phase H one-call wrapper :func:`error_analysis` (H-0011 PR-G2).
+"""One-call wrapper :func:`error_analysis`.
 
-Composes Phase G labelling (H-0010) with :func:`pycatdap.target_analysis`
+Composes error labelling with :func:`pycatdap.target_analysis`
 (H-0008) into a single ML-error-analysis entry point:
 
 ```
@@ -8,7 +8,8 @@ _detect_task → label_fn → target_analysis(label_col) → ErrorAnalysisResult
 ```
 
 Single-variable slice extraction is performed locally; multivariable
-subgroup discovery is reserved for Phase L (Issue #20).
+subgroup discovery is handled by
+:func:`pycatdap.error.discover_error_slices`.
 
 Implementation safeguards from cross-check 2026-05-28
 (H-0011 §F):
@@ -68,7 +69,7 @@ def error_analysis(
 ) -> ErrorAnalysisResult:
     """ML error analysis one-call wrapper.
 
-    Composes Phase G error labelling (:mod:`pycatdap.error`) with
+    Composes error labelling (:mod:`pycatdap.error`) with
     :func:`pycatdap.target_analysis` to rank explanatory variables by
     how strongly they associate with model error, plus surface single-
     variable slices where one error category concentrates.
@@ -77,7 +78,7 @@ def error_analysis(
     ----------
     df : DataFrame
         Source frame.  All columns except those referenced by string
-        ``y_true``/``y_pred`` participate as candidate explanatories.
+        ``y_true``/``y_pred``/``y_proba`` participate as candidate explanatories.
     y_true, y_pred : str | pd.Series | np.ndarray | Sequence
         Ground-truth and predicted labels.  Either a column name in
         ``df`` or an array of equal length.
@@ -120,11 +121,13 @@ def error_analysis(
     --------
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
-    >>> from pycatdap.error import error_label
-    >>> df["pred"] = df["Survived"]  # toy: perfect model
-    >>> r = pycatdap.error_analysis(df, "Survived", "pred", task="classification")
-    >>> r.task
-    'classification'
+    >>> y_true = df.pop("Survived")
+    >>> y_pred = df["Sex"].map({"Female": "Yes", "Male": "No"})
+    >>> result = pycatdap.error_analysis(df, y_true, y_pred)
+    >>> list(result.feature_ranking["variable"])
+    ['Sex', 'Class', 'Age']
+    >>> result.top_slices[0].variable, result.top_slices[0].category
+    ('Sex', 'Female')
     """
     y_true_arr, y_pred_arr = _resolve_label_arrays(df, y_true, y_pred)
     if len(y_true_arr) != len(df):
@@ -193,7 +196,12 @@ def error_analysis(
         )
         raise ValueError(msg)
 
-    df_labeled = df.assign(**{response_name: label_series.values})
+    # Columns that hold the labels define the error; ranking them as candidate
+    # causes would put them at the top of every result.
+    label_columns = {v for v in (y_true, y_pred, y_proba) if isinstance(v, str)}
+    df_labeled = df.drop(columns=list(label_columns)).assign(
+        **{response_name: label_series.values}
+    )
     ta = target_analysis(
         df_labeled,
         response=response_name,

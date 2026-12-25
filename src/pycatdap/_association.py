@@ -6,7 +6,7 @@ association scores. Each cell ``M.loc[i, j]`` reports "how much does
 intentionally asymmetric: ``M.loc[i, j] != M.loc[j, i]`` carries
 directional information about explanatory power.
 
-The default ``measure="aic"`` path (H-0006) routes through
+The default ``measure="aic"`` path routes through
 :func:`pycatdap.target_summary` so continuous targets are handled via
 the H-0005 regression-AIC machinery. H-0008 PR-D5 extends the function
 to dispatch on any registered :mod:`pycatdap.measures` measure: for
@@ -90,7 +90,7 @@ def association_matrix(
     --------
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
-    >>> m = pycatdap.association_matrix(df[["Survived", "Sex", "Pclass"]])
+    >>> m = pycatdap.association_matrix(df[["Survived", "Sex", "Class"]])
     >>> m.shape
     (3, 3)
     >>> bool(m.loc["Survived", "Sex"] < 0)  # Sex informs Survived

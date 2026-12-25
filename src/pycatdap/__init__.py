@@ -1,14 +1,9 @@
-"""pycatdap: Python implementation of CATDAP (CATegorical Data Analysis Program).
+"""pycatdap: AIC-based categorical data analysis (CATDAP) in Python.
 
-CATDAP applies Akaike's Information Criterion (AIC) to categorical data analysis.
-Originally developed by Sakamoto & Katsura (1980) at the Institute of Statistical
-Mathematics, Japan.
-
-Main functions:
-    catdap1 -- Pairwise AIC evaluation of categorical variable
-               associations
-    catdap2 -- Optimal explanatory variable subset search
-               with continuous variable binning
+Rank and select explanatory variables with :func:`catdap1` and :func:`catdap2`,
+and use the same criterion for EDA, data-quality checks, ML error analysis and
+plotting. CATDAP was developed by Sakamoto & Katsura (1980) at the Institute of
+Statistical Mathematics, Japan.
 """
 
 from __future__ import annotations

@@ -3,10 +3,10 @@
 Provides :func:`target_summary` for inspecting a (target, explanatory) pair
 and its ΔAIC.
 
-* Categorical / boolean target (H-0004) — returns :class:`TargetSummary`
+* Categorical / boolean target — returns :class:`TargetSummary`
   with cross-tabulation, proportions, Pearson standardized residuals, and
   multinomial-AIC ΔAIC.
-* Continuous target (H-0005) — returns :class:`RegressionTargetSummary`
+* Continuous target — returns :class:`RegressionTargetSummary`
   with per-bin (count, target_mean, target_std), Gaussian-regression ΔAIC,
   and R² under the BIC / AIC / AICc criteria.
 
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from html import escape
 from pathlib import Path
 from typing import Any, Literal
 
@@ -74,6 +75,16 @@ class TargetSummary:
     intervals : list[float] or None
         For a binned continuous explanatory, the sorted interior bin
         boundaries. ``None`` when the explanatory is categorical.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> summary = pycatdap.target_summary(df, "Survived", "Sex")
+    >>> summary.counts.loc["Yes"].to_dict()
+    {'Female': 344, 'Male': 367}
+    >>> bool(summary.delta_aic < 0)
+    True
     """
 
     target: str
@@ -134,7 +145,7 @@ class TargetSummary:
         str
             HTML document containing the four tables stacked vertically.
         """
-        title = f"target_summary: {self.target} × {self.explanatory}"
+        title = escape(f"target_summary: {self.target} × {self.explanatory}")
         head = (
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
             f"<title>{title}</title>"
@@ -190,7 +201,7 @@ class TargetSummary:
     def to_plotly_json(self) -> dict[str, Any]:
         """Return a Plotly Figure spec rendering the counts table.
 
-        Suitable for ``react-plotly.js`` and any Plotly renderer (DP-4).
+        Suitable for ``react-plotly.js`` and any Plotly renderer.
         """
         df = self.counts.reset_index().rename(columns={"index": str(self.target)})
         return {
@@ -224,7 +235,7 @@ class TargetSummary:
 
 @dataclass(frozen=True)
 class RegressionTargetSummary:
-    """Result of :func:`target_summary` for a continuous target (H-0005).
+    """Result of :func:`target_summary` for a continuous target.
 
     Returned when ``target`` is detected as continuous and ``target_bins``
     is left at its default ``None``. The (target, explanatory) pair is
@@ -254,6 +265,16 @@ class RegressionTargetSummary:
         categorical explanatory.
     criterion : {"aic", "aicc", "bic"}
         Penalty family used to compute ``delta_aic``.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> df = pycatdap.datasets.load_penguins().dropna()
+    >>> summary = pycatdap.target_summary(df, "body_mass_g", "species")
+    >>> float(round(summary.r_squared, 2))
+    0.67
+    >>> summary.bin_stats["target_mean"].round().to_dict()
+    {'Adelie': 3706.0, 'Chinstrap': 3733.0, 'Gentoo': 5091.0}
     """
 
     target: str
@@ -298,7 +319,9 @@ class RegressionTargetSummary:
 
     def to_html(self, path: str | Path | None = None) -> str:
         """Render the regression summary as a standalone HTML string."""
-        title = f"target_summary (regression): {self.target} × {self.explanatory}"
+        title = escape(
+            f"target_summary (regression): {self.target} × {self.explanatory}"
+        )
         head = (
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
             f"<title>{title}</title>"
@@ -643,10 +666,10 @@ def target_summary(
 
     Behavior by target dtype:
 
-    * **Categorical / boolean target**: returns :class:`TargetSummary`
-      (H-0004). ``target_bins`` must be ``None`` (default).
+    * **Categorical / boolean target**: returns :class:`TargetSummary`.
+      ``target_bins`` must be ``None`` (default).
     * **Continuous target + ``target_bins=None``**: returns
-      :class:`RegressionTargetSummary` (H-0005); the target is never
+      :class:`RegressionTargetSummary`; the target is never
       discretized. ``criterion`` selects the AIC penalty.
     * **Continuous target + ``target_bins`` given**: the target is
       discretized first, then routed through the categorical path; returns
@@ -687,10 +710,12 @@ def target_summary(
     Examples
     --------
     >>> import pycatdap
-    >>> df = pycatdap.datasets.load_health_data()
-    >>> r = pycatdap.target_summary(df, target="symptoms", explanatory="cholesterol")
-    >>> r.delta_aic < 0  # cholesterol is informative for symptoms
-    True
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> summary = pycatdap.target_summary(df, "Survived", "Sex")
+    >>> summary.col_prop.loc["Yes"].round(2).to_dict()
+    {'Female': 0.73, 'Male': 0.21}
+    >>> float(round(summary.delta_aic, 1))
+    -432.5
     """
     if target not in df.columns:
         msg = f"target column not found: {target!r}"
@@ -724,7 +749,7 @@ def _summary_categorical(
     *,
     bins: int | Iterable[float] | None,
 ) -> TargetSummary:
-    """Categorical / boolean target path (H-0004)."""
+    """Categorical / boolean target path."""
     work = df[[target, explanatory]].dropna()
     if work.empty:
         msg = "no non-null rows in (target, explanatory)"
@@ -792,7 +817,7 @@ def _summary_regression(
     bins: int | Iterable[float] | None,
     criterion: Criterion,
 ) -> RegressionTargetSummary:
-    """Continuous-target path with Gaussian regression AIC (H-0005).
+    """Continuous-target path with Gaussian regression AIC.
 
     Implements strategy M2 for missing values: rows where Y is missing are
     dropped; rows where X is missing are kept and routed to a final

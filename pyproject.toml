@@ -5,16 +5,26 @@ build-backend = "hatchling.build"
 [project]
 name = "pycatdap"
 dynamic = ["version"]
-description = "Python implementation of CATDAP (CATegorical Data Analysis Program)"
+description = "AIC-based data profiling, variable selection and model error analysis (a Python implementation of CATDAP)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "nbx" },
 ]
-keywords = ["statistics", "categorical-data", "AIC", "CATDAP"]
+keywords = [
+    "AIC",
+    "CATDAP",
+    "categorical-data",
+    "contingency-table",
+    "data-drift",
+    "error-analysis",
+    "exploratory-data-analysis",
+    "feature-selection",
+    "statistics",
+]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -23,6 +33,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
 ]
 dependencies = [
     "numpy>=1.24",
@@ -92,6 +103,8 @@ docs = [
 [project.urls]
 Homepage = "https://github.com/nbx-liz/pycatdap"
 Repository = "https://github.com/nbx-liz/pycatdap"
+Documentation = "https://nbx-liz.github.io/pycatdap/"
+Changelog = "https://github.com/nbx-liz/pycatdap/blob/main/CHANGELOG.md"
 Issues = "https://github.com/nbx-liz/pycatdap/issues"
 
 [tool.hatch.version]

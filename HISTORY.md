@@ -918,7 +918,7 @@ pycatdap.plot_target(
 ## 2026-05-27: 連続目的変数サポート — Gaussian 回帰 AIC 拡張(`target_summary` / `plot_target`)
 
 - ID: `H-0005`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | scope | likelihood-family`
 - Related: `H-0001 Phase J`, `H-0002`, `H-0004`, `BLUEPRINT.md §3, §5.7`, Issue #56(研究フェーズ)、Issue #18(Phase J)
 
@@ -1091,7 +1091,7 @@ cross-check で発見された致命的欠陥(現行 `_target_pair.py:328` の p
 ### Decision
 
 - Date: `2026-05-27`
-- Result: `accepted`
+- Result: `accepted`(v0.4.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: プロジェクトオーナー承認(PR #58 squash merge by `nbx`)。実装は本リポジトリの後続 PR で:
   - `src/pycatdap/_aic_regression.py`(新規)— `compute_rss` / `compute_gaussian_aic` / `compute_gaussian_null_aic` / `compute_delta_aic_regression` + `_penalty(criterion=aic|aicc|bic)`
   - `src/pycatdap/_target_pair.py`(拡張)— `RegressionTargetSummary` dataclass + `target_summary` の dispatch + M2 missing strategy + `_apply_target_discretization` (c) fallback
@@ -1633,7 +1633,7 @@ HTML テンプレートの段組:
 ## 2026-05-28: Phase D ターゲット分析 + 品質レポート + Pluggable measures + CI 統合 Suite
 
 - ID: `H-0008`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | scope | dependencies`
 - Related: `H-0001 Phase D`, `H-0002 FR-10 / DP-6`, `H-0007`, `BLUEPRINT.md §5.10 / §5.11`, Issue #15
 
@@ -2015,9 +2015,9 @@ m = pycatdap.association_matrix(df, measure="cramers_v")
 
 ### Decision
 
-- Date: `TBD`
-- Result: `pending`
-- Notes: PR-D0(本 PR)で Proposal 承認待ち。
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.6.0 でリリース済み。2026-12-25 に状態を整合)
+- Notes: PR-D0 で Proposal を提出。
 
 ### Migration
 
@@ -2041,7 +2041,7 @@ m = pycatdap.association_matrix(df, measure="cramers_v")
 ## 2026-05-28: v0.6.0 で導入した frozen dataclass の shallow-freeze 修正
 
 - ID: `H-0009`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API contract | breaking-light`
 - Related: `H-0008`, `CLAUDE.md「NEVER mutate」`, `BLUEPRINT.md §5.10 / §5.11`
 
@@ -2139,9 +2139,9 @@ v0.6.0 PyPI ship 直後の architect レビュー(2026-05-28)で「**Phase G(v0.
 
 ### Decision
 
-- Date: `TBD`
-- Result: `pending`
-- Notes: PR-E0(本 PR)で Proposal 承認待ち。
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.6.1 でリリース済み。2026-12-25 に状態を整合)
+- Notes: PR-E0 で Proposal を提出。
 
 ### Migration
 
@@ -2167,7 +2167,7 @@ CHANGELOG に明記する文言案:
 ## 2026-05-28: Phase G 誤差ラベリング + D3 デモデータセット同梱
 
 - ID: `H-0010`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | datasets`
 - Related: `H-0001 Phase G`, `H-0002 FR-4`, `BLUEPRINT.md §5.8`, Issue #16, Issue #23
 
@@ -2303,9 +2303,9 @@ Penguins は Phase G が **binary だけ** をサポートする v0.7.0 時点�
 
 ### Decision
 
-- Date: `TBD`
-- Result: `pending`
-- Notes: PR-F0(本 PR)で Proposal 承認待ち。
+- Date: `2026-05-28`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.7.0 でリリース済み。2026-12-25 に状態を整合)
+- Notes: PR-F0 で Proposal を提出。
 
 ### Migration
 
@@ -2323,7 +2323,7 @@ Penguins は Phase G が **binary だけ** をサポートする v0.7.0 時点�
 ## 2026-05-28: Phase H `error_analysis()` ワンコール + D4 fetch データセット
 
 - ID: `H-0011`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | datasets`
 - Related: `H-0001 Phase H`, `H-0002 FR-2 / FR-8`, `H-0009 shallow-freeze pattern`, `H-0010 Phase G`, `BLUEPRINT.md §5.8`, Issue #17, Issue #24
 
@@ -2572,9 +2572,9 @@ codes = _codes_from_boundaries(values, boundaries)  # np.digitize against ascend
 
 ### Decision
 
-- Date: `TBD`
-- Result: `pending`
-- Notes: PR-G0(本 PR)で Proposal 承認待ち。
+- Date: `2026-05-29`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.8.0 でリリース済み。2026-12-25 に状態を整合)
+- Notes: PR-G0 で Proposal を提出。
 
 ### Migration
 
@@ -2598,7 +2598,7 @@ codes = _codes_from_boundaries(values, boundaries)  # np.digitize against ascend
 ## 2026-05-29: Phase I+J 誤差可視化(confusion / residual プロット群)
 
 - ID: `H-0012`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | plot`
 - Related: `H-0001 Phase I+J`, `H-0011 Phase H`, `BLUEPRINT.md §5.8 / §5.6 (plot)`, Issue #18
 
@@ -2886,9 +2886,9 @@ cross-check で「`tests/test_error_analysis_result.py` に 12 箇所の直接�
 
 ### Decision
 
-- Date: `TBD`
-- Result: `pending`
-- Notes: PR-H0(本 PR)で Proposal 承認待ち。
+- Date: `2026-05-29`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.9.0 でリリース済み。2026-12-25 に状態を整合)
+- Notes: PR-H0 で Proposal を提出。
 
 ### Migration
 
@@ -3507,7 +3507,7 @@ LizyStudio (FastAPI + react-plotly.js) が依存できる **バージョン付�
 ## 2026-05-30: discover_error_slices 候補数キャップ（メモリ/時間ガード）
 
 - ID: `H-0016`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | data-contract | types`
 - Related: `H-0014 §C`(support 枝刈り設計), incident 2026-05-30 (WSL OOM), Issue #20 / #29
 
@@ -3577,8 +3577,8 @@ pycatdap.error.discover_error_slices(
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-05-31`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.12.1 でリリース済み。2026-12-25 に状態を整合)
 - Notes: incident 2026-05-30 (memory `incident_discover_slices_oom`) の恒久対策。実装は memory-safe TDD で行う (キャップ検証は小規模合成データのみ)。
 
 ### Migration
@@ -3595,7 +3595,7 @@ pycatdap.error.discover_error_slices(
 ## 2026-06-06: D5 データセット fetcher 追加（Wine Quality / Bank Marketing / Mushroom）
 
 - ID: `H-0017`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API`
 - Related: `H-0001 §E D5`, `H-0011 D4`(既存 fetch_openml 流儀), Issue #25 / #11
 
@@ -3682,8 +3682,8 @@ pycatdap.datasets.fetch_mushroom() -> pd.DataFrame        # 8,124 × 23
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: 純粋な API 追加。network smoke は個別実行で検証 (`make test-all` は D4 同様
   ハングするため使わない — memory `feedback_make_ci_d4_network_hang`)。
 
@@ -3700,7 +3700,7 @@ pycatdap.datasets.fetch_mushroom() -> pd.DataFrame        # 8,124 × 23
 ## 2026-06-06: pysubgroup interop — AICMeasure（AIC を interestingness measure として公開）
 
 - ID: `H-0018`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | optional-dependency`
 - Related: `H-0002 DP-6 / FR-9`, `H-0008 PR-D4`(measures registry), `H-0014 §C`(ΔAIC に健全上界なし), Issue #31 / #20 / #11
 
@@ -3819,8 +3819,8 @@ optional で、未導入環境の挙動は不変。`pycatdap.measures` の impor
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: DP-6 の具体化。BeamSearch 専用スコープ (Apriori 非対応) は H-0014 §C の帰結。
   **依存方針の修正 (PR #154 CI 失敗を受けて)**: 当初案は `[subgroup]` extra + `dev`
   group だったが、pysubgroup の `numpy<2.0.0` pin が uv universal lock 経由で numpy を
@@ -3841,7 +3841,7 @@ optional で、未導入環境の挙動は不変。`pycatdap.measures` の impor
 ## 2026-06-06: DivExplorer 0.2.x スキーマ出力（to_divexplorer_format に schema 引数）
 
 - ID: `H-0019`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | data-contract`
 - Related: `H-0002 FR-2 / §C`(DivExplorer 競合分析), `H-0011 PR-G3`(native 出力初出), Issue #32 / #17 / #20 / #11
 
@@ -3964,8 +3964,8 @@ class SliceDiscoveryResult:
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.13.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: schema 引数 (additive) をユーザー判断で採用。divexplorer は #31 と同じく
   pyproject 非追加・cross-test は CI skip / ローカル検証。
 
@@ -4048,7 +4048,7 @@ class SliceDiscoveryResult:
 ## 2026-06-07: パフォーマンスベンチマーク基盤（Phase 1 — benchmarks/ + pytest-benchmark）
 
 - ID: `H-0021`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `build | dev-tooling | docs`(公開 API 変更なし)
 - Related: Issue #29 / #20(CATDAP-02 は 14 列 Adult Income を 30s で処理する想定)/ #11、memory `incident_discover_slices_oom` / `feedback_make_ci_d4_network_hang` / `feedback_optional_dep_caps_core_poisons_uv_lock`
 
@@ -4166,8 +4166,8 @@ bench:
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: Phase 1 のみ。nightly 非ブロッキング CI / 履歴チャート / PR delta コメント /
   20% 回帰ゲートは follow-up issue に分離(本 Proposal のスコープ外)。
 
@@ -4185,7 +4185,7 @@ bench:
 ## 2026-06-07: nightly 非ブロッキング ベンチマーク CI（Phase 2 — schedule + 回帰アラート）
 
 - ID: `H-0022`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `ci | dev-tooling`(公開 API・配布物変更なし)
 - Related: Issue #161 / #29(H-0021 Phase 1)/ #20、memory `incident_discover_slices_oom` / `finding_optimal_binning_unique_squared`
 
@@ -4282,8 +4282,8 @@ push する。1 リポジトリ 1 Pages のため、benchmark チャートを公
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: Phase 2 のみ。Phase 3(src 変更 PR での PR-delta コメント)は別 PR / issue #161 に
   残す。閾値 150% は暫定で運用後に調整。**運用注意**: scheduled workflow は default branch
   (`main`)の定義で発火するため、nightly 自動実行は benchmarks.yml が main に乗る次回
@@ -4303,7 +4303,7 @@ push する。1 リポジトリ 1 Pages のため、benchmark チャートを公
 ## 2026-06-07: ベンチマーク PR-delta コメント（Phase 3 — 非ブロッキング）
 
 - ID: `H-0023`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `ci | dev-tooling`(公開 API・配布物変更なし)
 - Related: Issue #161 / #29(H-0021 Phase 1 / H-0022 Phase 2)
 
@@ -4375,8 +4375,8 @@ src 変更 PR でベンチが走るようにする(既存 plumbing paths はそ�
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: これで #161(Phase 2+3)は実装完了。閾値・subset 構成は運用後に調整可。
 
 ### Migration
@@ -4392,7 +4392,7 @@ src 変更 PR でベンチが走るようにする(既存 plumbing paths はそ�
 ## 2026-06-07: optimal_binning auto-accuracy の初期ビン数上限（O(n³) ハード化）
 
 - ID: `H-0024`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `behavior(internal)`(公開 API シグネチャ・data contract 不変; auto パスの出力が
   高カーディナリティ端でのみ変化)
 - Related: Issue #164 / #29(H-0021 で発見)、memory `finding_optimal_binning_unique_squared`、先例 H-0013 §B-bis(calibration `_AIC_INIT_BINS=50`)
@@ -4459,8 +4459,8 @@ calibration モジュールは既に同問題を回避済(H-0013 §B-bis: 確率
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: auto パス限定のハード化。マージ最適化(A2)は別途必要なら #164 に残す。
 
 ### Migration
@@ -4476,7 +4476,7 @@ calibration モジュールは既に同問題を回避済(H-0013 §B-bis: 確率
 ## 2026-06-07: catdap 同梱 GPL データの同梱解除（#156 解決 / MIT 維持）
 
 - ID: `H-0025`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API(breaking) | data | docs | build | ci`
 - Related: Issue #156、#47/H-0020(JNcharacter won't-bundle, 同じ GPL 理由)、#21/LizyStudio#579(下流統合)、#33(deprecation 流儀)
 
@@ -4577,8 +4577,8 @@ permissive データセット(heart_disease/titanic/iris/german_credit/penguins)
 
 ### Decision
 
-- Date: `(pending)`
-- Result: `proposed`
+- Date: `2026-06-07`(リリース日。決定日の記録なし)
+- Result: `accepted`(v0.14.0 でリリース済み。2026-12-25 に状態を整合)
 - Notes: 2 PR に分割(A: HelloGoodbye / B: HealthData)。各々自己完結で green。
 
 ### Migration
@@ -4591,3 +4591,195 @@ permissive データセット(heart_disease/titanic/iris/german_credit/penguins)
 - 親仕様: Issue #156、#47/H-0020(JNcharacter)
 - 下流制約: #21 / LizyStudio#579(GPL 非互換)
 - 公式ライセンス: catdap 1.3.5 `DESCRIPTION`/`AUTHORS`(Copyright ISM, GPL >=2)
+
+## 2026-12-24: `pycatdap.plotting` の deprecation（v1.0 API 整理）
+
+- ID: `H-0026`
+- Status: `accepted`
+- Scope: `API | docs`
+- Related: Issue #33、`BLUEPRINT.md §5.7`、`PLAN.md §5.5`、H-0001 / H-0002(v0.2 import path の維持)
+
+Gate-category: none
+
+### Context
+
+v0.3 で `pycatdap.plot`(backend dispatcher)と `pycatdap.plot.matplotlib`(実装)を導入し、
+v0.2 の `pycatdap.plotting` は 3 関数(`aic_comparison_plot` / `barplot_twoway` /
+`mosaic_plot`)を再エクスポートする shim として残した。正規パスへの移行はコード上は完了
+しており、パッケージ内部で shim を import する箇所はない(`import pycatdap` でも読み込まれない)。
+
+残る問題は、旧パスの利用者に移行を促す仕組みがなく、自前の docs も旧パスを案内していること。
+#33 の前提条件は解消済み: #21 は closed、`load_hellogoodbye` の rename は loader 自体の撤去
+(H-0025)により不要。
+
+### Proposal
+
+1. **警告**: `src/pycatdap/plotting.py` の module 本体で `DeprecationWarning` を
+   `stacklevel=2` で 1 回発行する。文言は移行先 `pycatdap.plot.matplotlib` と、v2.0 で削除
+   されうることを示す。module は `sys.modules` にキャッシュされるため、発行はプロセスにつき
+   1 回になる。
+2. **期間**: v1.0.0 で警告を開始し、v1.x の間は shim を維持する。削除は早くとも v2.0.0 とし、
+   別の Proposal で扱う。
+3. **docs 移行**: 次を正規パスに変更する。
+   - `docs/getting-started/quickstart.md`
+   - `docs/tutorials/01-basic-catdap.ipynb`
+   - `docs/reference/plotting.md`(API 自動生成の対象を `pycatdap.plot.matplotlib` に変更し、
+     旧パスの deprecation 注記を追加)と `docs/reference/index.md`
+   - `docs/explanation/architecture.md`、`plot/__init__.py` と `plotting.py` の docstring
+   - `BLUEPRINT.md` §5.7
+4. **移行ガイド**: `CHANGELOG.md` の `Deprecated` と docs に置換例を記載する。
+
+関数のシグネチャと挙動、`pycatdap.plot` の dispatcher は変更しない。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/plotting.py` | import 時の `DeprecationWarning` |
+| `tests/test_plotting.py` | 正規パスの import に変更(検証内容は不変) |
+| `tests/test_plot_dispatch.py` | 警告の発行・回数・内部非依存のテストを追加 |
+| docs / `BLUEPRINT.md` / `CHANGELOG.md` | 上記 3, 4 |
+
+### Compatibility
+
+非破壊。旧パスは v1.x で従来どおり動作し、同じ関数オブジェクトを返す。
+
+- `-W error` や pytest の `filterwarnings = error` を使う利用者では、旧パスの import が
+  例外になる。移行先への置換で解消する。
+- Python の既定フィルタは `DeprecationWarning` を `__main__` 起点のものだけ表示する。旧パスを
+  ライブラリ経由で使う場合は既定では見えず、`-W default` 等で表示される(試作で確認)。
+- 同一プロセスで別の module が先に旧パスを import すると、警告はその module に帰属し、後続の
+  import では発行されない。
+
+### Alternatives Considered
+
+- **A1: module `__getattr__`(PEP 562)でアクセスごとに警告** — 利用箇所ごとに帰属できるが、
+  #33 の「1 セッション 1 回」を満たすには発行済みフラグ(module 状態)が必要になる。3 関数の
+  shim には過剰。却下。
+- **A2: 関数を wrapper 化して呼び出し時に警告** — 旧パスと正規パスの関数が同一オブジェクトで
+  あるという既存の保証(`test_legacy_and_canonical_share_implementation`)を壊す。却下。
+- **A3: `FutureWarning` を使う** — 既定で常に表示されるが、エンドユーザー向けの分類であり、
+  API の deprecation には `DeprecationWarning` が慣例。却下。
+- **A4: v1.0 で shim を削除** — 警告期間なしの破壊的変更になる。却下。
+- **A5: 警告せず恒久維持** — 実装コストは最小だが、同じ API に 2 つの入口が残り続ける。却下。
+
+### Acceptance Criteria
+
+- [ ] 旧パスと正規パスの両方が動作し、同一の関数オブジェクトを返す。
+- [ ] 新規プロセスで旧パスを複数回 import しても、`DeprecationWarning` は 1 回だけ発行され、
+      import した側のファイルに帰属する(subprocess で検証)。
+- [ ] 新規プロセスで `import pycatdap` と正規パスの import を行っても、`pycatdap.plotting` が
+      `sys.modules` に存在せず、本 deprecation の警告が出ない。
+- [ ] `src/`・docs・notebook に、deprecation の説明以外で旧パスを使う箇所がない。
+- [ ] `CHANGELOG.md` と docs に移行ガイドがある。
+- [ ] `make ci`、`mkdocs build --strict`、notebook テストが green。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer 承認。v1.0.0 のリリース時期と `Development Status` classifier の変更は本
+  Proposal の対象外。
+
+### Migration
+
+```python
+# before (deprecated in v1.0)
+from pycatdap.plotting import mosaic_plot
+
+# after: matplotlib implementation, identical behavior
+from pycatdap.plot.matplotlib import mosaic_plot
+```
+
+backend を切り替える場合は `pycatdap.plot` の dispatcher(`backend="plotly"`)を使う。
+
+---
+
+## 2026-12-25: v1.0 公開 API の確定と安定性ポリシー
+
+- ID: `H-0027`
+- Status: `accepted`
+- Scope: `API | docs`
+- Related: `BLUEPRINT.md §3`、H-0010(`_detect_task`)、H-0006(`_resolve_pair_response`)、H-0026(deprecation の先例)
+
+Gate-category: none
+
+### Context
+
+v1.0.0 以降は Semantic Versioning により公開 API の変更が major 更新になる。現状は公開範囲の
+宣言に漏れがあり、このまま固定すると内部関数まで互換性の対象になる。
+
+- `pycatdap.error.__all__` に `_detect_task` が、`pycatdap.plot.__all__` に
+  `_resolve_pair_response` / `_resolve_target_kind` が含まれる。`_` 始まりは private という
+  規約(`CLAUDE.md`)と矛盾する。
+- `pycatdap.datasets` に `__all__` がなく、`from pycatdap.datasets import *` で `Path` / `pd` /
+  `resources` / `warnings` が漏れる。`pycatdap.plot.matplotlib` / `pycatdap.plot.plotly` にも
+  `__all__` がない。
+- 何が公開 API で、何を変更してよいかを述べた文書がない。
+
+### Proposal
+
+1. **`__all__` の整理**: 上記 3 つの private 名を `__all__` から外す。関数自体と
+   `from pycatdap.error import _detect_task` 等の明示的な import は維持する。
+2. **`__all__` の追加**: `pycatdap.datasets` は `load_*` 5 件と `fetch_*` 6 件のみ、
+   `pycatdap.plot.matplotlib` と `pycatdap.plot.plotly` は同一の描画関数 16 件を列挙する。
+3. **公開 API の定義**: 次の module の `__all__` にある名前を公開 API とする。
+   `pycatdap`、`pycatdap.datasets`、`pycatdap.error`、`pycatdap.measures`、`pycatdap.plot`、
+   `pycatdap.plot.matplotlib`、`pycatdap.plot.plotly`、`pycatdap.suite`。`_` を含むパスと名前は
+   予告なく変更できる。
+4. **安定性ポリシー**(docs に掲載):
+   - 公開 API の削除・改名・既定値の変更は major でのみ行う。削除の前に、少なくとも 1 つの
+     minor リリースで `DeprecationWarning` を出す。
+   - 結果オブジェクトへの field 追加、キーワード専用引数の追加、`to_dict()` 等への key 追加は
+     minor で行う。
+   - ΔAIC の計算式の誤り修正は bugfix とし、CHANGELOG に数値への影響を明記する。
+     連続変数の自動ビン境界、HTML の見た目、メッセージの文言は互換性の対象外とする。
+   - Python の対応版を外すのは minor で行い、CHANGELOG に記載する。
+5. **回帰テスト**: 公開 module の `__all__` に `_` 始まりの名前がないこと(dunder を除く)、
+   列挙した名前が全て存在すること、公開名の一覧が固定した一覧と一致することを検査する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/error/__init__.py` | `__all__` と docstring から `_detect_task` を除外 |
+| `src/pycatdap/plot/__init__.py` | `__all__` から private 2 件を除外 |
+| `src/pycatdap/datasets.py`、`plot/matplotlib.py`、`plot/plotly.py` | `__all__` を追加 |
+| `tests/test_public_api.py` | 新規 |
+| docs / `CHANGELOG.md` | 安定性ポリシー、変更の記載 |
+
+### Compatibility
+
+`import *` で private 名、または `datasets` 経由で `pd` 等を取り込んでいたコードだけが影響を
+受ける。名前を指定した import は従来どおり動作する。
+
+### Alternatives Considered
+
+- **A1: private 名を公開名に改名する** — 利用者の要求がなく、保守対象を増やす。却下。
+- **A2: 現状のまま固定し v2.0 で外す** — 内部関数の変更が major 更新を要求する。却下。
+- **A3: private 名に deprecation 期間を設ける** — `_` 付きの名前は元から互換性の対象外で、
+  明示的な import は壊れない。却下。
+
+### Acceptance Criteria
+
+- [x] 公開 module の `__all__` に private 名がなく、全ての名前が解決できる。
+- [x] `from pycatdap.datasets import *` が loader 以外を取り込まない。
+- [x] `_detect_task` 等の明示的な import が動作する(既存テスト)。
+- [x] 安定性ポリシーが docs にある(`docs/project/versioning.md`)。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: maintainer が v1.0.0 の進め方として、公開 API 整理の Proposal を含めて承認。
+
+### Migration
+
+```python
+# before
+from pycatdap.datasets import *  # also imported pd, Path, ...
+
+# after
+import pandas as pd
+from pycatdap.datasets import load_titanic
+```

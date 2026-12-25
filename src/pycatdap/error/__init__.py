@@ -1,33 +1,13 @@
-"""Phase G error labeling utilities (H-0010, v0.7.0).
+"""ML error analysis: label errors, then find where they concentrate.
 
-This subpackage converts prediction outputs into categorical labels
-suitable for CATDAP analysis. Required by all subsequent ML error
-analysis phases (H/I+J/K/L).
-
-The 4 public functions all return ``pd.Series`` with categorical dtype.
-No result dataclass is introduced here — Phase H will bundle a
-ranking + slice container (``ErrorAnalysisResult``) using the H-0009
-immutable pattern.
-
-Public API
-----------
-- :func:`error_label` — binary "correct" / "incorrect" labels
-- :func:`confusion_label` — binary TP / FP / FN / TN labels
-- :func:`residual_label` — regression residuals binned (aic_pool /
-  quantile / equal_width)
-- :func:`abs_residual_pool` — |residual| binned via AIC pooling
-- :func:`_detect_task` — heuristic task auto-detection helper
-
-Notes
------
-:func:`confusion_label` raises ``NotImplementedError`` for multiclass
-inputs in v0.7.0; one-vs-rest support is deferred per H-0010 §C.
+Covers error and residual labelling, error-slice discovery, cohort and drift
+comparison, and confusion, residual and calibration diagnostics.
 """
 
 from __future__ import annotations
 
 from pycatdap.error._labels import (
-    _detect_task,
+    _detect_task,  # noqa: F401  (kept importable, not public)
     abs_residual_pool,
     confusion_label,
     error_label,
@@ -75,7 +55,6 @@ __all__ = [
     "ErrorSlice",
     "Slice",
     "SliceDiscoveryResult",
-    "_detect_task",
     "abs_residual_pool",
     "brier_score",
     "calibration_curve",

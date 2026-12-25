@@ -120,12 +120,23 @@ class DescribeResult:
     ----------
     summary : pd.DataFrame
         Per-variable summary table indexed by column name. Columns are
-        listed in :data:`_SUMMARY_COLUMNS`. Continuous-only fields are
+        ``kind``, ``n_obs``, ``n_missing``, ``missing_rate``, ``n_unique``,
+        ``top``, ``top_freq``, ``mean``, ``std``, ``min``, ``q25``,
+        ``median``, ``q75`` and ``max``. Continuous-only fields are
         ``None`` for non-continuous variables.
     n_rows : int
         Number of rows in the source DataFrame.
     n_cols : int
         Number of columns in the source DataFrame.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> result = pycatdap.describe(pycatdap.datasets.load_penguins())
+    >>> result.n_rows, result.n_cols
+    (344, 7)
+    >>> int(result.summary.loc["sex", "n_missing"])
+    10
     """
 
     summary: pd.DataFrame = field(repr=False)
@@ -198,7 +209,7 @@ class DescribeResult:
     def to_plotly_json(self) -> dict[str, Any]:
         """Return a Plotly Figure spec rendering the summary as a table.
 
-        Suitable for ``react-plotly.js`` and any Plotly renderer (DP-4).
+        Suitable for ``react-plotly.js`` and any Plotly renderer.
         """
         df = self.summary.reset_index().rename(columns={"index": "variable"})
         return {
@@ -251,8 +262,10 @@ def describe(df: pd.DataFrame) -> DescribeResult:
     >>> import pycatdap
     >>> df = pycatdap.datasets.load_titanic()
     >>> result = pycatdap.describe(df)
-    >>> result.summary.loc["Sex", "n_unique"]
-    2
+    >>> int(result.summary.loc["Class", "n_unique"])
+    4
+    >>> result.summary.loc["Sex", "top"]
+    'Male'
     """
     if df.empty and len(df.columns) == 0:
         msg = "describe: DataFrame has no columns"

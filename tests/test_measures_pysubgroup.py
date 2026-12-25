@@ -49,7 +49,7 @@ def test_aicmeasure_raises_importerror_without_pysubgroup() -> None:
     with mock.patch.dict(sys.modules):
         sys.modules["pysubgroup"] = None  # type: ignore[assignment]
         sys.modules.pop("pycatdap.measures._pysubgroup", None)
-        with pytest.raises(ImportError, match=r"pip install pysubgroup"):
+        with pytest.raises(ImportError, match=r"pip install 'pysubgroup<2'"):
             _ = pycatdap.measures.AICMeasure
 
 

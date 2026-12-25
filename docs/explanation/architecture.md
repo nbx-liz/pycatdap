@@ -245,6 +245,7 @@ From [HISTORY.md H-0002 §G](https://github.com/nbx-liz/pycatdap/blob/main/HISTO
 
 All result types follow the same contract:
 
+<!-- snippet: skip -->
 ```python
 @dataclass
 class SomeResult:
@@ -260,9 +261,9 @@ This uniformity simplifies LizyStudio integration and downstream consumption.
 
 ## Backward compatibility
 
-- v0.2 imports (`pycatdap.plotting.mosaic_plot`, etc.) remain stable through v1.0
+- v0.2 imports (`pycatdap.plotting.mosaic_plot`, etc.) keep working throughout v1.x
 - v0.3+ adds new modules; existing modules are not modified
-- v1.0 introduces `plot.matplotlib.*` as the canonical path; old paths emit `DeprecationWarning`
+- `plot.matplotlib.*` is the canonical path; from v1.0, importing `pycatdap.plotting` emits a `DeprecationWarning` once per process ([migration](../reference/plotting.md))
 - v2.0 may remove deprecated paths
 
 ## See also

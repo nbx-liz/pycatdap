@@ -1,4 +1,4 @@
-"""Cohort comparison and drift detection (H-0014 Phase L, PR-L4).
+"""Cohort comparison and drift detection.
 
 Two public functions, both built on the same AIC engine used everywhere
 else in pycatdap:
@@ -138,6 +138,18 @@ class CohortComparison:
         When ``response`` is supplied: per-feature ΔAIC against the
         response within cohort A vs B and their difference, surfacing
         relationship shifts. ``None`` otherwise.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import compare_cohorts
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> male = df["Sex"] == "Male"
+    >>> result = compare_cohorts(df[male], df[~male])
+    >>> list(result.summary.columns)
+    ['variable', 'delta_aic', 'max_abs_diff']
+    >>> sorted(result.to_dict())
+    ['distributions', 'n_a', 'n_b', 'response_delta', 'summary']
     """
 
     summary: pd.DataFrame = field(repr=False)
@@ -213,6 +225,17 @@ class DriftReport:
         Production error rate (``error_label == "incorrect"`` share) when
         ``y_true`` / ``y_pred`` are supplied; a model-degradation signal.
         ``None`` otherwise.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import detect_drift
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> report = detect_drift(df.iloc[::2], df.iloc[1::2])
+    >>> report.n_train, report.n_prod
+    (1101, 1100)
+    >>> report.error_rate_prod is None  # no predictions were given
+    True
     """
 
     drift_ranking: pd.DataFrame = field(repr=False)
@@ -260,6 +283,18 @@ def compare_cohorts(
     ------
     ValueError
         If the frames share no columns.
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import compare_cohorts
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> crew = df["Class"] == "Crew"
+    >>> result = compare_cohorts(df[crew], df[~crew])
+    >>> result.n_a, result.n_b
+    (885, 1316)
+    >>> result.summary["variable"].iloc[0]  # differs most between the cohorts
+    'Class'
     """
     shared = _shared_columns(df_a, df_b)
     # response_delta is only meaningful when the response is present in
@@ -358,6 +393,16 @@ def detect_drift(
     Returns
     -------
     DriftReport
+
+    Examples
+    --------
+    >>> import pycatdap
+    >>> from pycatdap.error import detect_drift
+    >>> df = pycatdap.datasets.load_titanic()
+    >>> crew = df["Class"] == "Crew"
+    >>> report = detect_drift(df[~crew], df[crew])
+    >>> report.drift_ranking["variable"].iloc[0]
+    'Class'
     """
     comparison = compare_cohorts(df_train, df_prod)
     ranking = comparison.summary[["variable", "delta_aic"]].copy()
@@ -379,7 +424,7 @@ def detect_drift(
 
 
 def _freeze_frame(frame: pd.DataFrame) -> None:
-    """Freeze the numpy buffers of a DataFrame in place (H-0009)."""
+    """Freeze the numpy buffers of a DataFrame in place."""
     for col in frame.columns:
         values = frame[col].values
         if isinstance(values, np.ndarray):

@@ -1,5 +1,7 @@
 # pysubgroup interoperability
 
+<!-- snippet: requires=pysubgroup -->
+
 [pysubgroup](https://github.com/flemmerich/pysubgroup) is a popular Python library
 for **subgroup discovery** — finding interpretable conditions (conjunctions of
 selectors) under which a target behaves unusually. pycatdap exposes its
@@ -11,23 +13,26 @@ same ΔAIC criterion pycatdap's native `discover_error_slices` uses.
     `AICMeasure` ships as of this release (H-0018, [issue #31](https://github.com/nbx-liz/pycatdap/issues/31)).
     pysubgroup is an **optional** dependency. The measure is designed for
     pysubgroup's `BeamSearch` / `SimpleDFS`; see
-    [Scope](#scope-beamsearch--simpledfs-not-apriori) for why Apriori / DFS are
+    [Scope](#scope-beamsearch-simpledfs-not-apriori) for why Apriori / DFS are
     out of scope.
 
 ## Install
 
 ```bash
-pip install pysubgroup        # install alongside pycatdap
+pip install "pysubgroup<2"
 ```
 
-pysubgroup is **not** bundled as a pycatdap extra on purpose: it pins
+pysubgroup 2 has a different API and is not supported yet
+([#195](https://github.com/nbx-liz/pycatdap/issues/195)).
+
+pysubgroup is **not** bundled as a pycatdap extra on purpose: version 0.x pins
 `numpy<2.0.0`, and a packaging-level dependency would propagate that cap to
 every pycatdap install (pycatdap targets numpy 2.x). Installing pysubgroup
 explicitly keeps that constraint opt-in.
 
 Importing `pycatdap.measures` never requires pysubgroup; only
 `pycatdap.measures.AICMeasure` does. Accessing it without pysubgroup installed
-raises a clear `ImportError` telling you to `pip install pysubgroup`.
+raises an `ImportError` that gives the install command.
 
 ## Side-by-side example
 

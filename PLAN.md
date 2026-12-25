@@ -4,13 +4,13 @@
 > 個別の仕様変更は [HISTORY.md](HISTORY.md)、機能設計は [BLUEPRINT.md](BLUEPRINT.md) を参照。
 > 実績は [CHANGELOG.md](CHANGELOG.md) を参照。
 
-最終更新: 2026-05-31
+最終更新: 2026-12-25
 
 ---
 
 ## 1. ビジョン
 
-pycatdap は CATDAP (Sakamoto & Katsura, 1980) の Python 実装を起点に、
+pycatdap は CATDAP (Katsura & Sakamoto, 1980) の Python 実装を起点に、
 **AIC ベースの EDA + ML 誤差分析ライブラリ** へと進化する。
 
 差別化軸:
@@ -26,10 +26,10 @@ pycatdap は CATDAP (Sakamoto & Katsura, 1980) の Python 実装を起点に、
 
 ## 2. リリース計画
 
-### マイルストーン一覧(実績 — 2026-05-31 監査で実コードと突合済み)
+### マイルストーン一覧(実績 — 2026-12-24 に git tag と突合済み)
 
 EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新リリースは
-**v0.12.1**(2026-05-31 tag)。下表は実際の git tag / CHANGELOG と一致する。
+**v0.14.0**(2026-06-07)。下表は実際の git tag / CHANGELOG と一致する。
 
 | Version | テーマ | 主要 Issue | 状態 |
 |---|---|---|---|
@@ -46,19 +46,19 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | v0.11.0 | Slice discovery + cohort + drift + 回帰/多クラス calibration (Phase L) | [#20](https://github.com/nbx-liz/pycatdap/issues/20) | ✅ released 2026-05-29 |
 | v0.12.0 | LizyStudio 統合イネーブルメント + 誤差分析積み残し (Phase M / H-0015) | [#21](https://github.com/nbx-liz/pycatdap/issues/21)(本体側) | ✅ released 2026-05-30 |
 | v0.12.1 | `discover_error_slices` 候補数キャップ + numeric-category binning 修正 (H-0016) | [#20](https://github.com/nbx-liz/pycatdap/issues/20), [#29](https://github.com/nbx-liz/pycatdap/issues/29)(関連) | ✅ released 2026-05-31 |
+| v0.12.2 | Housekeeping: 品質ゲート整備 + DivExplorer interop docs | [#34](https://github.com/nbx-liz/pycatdap/issues/34), [#32](https://github.com/nbx-liz/pycatdap/issues/32)(docs) | ✅ released 2026-06-03 |
+| v0.12.3 | R cross-validation 実照合の有効化(参照 CSV 同梱) | [#10](https://github.com/nbx-liz/pycatdap/issues/10), [#30](https://github.com/nbx-liz/pycatdap/issues/30) | ✅ released 2026-06-05 |
+| v0.13.0 | Datasets D5 + interop(pysubgroup AICMeasure / DivExplorer 0.2.x スキーマ、H-0017/18/19) | [#25](https://github.com/nbx-liz/pycatdap/issues/25), [#31](https://github.com/nbx-liz/pycatdap/issues/31), [#32](https://github.com/nbx-liz/pycatdap/issues/32) | ✅ released 2026-06-07 |
+| v0.14.0 | 性能ベンチマーク(H-0021/22/23) + `optimal_binning` 自動ビン数上限(H-0024) + GPL データ同梱解除(H-0025、BREAKING) | [#29](https://github.com/nbx-liz/pycatdap/issues/29), [#161](https://github.com/nbx-liz/pycatdap/issues/161), [#164](https://github.com/nbx-liz/pycatdap/issues/164), [#156](https://github.com/nbx-liz/pycatdap/issues/156) | ✅ released 2026-06-07 |
+| v1.0.0 | 公開 API の確定(H-0026/27)、自動ビニングの修正、文書・CI の拡充 | [#33](https://github.com/nbx-liz/pycatdap/issues/33), [#185](https://github.com/nbx-liz/pycatdap/issues/185) | ✅ released 2026-12-25 |
 
-### マイルストーン一覧(今後の計画 — 2026-05-31 監査で再策定)
+### マイルストーン一覧(今後の計画 — 2026-12-25 更新)
 
-監査の結論: 残 open issue の半数は「コードは既に出荷済みで PLAN が陳腐化していた
-だけ」か「downstream(別リポジトリ)待ち」。ゼロ着手が必要なのは #25 / #29 /
-#31 の具体物 / #47 の 4 件。これを **3 トラック**に整理する。
+残る open issue は下表の 3 件。
 
 | Version | テーマ | 主要 Issue | Change Gate | 状態 |
 |---|---|---|---|---|
-| v0.12.2 | Housekeeping: 品質ゲート整備 + DivExplorer interop docs + PLAN/issue 整合 | [#34](https://github.com/nbx-liz/pycatdap/issues/34)✅, [#32](https://github.com/nbx-liz/pycatdap/issues/32)(docs)✅, 本 PLAN | 不要 | 🟢 in progress(develop, 未リリース): #34=PR #145, #32 docs=PR #146 マージ済、PLAN/issue 整合=本 PR |
-| v0.13.0 | Datasets D5 + interop(pysubgroup AICMeasure / DivExplorer 真スキーマ) | [#25](https://github.com/nbx-liz/pycatdap/issues/25)✅, [#31](https://github.com/nbx-liz/pycatdap/issues/31)✅, [#32](https://github.com/nbx-liz/pycatdap/issues/32)✅ | 済(H-0017/18/19) | 🟢 develop(未リリース)。[#47](https://github.com/nbx-liz/pycatdap/issues/47) JNcharacter は won't-do(GPL、H-0020) |
-| v0.14.0 | R cross-validation 実照合の有効化 + 性能ベンチ | [#10](https://github.com/nbx-liz/pycatdap/issues/10), [#30](https://github.com/nbx-liz/pycatdap/issues/30), [#29](https://github.com/nbx-liz/pycatdap/issues/29) | 一部(#29 dep+CI) | 🟡 planned(R環境依存) |
-| v1.0.0 | API 整理(`plotting.*` → `plot.matplotlib.*` deprecation) | [#33](https://github.com/nbx-liz/pycatdap/issues/33) | 要(公開 API) | 🟡 planned |
+| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 2 対応 | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195) | 要(公開 API) | 🟡 planned |
 
 注(改訂):
 - v0.11.0 / v0.12.0 は 2026-05-28 レビューで分割予定だったが、最終的に **Phase L は
@@ -67,20 +67,19 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
   契約テスト)+ 誤差分析積み残し(回帰スライス探索・回帰/多クラス calibration plot・
   多クラス confusion)に再定義された。
 - D3 datasets (#23) は v0.7.0(Phase G の demo)、D4 (#24) は v0.8.0(Phase H)に
-  同梱済み。**D5 (#25) は v0.13.0 で同梱済 (H-0017、develop 未リリース)。JNcharacter
+  同梱済み。**D5 (#25) は v0.13.0 で同梱済 (H-0017)。JNcharacter
   (#47) は GPL ライセンスのため won't-do (H-0020)** — catdap データは ISM 著作・GPL(>=2)
   で MIT package に再配布できない。既存同梱の HealthData/HelloGoodbye の GPL 整合は
-  **#156 で解決済 (H-0025、develop 未リリース)**: HelloGoodbye は削除 (tutorial 04 を合成
+  **#156 で解決済 (H-0025、v0.14.0)**: HelloGoodbye は削除 (tutorial 04 を合成
   データ化)、HealthData は非配布の test fixture (`tests/fixtures/`、wheel/sdist 除外、NOTICE)
   に移し R bit-exact 照合を維持、デモは UCI heart_disease に差替。GPL 化は LizyStudio
   (GPL 非互換) を破壊するため不可、ISM 許諾も取得不可のため同梱解除を選択。
 - **#21 の重い作業は LizyStudio 側(別リポジトリ #579)**。pycatdap 本体側の
   `.to_plotly_json()` 契約は v0.12.0 で出荷済み(全結果型実装 + 契約テスト)。
-- **#32 の核メソッド `to_divexplorer_format` は v0.8.0 で実装済み**。残るは真の
-  DivExplorer スキーマ整合 + docs + cross-test のみ(#32 本文 checklist は要更新)。
-- **#10 の strict R 照合テストコードは出荷済み**(`tests/test_against_r.py`、atol=1e-4)。
-  ただし参照 CSV が未コミットのため CI では `pytest.skip` され**実照合はゼロ**。
-  R + catdap 1.3.5 環境での CSV 生成が唯一のブロッカー(維持者のオフライン作業)。
+- **#32** は v0.8.0 でコア、v0.13.0 で `schema` 引数による DivExplorer 0.2.x 列互換
+  (H-0019)を出荷し完了。
+- **#10 / #30 の strict R 照合**(`tests/test_against_r.py`、atol=1e-4)は参照 CSV を
+  v0.12.3 で同梱し、実照合が有効。
 - v1.0 の R cross-validation は core AIC 計算のみを対象(Phase A-M surface は
   behavior + golden tests で代替、scope carve-out)。
 
@@ -120,11 +119,11 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 | 段階 | Issue | バージョン | データセット | 状態 |
 |---|---|---|---|---|
-| D1 | [#10](https://github.com/nbx-liz/pycatdap/issues/10), [#30](https://github.com/nbx-liz/pycatdap/issues/30) | v0.14.0 | R reference CSV + slow CI 昇格(scope carve-out: core AIC のみ) | 🟡 (テストコード・R生成script・Makefile・CONTRIBUTING 出荷済、**参照 CSV 同梱待ち**) |
+| D1 | [#10](https://github.com/nbx-liz/pycatdap/issues/10), [#30](https://github.com/nbx-liz/pycatdap/issues/30) | v0.12.3 | R reference CSV + slow CI 昇格(scope carve-out: core AIC のみ) | ✅ released |
 | D2 | [#22](https://github.com/nbx-liz/pycatdap/issues/22) | v0.3.0 | Titanic, iris | ✅ released |
 | D3 | [#23](https://github.com/nbx-liz/pycatdap/issues/23) | v0.7.0(Phase G に折込) | German Credit, Heart Disease, Penguins | ✅ released |
 | D4 | [#24](https://github.com/nbx-liz/pycatdap/issues/24) | v0.8.0(Phase H に折込) | Adult Income, COMPAS, California Housing | ✅ released |
-| D5 | [#25](https://github.com/nbx-liz/pycatdap/issues/25) | v0.13.0 | Wine Quality, Bank Marketing, Mushroom | ✅ develop(H-0017, 未リリース) |
+| D5 | [#25](https://github.com/nbx-liz/pycatdap/issues/25) | v0.13.0 | Wine Quality, Bank Marketing, Mushroom | ✅ released(H-0017) |
 | 追加 | [#47](https://github.com/nbx-liz/pycatdap/issues/47) | — | JNcharacter (CATDAP-01 復元) | ❌ won't-do(GPL ライセンス、H-0020) |
 
 ### 3.4 ドキュメント(全 issue CLOSED)
@@ -137,30 +136,30 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 ### 3.5 品質・インフラ
 
-| Issue | テーマ | 監査時の実態(2026-05-31) |
+| Issue | テーマ | 状態(2026-12-24) |
 |---|---|---|
-| [#29](https://github.com/nbx-liz/pycatdap/issues/29) | パフォーマンスベンチマーク (pytest-benchmark) | 🟡 未着手(L)。H-0016 OOM の再発防止になるため価値↑。Adult Income ケースは `max_candidates` で要 cap |
-| [#30](https://github.com/nbx-liz/pycatdap/issues/30) | CI ワークフロー更新(slow tests を release CI に昇格) | 🟢 ほぼ完了(S)。CI 配線・Makefile・CONTRIBUTING 済。残=#10 と同じ参照 CSV 同梱 |
+| [#29](https://github.com/nbx-liz/pycatdap/issues/29) | パフォーマンスベンチマーク (pytest-benchmark) | ✅ closed(v0.14.0)。`make bench` + nightly CI + PR delta コメント(H-0021/22/23) |
+| [#30](https://github.com/nbx-liz/pycatdap/issues/30) | CI ワークフロー更新(slow tests を release CI に昇格) | ✅ closed(v0.12.3) |
 | [#34](https://github.com/nbx-liz/pycatdap/issues/34) | mypy strict + ruff の品質ゲート整備 | ✅ DONE(PR #145, 2026-06-02 closed)。IPython `display` の no-untyped-call は `follow_imports="skip"` で環境差を解消(typed shim 不要)、ruff pydocstyle(`D`)導入 + docstring 17 件修正、pre-commit に mypy フック追加、`make ci` の D4 ネットワークハングを `-m "not slow"` で解消(フル実行は `make test-all`) |
 
 ### 3.6 互換性・相互運用
 
-| Issue | テーマ | 監査時の実態(2026-05-31) |
+| Issue | テーマ | 状態(2026-12-24) |
 |---|---|---|
-| [#31](https://github.com/nbx-liz/pycatdap/issues/31) | pysubgroup 互換 (AIC measure 登録) | 🟡 基盤のみ(M)。measures registry 出荷済だが `AICMeasure` クラス・optional dep・cross-test・docs 未着手。外部 dep → Change Gate |
-| [#32](https://github.com/nbx-liz/pycatdap/issues/32) | DivExplorer 出力フォーマットアダプタ | 🟢 コア出荷済 v0.8.0 + interop docs 出荷済(PR #146 `docs/interop/divexplorer.md`: 両世代スキーマをソース照合 + AIC↔divergence 対応 + 検証済み adapter)。残=`to_divexplorer_format()` 自体の真スキーマ列互換(データ契約 → Change Gate)+ cross-test(optional `divexplorer` dep)→ v0.13.0 |
+| [#31](https://github.com/nbx-liz/pycatdap/issues/31) | pysubgroup 互換 (AIC measure 登録) | ✅ closed(v0.13.0、H-0018)。pysubgroup は numpy 上限を持つため extra にせず明示インストール |
+| [#32](https://github.com/nbx-liz/pycatdap/issues/32) | DivExplorer 出力フォーマットアダプタ | ✅ closed(v0.13.0、H-0019) |
 
 ### 3.7 LizyStudio 統合
 
-| Issue | テーマ | 監査時の実態(2026-05-31) |
+| Issue | テーマ | 状態(2026-12-24) |
 |---|---|---|
-| [#21](https://github.com/nbx-liz/pycatdap/issues/21) | LizyStudio に EDA / Error Analysis タブを追加(Plotly JSON 連携) | 🟢 pycatdap 本体側完了 v0.12.0(全結果型 `.to_plotly_json()` + 契約テスト)。**重作業は downstream LizyStudio#579**。本体側は close 可能 |
+| [#21](https://github.com/nbx-liz/pycatdap/issues/21) | LizyStudio に EDA / Error Analysis タブを追加(Plotly JSON 連携) | ✅ closed(本体側 v0.12.0)。downstream の作業は LizyStudio#579 |
 
 ### 3.8 v1.0 準備
 
-| Issue | テーマ | 監査時の実態(2026-05-31) |
+| Issue | テーマ | 状態(2026-12-24) |
 |---|---|---|
-| [#33](https://github.com/nbx-liz/pycatdap/issues/33) | API 整理(`plotting.*` → `plot.matplotlib.*`、deprecation) | 🟡 構造は完了(M)。`plot/` パッケージ出荷済・内部移行済・`plotting.py` は既に再エクスポート shim。残=once-per-session `DeprecationWarning` 化 + docs/notebook 4 ファイル移行 + Proposal。v1.0 ゲート |
+| [#33](https://github.com/nbx-liz/pycatdap/issues/33) | API 整理(`plotting.*` → `plot.matplotlib.*`、deprecation) | ✅ closed(v1.0.0、H-0026)。旧パスは `DeprecationWarning` を出して動作し、早くとも v2.0 で削除 |
 
 ### 3.9 メタ
 
@@ -179,7 +178,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 3. **TDD (RED → GREEN → REFACTOR)**:
    - テスト先行(`tests/test_<module>.py`)
    - 実装最小化
-   - リファクタリング、80%+ coverage 維持
+   - リファクタリング、96%+ coverage(分岐を含む)維持
 4. **code-reviewer agent でレビュー**
 5. **PR を develop へ作成**(squash merge)
 6. **slow tests を手動実行**(release 前の最終確認)
@@ -211,18 +210,18 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 | v0.10 | AIC binning vs equal-width の優位性検証 | ✅ `strategy="aic"` を既定に確定 |
 | v0.11 | slice discovery の枝刈り方式 | ✅ **support(Apriori)に確定**、ΔAIC 枝刈りは健全な上界なしで却下(H-0014 §C) |
 | v0.12 | `.to_plotly_json()` 契約(LizyStudio 連携) | ✅ FLAT/SECTIONED + 契約テストで確定(H-0015) |
+| v0.13 | D5 loader の取得元 + cache 方針 | ✅ 確定(H-0017) |
+| v0.13 | pysubgroup measure API + optional dep 配置 | ✅ extra に置かず明示インストール(H-0018) |
+| v0.13 | DivExplorer 真スキーマ整合の採否 | ✅ `schema` 引数で対応(H-0019) |
+| v0.13 | JNcharacter の同梱可否 | ✅ won't-do(GPL、#47 → H-0020) |
+| v0.14 | 既存同梱 catdap データの GPL 整合 | ✅ 同梱解除、MIT 維持(#156 → H-0025) |
+| v0.14 | R 参照 CSV の同梱 / perf ベンチの runner・dep 選定 | ✅ CSV 同梱(v0.12.3)、`bench` dependency-group(H-0021) |
 
 #### 未確定(今後のトラックで確定が必要)
 
 | ゲート | 確定すべき事項 | 関連 |
 |---|---|---|
-| v0.13 開始時 | D5 loader の取得元(UCI 直 DL vs OpenML pin)+ cache 方針 | #25 |
-| v0.13 開始時 | pysubgroup measure API のシグネチャ + optional dep 配置(`[subgroup]` extra) | #31 |
-| v0.13 開始時 | DivExplorer 真スキーマ整合の採否(option a 据置 vs b 破壊的) | #32 |
-| ✅ 解決(2026-06-07) | JNcharacter: catdap は ISM 著作・GPL(>=2)(公式確認)→ MIT package に同梱しない won't-do | #47 → H-0020 |
-| ✅ 解決(2026-06-07) | 既存同梱 catdap データの GPL 整合: HelloGoodbye 削除 + HealthData を非配布 test fixture 化(wheel/sdist 除外・NOTICE)、デモは heart_disease に差替。GPL 化は LizyStudio 非互換のため不可 | #156 → H-0025 |
-| v0.14 開始時 | R 参照 CSV の生成・コミット(R + catdap 1.3.5)/ perf ベンチの runner・dep 選定 | #10, #30, #29 |
-| v1.0 開始時 | Deprecation 期間(v1.0 → v2.0?)+ `load_hellogoodbye` rename の同梱可否 | #33 |
+| v1.0 開始時 | `plotting.*` の Deprecation 期間(案: v1.0 で警告、v2.0 で削除可)。`load_hellogoodbye` rename は loader 撤去(H-0025)で不要化 | #33 |
 
 ---
 
@@ -275,9 +274,9 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 - **任意依存(Extras)**:
   - `[plot]`: `matplotlib`, `statsmodels`
   - `[plotly]`: `plotly`, `jinja2`
-  - `[widget]`: `anywidget`
-  - `[data]`: `requests`, `scikit-learn`(fetch 用)
-  - `[all]`: 上記全部
+  - `[data]`: `scikit-learn`(fetch 用)
+  - `[tutorial]`: `seaborn`(tutorial 05 用)
+  - `[all]`: `[plot]` + `[plotly]` + `[data]`
 - `scipy` は任意。`scipy.special.xlogy` があれば使い、なければ自前実装にフォールバック
 
 ---
@@ -359,3 +358,5 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
     v0.12.0 を依然「planned」と誤記していた(PLAN は #143 で修正済みだが公開ページ
     未修正)ため実態へ更新。issue 側の状態コメント(#10/#21/#30 の audit コメント、
     #32 進捗、#34 close)は既に反映済み。
+- **2026-12-24**: v0.12.2〜v0.14.0 が「未リリース / planned」のまま残っていたため、
+  git tag・CHANGELOG・issue の状態と突合して §2〜§4 を更新(docs-only)。

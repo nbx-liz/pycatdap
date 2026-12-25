@@ -47,10 +47,16 @@ jobs:
           python-version: "3.12"
 
       - name: Install docs dependencies
-        run: uv sync --frozen --group docs
+        run: uv sync --frozen --group docs --group notebooks --extra all --extra tutorial
 
       - name: Build docs (strict mode)
+        env:
+          DOCS_EXECUTE: "true"  # run the tutorials and show their outputs
+          PLOTLY_RENDERER: notebook_connected
         run: uv run mkdocs build --strict
+
+      - name: Check that every tutorial shows its outputs
+        run: uv run python scripts/check_tutorial_outputs.py site
 
       - name: Upload artifact
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

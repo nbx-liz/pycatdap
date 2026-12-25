@@ -1,7 +1,7 @@
 """Core AIC computation for contingency tables.
 
 Implements the AIC statistics for two-way contingency tables as defined by
-Sakamoto & Katsura (1980).  Zero-frequency cells use the convention
+Katsura & Sakamoto (1980).  Zero-frequency cells use the convention
 ``0 * ln(0) = 0``.
 """
 

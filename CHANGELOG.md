@@ -7,6 +7,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-25
+
+公開 API を確定した最初の安定版。数値列の自動ビンと ΔAIC が 0.14 と変わりうる。変更点と対応は
+[移行ガイド](https://nbx-liz.github.io/pycatdap/project/upgrading-to-1.0/)を参照。
+
+### Added
+
+- ドキュメントを拡充した。how-to ガイド 9 件、FAQ、v1.0 移行ガイド、バージョニング方針を追加し、
+  API reference が全ての公開名を網羅するようにした。README と docs のコード例は CI で実行する。
+- 全ての公開関数とクラスの docstring に実行例を追加した。例は doctest として CI で実行する。
+- `CITATION.cff` を追加した。原典の引用を Katsura & Sakamoto (1980) に訂正した。
+
+### Changed
+
+- PyPI の `Development Status` を `4 - Beta` に変更した。
+- 開発: twine を 7.0.0 に更新した (#180)。Dependabot の対象を `develop` に変更した (#177)。
+  GitHub Actions を更新した (#171, #172, #176)。Git hook による保護を追加した。
+- 開発: カバレッジの基準を 96%(分岐を含む)に引き上げた。CI に Windows / macOS、最新の依存版、
+  pysubgroup 連携、workflow の検査、CodeQL を追加した。
+- v1.0 の公開 API を確定 (H-0027)。`pycatdap.error.__all__` から `_detect_task`、
+  `pycatdap.plot.__all__` から `_resolve_pair_response` / `_resolve_target_kind` を外し、
+  `pycatdap.datasets` と両 plot backend に `__all__` を追加した。名前を指定した import は
+  従来どおり動作する。`from pycatdap.datasets import *` は loader だけを取り込む。
+
+### Security
+
+- ドキュメントサイトから、第三者のスクリプト `polyfill.io` の読み込みを削除した (#182)。Python パッケージには
+  影響しない。
+
+### Deprecated
+
+- `pycatdap.plotting` を非推奨化 (#33, H-0026)。import 時に `DeprecationWarning` を
+  プロセスにつき 1 回発行する。関数の挙動は不変で、旧パスは v1.x の間は動作し、早くとも
+  v2.0 で削除する。
+  - 移行: `from pycatdap.plotting import mosaic_plot` を
+    `from pycatdap.plot.matplotlib import mosaic_plot` に置き換える
+    (`aic_comparison_plot` / `barplot_twoway` も同様)。backend を切り替える場合は
+    `pycatdap.plot` の dispatcher を使う。
+  - 警告をエラーにする設定 (`-W error` 等) では、旧パスの import が例外になる。
+
+### Fixed
+
+- 連続変数の自動ビニングが、最小の 2 水準を必ず同じビンに入れていた不具合を修正 (#185)。
+  0/1 の列が応答を完全に予測する場合でも ΔAIC が 0 になっていた。初期ビンの幅を仕様
+  (BLUEPRINT §5.3) どおり `accuracy` に揃え、各水準が別のビンから始まるようにした。
+  - **数値への影響**: `catdap2` (`pool` 0 / 1)、`target_summary`、`target_analysis`、`profile`、
+    `error_analysis`、slice discovery、AIC calibration の自動ビンと ΔAIC が変わりうる。整数で
+    コード化した列で差が大きい。同梱データの数値列 28 件では 7 件が変化した
+    (例: heart の `cp` は -35.84 → -82.54、`restecg` は 0.00 → -6.11、`chol` は
+    -54.83 → -43.08)。R との照合テストの結果は変わらない。
+  - 境界値は、隣り合う観測値の中点になる (例: 1.0033 → 0.5)。観測値と境界が一致しない
+    ため、`catdap2` と `target_summary` の区間の解釈も一致する。
+- 回帰の `error_analysis` / `residual_label` / `abs_residual_pool` / `discover_error_slices` が、
+  残差に浮動小数点の誤差があるだけで `MemoryError` になる不具合を修正 (#188)。150 行のデータで
+  12 億個の初期ビンを作っていた。残差に欠損や無限大がある場合は、内容の分かる
+  `ValueError` を送出する。
+- `target_summary(...).to_html()` の見出しで列名を escape するよう修正 (#190)。HTML を含む列名が
+  そのまま出力されていた。
+- 連続目的変数の `plot_target` を修正 (#190)。matplotlib の `box` / `violin` が `bins=` を無視して
+  いた。`hist` の凡例に欠損値の群が表示されなかった。
+- ドキュメントサイトのチュートリアルに、実行結果の表とグラフが表示されていなかった問題を修正。
+  サイトのビルド時に notebook を実行する。
+- `error_analysis` に `y_true` / `y_pred` / `y_proba` を列名で渡したとき、その列自体を要因の候補から
+  除くよう修正 (#192)。これらの列が `feature_ranking` の上位を占め、本来の要因を隠していた。
+- `AICMeasure` のエラー文と文書を、`pysubgroup<2` を案内するよう修正 (#195)。API が変わった
+  pysubgroup 2 を入れた環境で、インストール済みなのに再インストールを促していた。
+- Windows で、他のプログラムが開いているレポートを `to_html(path)` で上書きすると
+  `PermissionError` になる不具合を修正 (#194)。最長 2 秒待って再試行する。書き込みに失敗したときは
+  一時ファイルを残さない。
+- 箱ひげ図が、対応下限の matplotlib 3.7 / 3.8 で `TypeError` になる不具合を修正 (#192)。
+
 ## [0.14.0] — 2026-06-07
 
 ### Added
