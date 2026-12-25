@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `catdap2` の `pool=0` を `pool=1` の別名と定義した (H-0029, #186)。結果は変わらない。R の
   `pool = 0` は等間隔の区間を保つが、pycatdap の `pool=0` は保たない。`pool=1` を既定とする
   説明も直した(`pool` を省略すると全ての列をカテゴリとして扱う)。
+- `catdap2` の部分集合の探索と `discover_error_slices` を速くした (#211)。列の組み合わせの集計で、
+  行ごとの処理をなくした。結果は変わらない。組み合わせる列の全てに値がある行が 1 つもないときの
+  `ValueError` は、理由が分かる文にした。
 - 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
   自動では上げない。
 
