@@ -9,26 +9,28 @@ AIC-based interestingness as a pysubgroup-compatible quality function,
 `pycatdap.measures.AICMeasure`, so you can drive pysubgroup's search with the
 same ΔAIC criterion pycatdap's native `discover_error_slices` uses.
 
-!!! info "Status (what this page covers)"
-    `AICMeasure` ships as of this release (H-0018, [issue #31](https://github.com/nbx-liz/pycatdap/issues/31)).
-    pysubgroup is an **optional** dependency. The measure is designed for
-    pysubgroup's `BeamSearch` / `SimpleDFS`; see
-    [Scope](#scope-beamsearch-simpledfs-not-apriori) for why Apriori / DFS are
-    out of scope.
+`AICMeasure` works with pysubgroup 0.x and with pysubgroup 2, and gives the same
+qualities with both. The two versions differ in how you write a search, so this
+page shows each example twice.
 
 ## Install
 
 ```bash
-pip install "pysubgroup<2"
+pip install pysubgroup
 ```
 
-pysubgroup 2 has a different API and is not supported yet
-([#195](https://github.com/nbx-liz/pycatdap/issues/195)).
+| | pysubgroup 0.x | pysubgroup 2 |
+| --- | --- | --- |
+| Python | 3.10 or later (as pycatdap) | 3.11 to 3.14 |
+| numpy | below 2 | 2 or later |
+| scikit-learn | 1.7.1 or later | 1.5 to 1.7 |
+| Tested with | 0.9.0 | 2.0.0 |
 
-pysubgroup is **not** bundled as a pycatdap extra on purpose: version 0.x pins
-`numpy<2.0.0`, and a packaging-level dependency would propagate that cap to
-every pycatdap install (pycatdap targets numpy 2.x). Installing pysubgroup
-explicitly keeps that constraint opt-in.
+To stay on 0.x, install `"pysubgroup<2"`.
+
+pysubgroup is **not** a pycatdap extra on purpose: its limits on numpy and
+scikit-learn would apply to every pycatdap install. Installing pysubgroup
+yourself keeps them to the environments that need it.
 
 Importing `pycatdap.measures` never requires pysubgroup; only
 `pycatdap.measures.AICMeasure` does. Accessing it without pysubgroup installed
@@ -36,36 +38,74 @@ raises an `ImportError` that gives the install command.
 
 ## Side-by-side example
 
+A data set where column `a` is informative about the binary target and column
+`b` is noise:
+
 ```python
 import numpy as np
 import pandas as pd
 import pysubgroup as ps
 import pycatdap
 
-# A dataset where column `a` is informative about the binary target and
-# column `b` is noise.
 rng = np.random.RandomState(0)
 n = 600
 a = rng.choice(["x", "y"], n)
 b = rng.choice(["p", "q"], n)
 target = ((a == "x") & (rng.rand(n) < 0.85)) | ((a == "y") & (rng.rand(n) < 0.15))
 df = pd.DataFrame({"a": a, "b": b, "target": target})
+pairs = [("a", "x"), ("a", "y"), ("b", "p"), ("b", "q")]
+```
 
-# --- pysubgroup search driven by AIC ---
+A pysubgroup search driven by AIC, with pysubgroup 2:
+
+<!-- snippet: if=pysubgroup>=2 -->
+```python
+task = ps.SubgroupDiscoveryTask(
+    df,
+    ps.BinaryTarget().fit(df, "target", True),
+    [ps.Condition(column, "eq", value) for column, value in pairs],
+    pycatdap.measures.AICMeasure(),        # <-- AIC as the quality function
+    result_set_size=4,
+    depth=2,
+)
+for quality, rule in ps.BeamSearch().execute(task):
+    print(f"{quality:.3f}", sorted(f"{c.feature}={c.value}" for c in rule.conditions))
+```
+
+```text title="Output"
+322.537 ['a=x']
+322.537 ['a=y']
+125.590 ['a=x', 'b=q']
+108.472 ['a=y', 'b=p']
+```
+
+The same search with pysubgroup 0.x:
+
+<!-- snippet: if=pysubgroup<2 -->
+```python
 task = ps.SubgroupDiscoveryTask(
     df,
     ps.BinaryTarget("target", True),
-    ps.create_selectors(df, ignore=["target"]),
-    result_set_size=5,
+    [ps.EqualitySelector(column, value) for column, value in pairs],
+    result_set_size=4,
     depth=2,
     qf=pycatdap.measures.AICMeasure(),     # <-- AIC as the quality function
 )
-result = ps.BeamSearch().execute(task)
-for quality, subgroup in result.to_descriptions():
-    print(f"{quality:8.3f}  {subgroup}")
-# The informative column `a` tops the ranking; `b` only appears (weakly)
-# in conjunctions.
+for quality, subgroup in ps.BeamSearch().execute(task).to_descriptions():
+    print(f"{quality:.3f}", sorted(str(s) for s in subgroup.selectors))
 ```
+
+```text title="Output"
+322.537 ["a=='y'"]
+322.537 ["a=='x'"]
+125.590 ["a=='x'", "b=='q'"]
+108.472 ["a=='y'", "b=='p'"]
+```
+
+The informative column `a` tops the ranking; `b` only appears in conjunctions.
+pysubgroup can also create the conditions for you: `ps.generate_conditions` in
+2, `ps.create_selectors` in 0.x. With 0.x, a longer result list can also contain
+the subgroup without a condition, which is the whole data set.
 
 The same signal, via pycatdap's native API:
 
@@ -87,9 +127,10 @@ score candidate subgroups by ΔAIC.
 
 ## How the bridge works
 
-pysubgroup's binary-target quality functions receive, per candidate subgroup,
-the dataset totals `(N, P)` (rows, positives) and the subgroup counts `(n, p)`.
-`AICMeasure` turns those into the 2×2 contingency table of **target** against
+For each candidate subgroup, `AICMeasure` takes the dataset totals `(N, P)`
+(rows, positives) and the subgroup counts `(n, p)` from pysubgroup: from its
+cached statistics in 0.x, from the fitted target and the coverage mask in 2. It
+turns those into the 2×2 contingency table of **target** against
 **subgroup membership**
 
 |              | target = positive | target = negative      |
@@ -104,19 +145,19 @@ pysubgroup **maximises** quality, while ΔAIC is **negative** for an informative
 split, so the returned quality is `-ΔAIC` — higher means more informative. An
 empty subgroup yields `nan` (matching pysubgroup's own `StandardQF`).
 
-## Scope: BeamSearch / SimpleDFS, not Apriori
+## Which searches to use
 
 `AICMeasure` implements `evaluate` only; it deliberately does **not** provide
 `optimistic_estimate`. ΔAIC has no sound optimistic upper bound (pycatdap's own
 slice discovery prunes by support, not ΔAIC — see HISTORY `H-0014 §C`), so an
-estimate would make pruning-based algorithms unsound.
+estimate would make pruning unsound. Use a search that works without a bound:
 
-| pysubgroup algorithm | uses `optimistic_estimate`? | works with `AICMeasure`? |
-| -------------------- | :-------------------------: | :----------------------: |
-| `BeamSearch`         | no                          | ✅ yes                   |
-| `SimpleDFS`          | no                          | ✅ yes                   |
-| `Apriori`            | yes                         | ❌ no                    |
-| `DFS`                | yes                         | ❌ no                    |
+| Search | pysubgroup 0.x | pysubgroup 2 |
+| --- | --- | --- |
+| `BeamSearch` | ✅ | ✅ |
+| `SimpleDFS` | ✅ exhaustive | not available |
+| `DFS` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without a bound, nothing is pruned |
+| `Apriori` | ❌ needs `optimistic_estimate` | ✅ exhaustive: without a bound, nothing is pruned |
 
-Use `BeamSearch` (or `SimpleDFS`) — they evaluate every candidate and need no
-bound.
+In pysubgroup 2 the target must be a fitted `BinaryTarget`. Another kind of
+target raises a `TypeError`, and an unfitted one a `ValueError`.

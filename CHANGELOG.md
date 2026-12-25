@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `pycatdap.measures.AICMeasure` が pysubgroup 2 でも使えるようになった (H-0030, #195)。0.x での値と
+  使い方は変わらない。どちらの版でも同じ品質値(`-ΔAIC`)を返す。
+
 ### Changed
 
 - `detect_drift` の `drift_ranking` を ΔAIC の昇順にした (H-0028, #187)。差の証拠が強い列が先頭に

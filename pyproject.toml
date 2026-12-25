@@ -178,8 +178,8 @@ module = [
 ]
 ignore_missing_imports = true
 
-# The pysubgroup bridge subclasses an untyped base class
-# (``SimplePositivesQF``). pysubgroup ships no stubs, so under --strict the
+# The pysubgroup bridge subclasses an untyped base class (``QualityFunction``
+# or ``SimplePositivesQF``). pysubgroup may be absent, so under --strict the
 # base resolves to ``Any``; allow subclassing it in this one module only.
 [[tool.mypy.overrides]]
 module = ["pycatdap.measures._pysubgroup"]

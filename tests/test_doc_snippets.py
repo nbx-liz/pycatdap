@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
+from importlib import metadata
 from pathlib import Path
 from types import ModuleType
 
@@ -64,3 +66,38 @@ def test_failing_example_is_an_error_and_skip_is_honoured(tmp_path: Path) -> Non
         doc_snippets.check_page(page)
     page.write_text("<!-- snippet: skip -->\n```python\n1 / 0\n```\n", encoding="utf-8")
     assert doc_snippets.check_page(page) == []
+
+
+def test_versioned_example_runs_only_with_that_version(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    major = int(metadata.version("numpy").split(".")[0])
+    block = "<!-- snippet: if={} -->\n```python\n1 / 0\n```\n"
+    for other in (f"numpy<{major}", f"numpy>={major + 1}", "no-such-package>=1"):
+        page.write_text(block.format(other), encoding="utf-8")
+        assert doc_snippets.check_page(page) == []
+    page.write_text(block.format(f"numpy>={major}"), encoding="utf-8")
+    with pytest.raises(AssertionError, match="ZeroDivisionError"):
+        doc_snippets.check_page(page)
+
+
+def test_unreadable_version_condition_is_an_error(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(
+        "<!-- snippet: if=numpy is 2 -->\n```python\n1\n```\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="numpy is 2"):
+        doc_snippets.check_page(page)
+
+
+def test_pysubgroup_page_runs_the_example_of_the_installed_version() -> None:
+    """The search example exists once per version, and exactly one of them runs."""
+    text = (doc_snippets.ROOT / "docs/interop/pysubgroup.md").read_text("utf-8")
+    searches = [s for s in doc_snippets.parse(text) if "AICMeasure()" in s.code]
+    if doc_snippets.missing_requirements(text):
+        assert not os.environ.get("PYCATDAP_PYSUBGROUP_MAJOR")
+        assert searches == []
+        return
+    major = int(metadata.version("pysubgroup").split(".")[0])
+    assert len(searches) == 1
+    assert ("EqualitySelector" in searches[0].code) == (major == 0)
+    assert searches[0].expected

@@ -58,7 +58,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 | Version | テーマ | 主要 Issue | Change Gate | 状態 |
 |---|---|---|---|---|
-| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 2 対応 | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195) | 要(公開 API) | 🟡 planned |
+| v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 0.x と 2 の両対応(H-0030) | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195) | 要(公開 API) | 🟡 planned |
 
 注(改訂):
 - v0.11.0 / v0.12.0 は 2026-05-28 レビューで分割予定だったが、最終的に **Phase L は

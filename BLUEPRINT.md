@@ -147,7 +147,8 @@ pycatdap/
     ├── _registry.py        # register / get / list_measures
     ├── _aic.py             # ΔAIC measure (compute_delta_aic wrapper)
     ├── _cramers_v.py       # pure-numpy Cramér's V
-    └── _mutual_info.py     # pure-numpy mutual information (nats)
+    ├── _mutual_info.py     # pure-numpy mutual information (nats)
+    └── _pysubgroup.py      # AICMeasure（pysubgroup 0.x / 2、任意依存。H-0018 / H-0030）
 ```
 
 ---
@@ -1022,6 +1023,14 @@ m = pycatdap.association_matrix(df, measure="my_measure")   # 登録済みなら
 `association_matrix` の dispatch:
 - `measure="aic"`: 既存の `target_summary` 経由 (continuous response も H-0005 regression AIC で動作)
 - それ以外: 両列を `pd.qcut` で binning(NaN は `_missing_` カテゴリに畳む)→ crosstab → measure callable
+
+`AICMeasure`（H-0018、H-0030）は、pysubgroup の二値 target 用の品質関数である。品質値は、target と
+部分集合の所属の 2×2 表に対する `-ΔAIC`。空の部分集合は `nan`。
+
+- pysubgroup 0.x と 2 の両方で、同じ名前と同じ値で使える。基底クラスと `evaluate` の引数は、入っている
+  pysubgroup の版で決まる(0.x は `SimplePositivesQF`、2 は `QualityFunction`)。
+- `optimistic_estimate` は持たない。ΔAIC には正しい上界がないため、上界を必要としない探索で使う。
+- pysubgroup は extra にせず、`AICMeasure` を参照したときだけ import する。ない場合は `ImportError`。
 
 ---
 

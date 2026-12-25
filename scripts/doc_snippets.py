@@ -9,6 +9,8 @@ standard output of that block.
 A page can opt out of parts with an HTML comment on the line above a fence:
 
 * ``<!-- snippet: skip -->`` skips the next Python block.
+* ``<!-- snippet: if=pysubgroup<2 -->`` runs the next Python block only when
+  that version of the package is installed.
 * ``<!-- snippet: requires=sklearn -->`` anywhere in the page names a package
   the page needs. The page is skipped when it is missing.
 
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.metadata
 import importlib.util
 import io
 import os
@@ -33,12 +36,15 @@ import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
+from packaging.requirements import Requirement
+
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = "<!-- snippet: skip -->"
 _FENCE = re.compile(
     r"^(?P<indent>[ ]*)```(?P<info>[^\n`]*)\n(?P<body>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
+_CONDITION = re.compile(r"<!-- snippet: if=(.*?) -->\s*\Z")
 _REQUIRES = re.compile(r"<!-- snippet: requires=([\w,]+) -->")
 
 
@@ -69,6 +75,17 @@ def missing_requirements(text: str) -> list[str]:
     return [n for n in requirements(text) if importlib.util.find_spec(n) is None]
 
 
+def _is_installed(condition: str) -> bool:
+    """Return whether a package is installed in the version asked for."""
+    # An unreadable condition raises InvalidRequirement, a ValueError.
+    wanted = Requirement(condition)
+    try:
+        installed = importlib.metadata.version(wanted.name)
+    except importlib.metadata.PackageNotFoundError:
+        return False
+    return wanted.specifier.contains(installed, prereleases=True)
+
+
 def parse(text: str) -> list[Snippet]:
     """Extract the runnable Python blocks of a page."""
     fences = list(_FENCE.finditer(text))
@@ -77,6 +94,9 @@ def parse(text: str) -> list[Snippet]:
         if fence["info"].strip().split(" ")[0] != "python":
             continue
         if text[: fence.start()].rstrip().endswith(SKIP):
+            continue
+        condition = _CONDITION.search(text, 0, fence.start())
+        if condition and not _is_installed(condition[1]):
             continue
         expected, span = None, None
         if i + 1 < len(fences):

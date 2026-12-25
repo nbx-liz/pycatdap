@@ -104,8 +104,12 @@ jobs:
         run: uv run --no-sync pytest tests/ -m "not slow" --no-cov -q
 
   interop:
-    name: Interop (pysubgroup)
+    name: Interop (pysubgroup ${{ matrix.pysubgroup }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pysubgroup: ["0", "2"]
 
     steps:
       - uses: actions/checkout@v7
@@ -115,15 +119,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      # pysubgroup 0.x requires numpy<2, so it can never be part of the lock file.
+      # 0.x requires numpy<2 and 2 requires scikit-learn<1.8, so pysubgroup is
+      # not part of the lock file.
       - name: Install pysubgroup
         run: |
           uv sync --frozen --dev --extra plot --extra plotly
-          uv pip install "pysubgroup<2"
+          uv pip install "pysubgroup==${{ matrix.pysubgroup }}.*"
+          uv pip show pysubgroup
 
+      # The variable turns a skip of the tests for this version into a failure.
       - name: Test the bridge and its documentation
+        env:
+          PYCATDAP_PYSUBGROUP_MAJOR: ${{ matrix.pysubgroup }}
         run: >-
-          uv run --no-sync pytest --no-cov -q
+          uv run --no-sync pytest --no-cov -q -rs
           tests/test_measures_pysubgroup.py tests/test_doc_snippets.py
           tests/test_docstring_examples.py
 

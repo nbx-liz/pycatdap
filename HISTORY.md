@@ -5000,7 +5000,7 @@ R の `catdap` では `pool = 0` は等間隔の区間を保つので、R の利
 ## 2026-12-25: `AICMeasure` を pysubgroup 0.x と 2 の両方で使えるようにする
 
 - ID: `H-0030`
-- Status: `proposed`
+- Status: `accepted`
 - Scope: `API | interop | docs`
 - Related: H-0018、`BLUEPRINT.md` §5.11、[#195](https://github.com/nbx-liz/pycatdap/issues/195)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
 
@@ -5114,9 +5114,10 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 
 ### Decision
 
-- Date: 未定
-- Result: 未定
-- Notes: 両方の版に対応する方針は、maintainer が #204 で決定済み。
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: 両方の版に対応する方針は、maintainer が #204 で決定。Proposal は lizy-reviewer の 2 回目で
+  APPROVE(#216)。
 
 ### Migration
 
