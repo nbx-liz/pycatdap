@@ -5122,3 +5122,133 @@ pysubgroup 2.0.0 は API を作り直した版で、`AICMeasure` の基底クラ
 ### Migration
 
 不要。0.x を使うコードはそのまま動く。
+
+## 2026-12-25: pandas の最低バージョンを 2.2.1 に上げる
+
+- ID: `H-0031`
+- Status: `proposed`
+- Scope: `build | CI | docs`
+- Related: H-0009、H-0027、[#213](https://github.com/nbx-liz/pycatdap/issues/213)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Purpose
+
+pycatdap が宣言する最低バージョンの numpy と pandas で、テストが全て成功するようにする。それを
+CI で確かめ続ける。
+
+### Context
+
+`pyproject.toml` は `numpy>=1.24` と `pandas>=2.0` を宣言している。CI のジョブ
+`Quality (lowest-direct deps)` は `uv sync --frozen --dev --resolution lowest-direct` で入れるが、
+`--frozen` は `uv.lock` の版をそのまま入れるので、最低バージョンを試していなかった(実際は
+numpy 2.2.6 と pandas 2.3.3)。
+
+`develop` の `463529e` を Python 3.10、numpy 1.24.1、pandas 2.0.0 で試すと、3 件のテストが失敗した
+(`test_zero_row_dataframe_returns_all_nan_matrix`、`test_all_nan_column_yields_nan_cell`、
+`test_shifted_column_is_most_discriminative`)。原因は 2 つで、どちらも古い pandas の動作による。
+最初の 2 件が 1、最後の 1 件が 2 に当たる。
+
+1. 値が 1 つもない数値列に対する `pd.qcut` が `IndexError` になり、`association_matrix` が失敗する。
+2. 結果の表の文字列の列を値と比較すると `ValueError: buffer source array is read-only` になる。
+   結果の表は書き込み禁止にしている(H-0009)が、古い pandas は書き込み禁止の object 列を比較できない。
+   `target_analysis().ranking`、`error_analysis().feature_ranking`、`compare_cohorts().summary` で
+   起きる。公開済みの 1.0.0 でも起きる。
+
+| pandas | 結果の表の比較 | 値のない列の `pd.qcut` |
+|---|---|---|
+| 2.0.0、2.0.3、2.1.0 | `ValueError` | `IndexError` |
+| 2.2.0 | `ValueError` | 動く |
+| 2.2.1、2.2.2 | 動く | 動く |
+
+同じソースのまま、下限だけを `pandas>=2.2.1` に変え、Python 3.10 で直接の依存を最低バージョンに
+して `slow` を含む全てのテストを実行した。失敗はなかった。
+
+| 環境(numpy 1.24.0、pandas 2.2.1、matplotlib 3.7.0、pytest 8.0.0) | 成功 | skip |
+|---|---|---|
+| パッケージと `dev` グループ(CI のジョブと同じ) | 1,426 | 118 |
+| さらに statsmodels 0.14.0、Plotly 5.20.0、Jinja2 3.1.0 | 1,588 | 43 |
+
+### Proposal
+
+1. `pyproject.toml` の `pandas>=2.0` を `pandas>=2.2.1` にする。`numpy>=1.24` と、extra と開発用の
+   依存は変えない。`uv.lock` は、pycatdap 自身の宣言を写した行だけを更新し、固定した版は変えない。
+2. CI の `Quality (lowest-direct deps)` は、`uv.lock` を使わず、パッケージと `dev` グループだけを
+   `uv pip install --resolution lowest-direct` で入れる。`uv sync` は使わない。全ての extra と
+   グループをまとめて解決し、numpy が 1.24.0 ではなく 1.24.1 になるためである(seaborn 0.13.0 が
+   1.24.0 を除外している)。
+3. 同じジョブに検査を加える。インストールしたパッケージのメタデータから extra 以外の依存を読み、
+   入っている版が宣言した下限と等しくなければ失敗する。読んだ依存が numpy と pandas の 2 つでない
+   とき(片方だけ欠けているときを含む)と、下限(`>=`)が読めない依存があるときも失敗する。必須の
+   依存を増減するときは、この検査も変える。
+4. その後のテストは、入れた環境を変えずに実行する(`uv run` による再同期をしない)。
+5. 実行時に pandas の版を調べる処理は加えない。版の制約は pip などのインストーラに任せる。
+6. 依存の下限の引き上げは、Python の対応版を外すこと(H-0027)と同じ扱いにする。マイナーリリースで
+   行い、CHANGELOG に記載する。これをバージョニング方針に書く。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `pyproject.toml`、`uv.lock` | pandas の下限 |
+| `.github/workflows/ci.yml` | `Quality (lowest-direct deps)` のインストール、検査、テストの実行 |
+| `scripts/` と `tests/` | 版の検査のスクリプトとそのテスト。3 つの結果の表を文字列の列で絞り込む回帰テスト。値のない数値列を含む `association_matrix` は、上の最初の 2 件のテストが確かめている |
+| `docs/getting-started/installation.md` | 必要な numpy と pandas の版 |
+| `docs/project/versioning.md` | マイナーリリースでできる変更に、依存の下限の引き上げを加える |
+| `CHANGELOG.md` | `Changed` に、下限の変更と理由 |
+| `PLAN.md`、`docs/project/roadmap.md` の v1.1.0 の行 | H-0031 を加える |
+
+`src/pycatdap/` は変えない。
+
+CI で試し続けるのは、Python 3.10 で numpy、pandas と `dev` グループを最低バージョンにした場合だけで
+ある。次は対象外とする。
+
+- extra(statsmodels、Plotly、Jinja2、scikit-learn、seaborn)の下限
+- 間接的な依存の下限
+- Python 3.11 以上での最低バージョン
+
+### Compatibility
+
+- 公開 API、計算の結果、結果の表の書き込み禁止(H-0009)は変わらない。
+- pandas 2.0.0 から 2.2.0 の環境では、pycatdap 1.1.0 を入れると pandas も上がる。pandas をその範囲に
+  固定した環境には 1.1.0 を入れられない。1.0.0 は使い続けられるが、上の表のとおり不具合は残る。
+  2.2.0 で残るのは結果の表の比較だけで、値のない列の `pd.qcut` は動く。
+- 対応する Python の版(3.10 から 3.13)は変わらない。どの版にも 2.2.1 以上の pandas がある。CI は
+  `uv.lock` の版として、3.10 で 2.3.3、3.11 以上で 3.0.1 を使っている。
+- `pandas>=2.0` を宣言するパッケージ(LizyML など)とは一緒に入れられる。
+
+### Alternatives Considered
+
+- **A1: `pandas>=2.0` のまま、コードで対処する** — `association_matrix` は値のない列を先に除けば直る。
+  結果の表は、古い pandas でだけ文字列の列を書き込み可にする必要があり、H-0009 の保証が版によって
+  変わる。却下(maintainer の決定、#213)。
+- **A2: 結果の表の書き込み禁止をやめる** — 全ての版で H-0009 の保証がなくなる。却下。
+- **A3: `pandas>=2.2` にする** — 2.2.0 では結果の表の比較が失敗する。却下。
+- **A4: numpy の下限も上げる** — 1.24.0 で全てのテストが成功するので、理由がない。却下。
+
+### Acceptance Criteria
+
+1. インストールしたパッケージのメタデータで、extra 以外の依存が `numpy>=1.24` と `pandas>=2.2.1` の
+   2 つになる。
+2. `uv.lock` の差分が pycatdap 自身の pandas の宣言だけで、`uv lock --check` が成功する。
+3. CI の `Quality (lowest-direct deps)` のログで numpy 1.24.0 と pandas 2.2.1 を確かめられ、`tests/` の
+   全てのテストが成功する。
+4. 版の検査は、下限と違う版が入った環境、依存を 1 つも読めない場合、numpy だけが欠けた場合、pandas
+   だけが欠けた場合、下限を読めない依存がある場合に失敗する。それぞれをテストで確かめる。実装の PR で、
+   変更前のジョブのインストール方法(`--frozen`)による環境で失敗することを記録する。
+5. 3 つの結果の表(`target_analysis().ranking`、`error_analysis().feature_ranking`、
+   `compare_cohorts().summary`)を変数名の列で絞り込む回帰テストがあり、pandas 2.2.1 で成功し、
+   pandas 2.2.0 では 3 つとも `ValueError: buffer source array is read-only` で失敗する。2.2.0 は宣言に
+   合わず通常の方法では入らないので、使い捨ての仮想環境に条件 3 と同じ方法で入れた後、
+   `uv pip install --no-deps "pandas==2.2.0"` で置き換えて試す。2 つの版での結果を実装の PR に記録する。
+6. `docs/getting-started/installation.md` の版が `pyproject.toml` と一致することを、テストで確かめる。
+
+### Decision
+
+- Date: 未定
+- Result: 未定
+- Notes: `pandas>=2.2.1` に上げることと CI のジョブを直すことは、maintainer が #213 で決定。
+
+### Migration
+
+pandas 2.2.1 以上に上げる。コードの変更は不要。
