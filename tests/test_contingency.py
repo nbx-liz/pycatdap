@@ -6,7 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import pycatdap
 from pycatdap._contingency import build_crosstab, build_multidim_crosstab
+from pycatdap.datasets import load_titanic
 
 # ---------------------------------------------------------------------------
 # build_crosstab
@@ -174,3 +176,127 @@ class TestBuildMultidimCrosstab:
         original = multi_df.copy()
         build_multidim_crosstab(multi_df, "Y", ["X1", "X2"])
         pd.testing.assert_frame_equal(multi_df, original)
+
+
+# ---------------------------------------------------------------------------
+# Composite labels are built column by column (#211)
+# ---------------------------------------------------------------------------
+
+
+def _row_by_row(
+    data: pd.DataFrame, response: str, names: list[str]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """The tabulation before #211, which joined the labels of each row."""
+    subset = data[[response, *names]].dropna()
+    composite = subset[names].astype(str).agg("\x1f".join, axis=1)
+    table = pd.crosstab(subset[response].to_numpy(), composite.to_numpy())
+    cross = table.to_numpy(dtype=np.float64)
+    return cross, cross.sum(axis=1), cross.sum(axis=0), int(cross.sum())
+
+
+@pytest.fixture(scope="module")
+def many_types() -> pd.DataFrame:
+    rng = np.random.default_rng(0)
+    n = 400
+    frame = pd.DataFrame(
+        {
+            "y": rng.choice(["no", "yes"], n),
+            "text": rng.choice(["b", "a", "10", "9", "é"], n),
+            "integer": rng.integers(-2, 11, n),
+            "decimal": rng.integers(0, 4, n) / 2,
+            "flag": rng.random(n) < 0.5,
+            "level": pd.Categorical(
+                rng.choice(["low", "high"], n), categories=["low", "mid", "high"]
+            ),
+            "day": pd.Timestamp("2026-01-01")
+            + pd.to_timedelta(rng.integers(0, 3, n), "D"),
+            # each label starts another one, and "\t" sorts before the separator
+            "prefix": rng.choice(["", "a", "a\t", "ab"], n),
+        }
+    )
+    frame["gaps"] = frame["text"].where(rng.random(n) < 0.8)
+    frame["number_gaps"] = frame["integer"].where(rng.random(n) < 0.8)
+    return frame
+
+
+class TestCompositeLabels:
+    """The tables stay identical, in the same order of rows and columns."""
+
+    @pytest.mark.parametrize(
+        "names",
+        [
+            ["text", "integer"],
+            ["integer", "text"],
+            ["decimal", "flag"],
+            ["level", "day"],
+            ["prefix", "text"],
+            ["prefix", "prefix"],
+            ["gaps", "number_gaps"],
+            ["text", "flag", "level", "number_gaps"],
+        ],
+        ids="-".join,
+    )
+    def test_same_tables_as_joining_each_row(
+        self, many_types: pd.DataFrame, names: list[str]
+    ) -> None:
+        expected = _row_by_row(many_types, "y", names)
+        result = build_multidim_crosstab(many_types, "y", names)
+        for got, want in zip(result[:3], expected[:3], strict=True):
+            np.testing.assert_array_equal(got, want)
+        assert result[3] == expected[3]
+        assert result[0].shape[1] > 3
+
+    @pytest.mark.parametrize("character", ["", " ", ",", "|", "_", "\t"])
+    def test_labels_are_not_merged_across_columns(self, character: str) -> None:
+        """("a", "b c") and ("a b", "c") are different categories."""
+        df = pd.DataFrame(
+            {
+                "y": [0, 1],
+                "p": ["a", f"a{character}b"],
+                "q": [f"b{character}c", "c"],
+            }
+        )
+        cross, *_ = build_multidim_crosstab(df, "y", ["p", "q"])
+        assert cross.shape == (2, 2)
+
+    def test_no_call_per_row(
+        self, many_types: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A row-wise agg took nearly all the time of a search over subsets."""
+
+        def refuse(*args: object, **kwargs: object) -> None:
+            pytest.fail("row-wise call")
+
+        monkeypatch.setattr(pd.DataFrame, "agg", refuse)
+        monkeypatch.setattr(pd.DataFrame, "apply", refuse)
+        assert build_multidim_crosstab(many_types, "y", ["text", "flag"])[3] == 400
+
+    def test_no_complete_row_raises(self) -> None:
+        df = pd.DataFrame({"y": ["a", "b"], "p": ["u", None], "q": [None, "s"]})
+        with pytest.raises(ValueError, match="no row has a value in every column"):
+            build_multidim_crosstab(df, "y", ["p", "q"])
+
+
+def test_catdap2_subsets_are_unchanged() -> None:
+    """Scores of the subset search before #211."""
+    result = pycatdap.catdap2(load_titanic(), response_name="Survived")
+    assert [(s.variables, s.n_categories) for s in result.subsets] == [
+        (("Sex",), 2),
+        (("Class",), 4),
+        (("Age",), 2),
+        (("Sex", "Class"), 8),
+        (("Sex", "Age"), 4),
+        (("Class", "Age"), 7),
+        (("Sex", "Class", "Age"), 14),
+    ]
+    assert [s.aic for s in result.subsets] == pytest.approx(
+        [
+            -432.46883827887814,
+            -174.90136137510308,
+            -17.56060102809488,
+            -591.7237396232322,
+            -450.6808968636892,
+            -223.6906944103648,
+            -645.962215240067,
+        ]
+    )
