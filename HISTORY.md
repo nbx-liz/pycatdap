@@ -4801,7 +4801,8 @@ Gate-category: none
 基準が `|delta_aic|` の降順である。ΔAIC が正の列は「差があるという証拠がない」列なので、
 大きな正の値が上位に入り、文書の意図と逆になる。
 
-`load_german_credit` の前半 500 行と、`duration` に 6 を足した後半 500 行を比べた実測:
+`load_german_credit()` から目的変数の `class` を除いた 20 列で、前半 500 行と、`duration` に 6 を
+足した後半 500 行を比べた実測(ΔAIC が負の列は 3 件):
 
 | 順位 | 現在(`\|delta_aic\|` 降順) | 変更後(`delta_aic` 昇順) |
 |---|---|---|
@@ -4817,7 +4818,7 @@ Gate-category: none
 ### Proposal
 
 1. `detect_drift` は `drift_ranking` を `delta_aic` の昇順で返す。`compare_cohorts(...).summary` と
-   同じ行の順序になる。
+   同じ行の順序になる。index は並べ替えた後の順に 0 から振り直す(振り直すこと自体は現在と同じ)。
 2. 列の構成(`variable` / `delta_aic`)、各列の値、行の数は変えない。ΔAIC が 0 以上の列も
    従来どおり含める。
 3. `CohortComparison.response_delta` の順序(`|shift|` の降順)は変えない。`shift` は
@@ -4839,30 +4840,34 @@ Gate-category: none
   コードだけである。`head(n)` で上位 n 件を取る、または行番号で参照するコードは結果が変わる。
 - `delta_aic < 0` で絞り込むコードでは、選ばれる列は変わらず、順序も変わらない(負の値だけなら
   絶対値の降順と昇順は一致する)。ただし ΔAIC が等しい列どうしの順序は保証しない。
-- 安定性ポリシー(H-0027)では、文書化した動作(drift が最も大きい列が先頭)に実装を合わせる
-  不具合修正として扱う。順序は利用者から見えるため、patch ではなく v1.1.0 に入れ、CHANGELOG の
-  `Changed` に記載する。
+- 絞り込んだ結果でも **index のラベルは変わる**。上の実測では `[0, 1, 3]` が `[0, 1, 2]` になる。
+  `.loc[3]` のようにラベルで行を取るコード、ラベルを保存して後で照合するコードは影響を受ける。
+- 現在の順序(`|delta_aic|` の降順)は `DriftReport` の docstring に明記されているので、これは
+  文書化した順序の変更である。安定性ポリシー(`docs/project/versioning.md`)に、結果の行の順序の
+  変更をどの版で行うかの定めはない。v1.1.0 に入れるのは maintainer の決定(#187、#204)による。
+  CHANGELOG の `Changed` に記載する。
 
 ### Alternatives Considered
 
 - **A1: 引数 `sort_by=` を追加し、既定は現状のままにする** — 誤解を招く順序が既定として残る。却下。
 - **A2: ΔAIC が 0 以上の列を結果から除く** — 行が減り、全列の値を見る用途を壊す。却下。
-- **A3: v2.0 まで待ち、その間は警告を出す** — 正しく使っている利用者にも毎回警告が出る。文書の
-  意図に合わせる修正であり、待つ利点が小さい。却下。
+- **A3: v2.0 まで待ち、その間は警告を出す** — 正しく使っている利用者にも毎回警告が出る。その間、
+  証拠のない列が上位に並ぶ順序も残る。却下。
 - **A4: 文書だけで注意する(v1.0.0 の状態)** — 文書を読まない利用者は、証拠のない列を drift と
   誤解する。却下。
 
 ### Acceptance Criteria
 
 1. `drift_ranking["delta_aic"]` が昇順である。
-2. 正の大きな ΔAIC を持つ列と、絶対値がそれより小さい負の ΔAIC を持つ列がある入力で、負の列が
-   先に並ぶ。このテストは変更前の実装で失敗する。
+2. 正の大きな ΔAIC を持つ列と、絶対値がそれより小さい負の ΔAIC を持つ列がある入力(Context の
+   `class` を除いた German Credit)で、負の列が先に並ぶ。このテストは変更前の実装で失敗する。
 3. 同じ入力で、`drift_ranking` の列の集合と各列の値が変更前と一致し、行の順序が
-   `compare_cohorts(...).summary` と一致する。
+   `compare_cohorts(...).summary` と一致する。index は 0 からの連番である。
 4. `response_delta` が引き続き `|shift|` の降順である。
 5. docstring、`BLUEPRINT.md`、`docs/how-to/detect-drift.md` に `|delta_aic|` の降順という記述が
    残っていない。
-6. CHANGELOG に、順序の変更と影響を受ける使い方がある。
+6. CHANGELOG に、順序の変更と、影響を受ける使い方(`head(n)`、行番号、index のラベル)がある。
+7. Migration のコードが、ΔAIC の等しい列がない入力で、変更前と同じ順序と index のラベルを返す。
 
 ### Decision
 
@@ -4875,9 +4880,13 @@ Gate-category: none
 ```python
 report = detect_drift(train, prod)
 
-# Unchanged: the columns with evidence of drift
+# The columns with evidence of drift: same columns and order, new index labels
 report.drift_ranking.query("delta_aic < 0")
 
-# Only if the previous order is needed
-report.drift_ranking.sort_values("delta_aic", key=abs, ascending=False)
+# Only if the previous order and index labels are needed: sort the whole
+# ranking and reset its index, then filter
+previous = report.drift_ranking.sort_values(
+    "delta_aic", key=abs, ascending=False, ignore_index=True
+)
+previous.query("delta_aic < 0")
 ```
