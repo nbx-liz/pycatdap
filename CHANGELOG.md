@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `catdap2` の部分集合の探索と `discover_error_slices` を速くした (#211)。列の組み合わせの集計で、
   行ごとの処理をなくした。結果は変わらない。組み合わせる列の全てに値がある行が 1 つもないときの
   `ValueError` は、理由が分かる文にした。
+- 連続変数の区間分割 (`optimal_binning`、`catdap2` の `pool=0` と `pool=1`) を速くした (#214)。
+  区間を統合するたびに全ての組の表を計算し直す処理をなくした。結果は変わらない。
 - 開発: Dependabot の Python 依存の更新対象を `uv.lock` だけにした (#205)。`pyproject.toml` の下限は
   自動では上げない。
 
