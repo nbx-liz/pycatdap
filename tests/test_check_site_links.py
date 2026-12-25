@@ -35,6 +35,7 @@ def _site(root: Path, link: str) -> Path:
     [
         "../b%20c/",
         "../b%20c/index.html#part",
+        "absent/../../b%20c/index.html",
         "#part",
         "https://example.com/missing.ipynb",
         "mailto:someone@example.com",
@@ -45,7 +46,10 @@ def test_good_links_pass(tmp_path: Path, link: str) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("link", ["b.ipynb", "../reference/error.md", "../missing/"])
+@pytest.mark.parametrize(
+    "link",
+    ["b.ipynb", "../reference/error.md", "../missing/", "../b%20c/index.html/"],
+)
 def test_a_missing_page_fails(tmp_path: Path, link: str) -> None:
     result = _run(_site(tmp_path, link))
     assert result.returncode == 1

@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 
 class _Links(HTMLParser):
@@ -34,17 +34,20 @@ def problems(site: Path) -> list[str]:
     if not pages:
         return [f"{site}: no pages found"]
     found = []
+    root = "/site/"
     for page in pages:
+        address = root + quote(page.relative_to(site).as_posix())
         links = _Links()
         links.feed(page.read_text(encoding="utf-8"))
         for link in sorted(set(links.found)):
             url = urlsplit(link)
             if url.scheme or url.netloc or not url.path:
                 continue
-            target = page.parent / unquote(url.path)
-            if target.is_dir():
+            path = urljoin(address, url.path)  # resolves ".." as a browser does
+            target = site / unquote(path.removeprefix(root))
+            if path.endswith("/") or target.is_dir():
                 target /= "index.html"
-            if not target.is_file():
+            if not path.startswith(root) or not target.is_file():
                 found.append(f"{page.relative_to(site)}: {link}")
     return found
 
