@@ -13,6 +13,8 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from pycatdap.plot._contrast import text_color
+
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -939,6 +941,12 @@ def _build_confusion_matrix(
     return matrix, label_strs
 
 
+def _over_white(rgba: tuple[float, float, float, float]) -> list[float]:
+    """RGB colour that a colormap entry shows on the white axes background."""
+    alpha = rgba[3]
+    return [alpha * channel + 1.0 - alpha for channel in rgba[:3]]
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -1002,25 +1010,21 @@ def plot_confusion(
         ax.tick_params(axis="x", rotation=45)
 
     if show_values:
-        if normalize:
-            threshold = matrix[np.isfinite(matrix)].max() / 2.0 if matrix.size else 0.5
-            fmt = ".2f"
-        else:
-            threshold = matrix.max() / 2.0 if matrix.size else 0.0
-            fmt = ".0f"
+        fmt = ".2f" if normalize else ".0f"
+        middle = _over_white(image.cmap(0.5))
         for i in range(n):
             for j in range(n):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                color = "white" if value > threshold else "black"
+                cell = _over_white(image.cmap(image.norm(value)))
                 ax.text(
                     j,
                     i,
                     format(value, fmt),
                     ha="center",
                     va="center",
-                    color=color,
+                    color=text_color(cell, middle),
                     fontsize=9,
                 )
 

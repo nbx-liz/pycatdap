@@ -11,11 +11,14 @@ See :mod:`pycatdap.plot` for the canonical dispatcher.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+
+from pycatdap.plot._contrast import text_color
 
 if TYPE_CHECKING:
     import plotly.graph_objects as _go
@@ -871,6 +874,42 @@ def plot_missing(
 # ---------------------------------------------------------------------------
 
 
+_NUMBER = r"\s*\d*\.?\d+\s*"
+
+
+def _parse_color(text: str) -> list[float] | None:
+    """RGB channels from 0 to 1 of a hex, ``rgb()`` or ``rgba()`` colour."""
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", text):
+        return [int(text[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    if not re.fullmatch(rf"rgba?\({_NUMBER}(,{_NUMBER}){{2,3}}\)", text):
+        return None
+    red, green, blue, *rest = map(float, re.findall(r"\d*\.?\d+", text))
+    alpha = rest[0] if rest else 1.0
+    return [alpha * channel / 255 + 1.0 - alpha for channel in (red, green, blue)]
+
+
+def _cell_text_color(
+    colorscale: tuple[tuple[float, str], ...],
+    value: float,
+    matrix: npt.NDArray[np.float64],
+) -> str:
+    """Text colour for ``value`` on the colour that Plotly gives to its cell."""
+    low, high = float(np.nanmin(matrix)), float(np.nanmax(matrix))
+    # Plotly widens a range of zero width, so its cells get the middle colour.
+    position = (value - low) / (high - low) if high > low else 0.5
+    colors = [_parse_color(color) for _, color in colorscale]
+    rgb = [color for color in colors if color is not None]
+    if len(rgb) != len(colors):
+        # A colour given by name: assume the usual scale, from light to dark.
+        return "white" if position > 0.5 else "black"
+    stops = [stop for stop, _ in colorscale]
+    cell, middle = (
+        [float(np.interp(at, stops, [c[k] for c in rgb])) for k in range(3)]
+        for at in (position, 0.5)
+    )
+    return text_color(cell, middle)
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -895,20 +934,24 @@ def plot_confusion(
         y_true_arr, y_pred_arr, labels, normalize
     )
 
+    heatmap = go.Heatmap(
+        z=matrix,
+        x=label_strs,
+        y=label_strs,
+        colorscale=colorscale,
+        colorbar={"title": "proportion" if normalize else "count"},
+        hovertemplate="True: %{y}<br>Predicted: %{x}<br>value: %{z}<extra></extra>",
+    )
+
     annotations: list[dict[str, Any]] = []
     if show_values:
-        if normalize:
-            threshold = matrix[np.isfinite(matrix)].max() / 2.0 if matrix.size else 0.5
-            fmt = "{:.2f}"
-        else:
-            threshold = matrix.max() / 2.0 if matrix.size else 0.0
-            fmt = "{:.0f}"
+        fmt = "{:.2f}" if normalize else "{:.0f}"
         for i, true_lbl in enumerate(label_strs):
             for j, pred_lbl in enumerate(label_strs):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                color = "white" if value > threshold else "black"
+                color = _cell_text_color(heatmap.colorscale, value, matrix)
                 annotations.append(
                     {
                         "x": pred_lbl,
@@ -919,20 +962,7 @@ def plot_confusion(
                     }
                 )
 
-    fig = go.Figure(
-        data=[
-            go.Heatmap(
-                z=matrix,
-                x=label_strs,
-                y=label_strs,
-                colorscale=colorscale,
-                colorbar={"title": "proportion" if normalize else "count"},
-                hovertemplate=(
-                    "True: %{y}<br>Predicted: %{x}<br>value: %{z}<extra></extra>"
-                ),
-            )
-        ]
-    )
+    fig = go.Figure(data=[heatmap])
     title_suffix = " (normalized)" if normalize else ""
     fig.update_layout(
         title=f"Confusion matrix{title_suffix}",
