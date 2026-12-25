@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-25
+
+pysubgroup 2 に対応し、連続変数の区間分割と部分集合の探索を速くした。更新の前に確認する点は 2 つある。
+必要な pandas が 2.2.1 以上になり、`detect_drift` の `drift_ranking` の行の順序が変わる。
+
 ### Added
 
 - `pycatdap.measures.AICMeasure` が pysubgroup 2 でも使えるようになった (H-0030, #195)。0.x での値と
