@@ -4783,3 +4783,101 @@ from pycatdap.datasets import *  # also imported pd, Path, ...
 import pandas as pd
 from pycatdap.datasets import load_titanic
 ```
+
+---
+
+## 2026-12-25: `detect_drift` の順位を ΔAIC の昇順にする
+
+- ID: `H-0028`
+- Status: `proposed`
+- Scope: `API(結果の行の順序)| docs`
+- Related: `BLUEPRINT.md`(`DriftReport`)、H-0014(cohort 比較と drift 検出)、[#187](https://github.com/nbx-liz/pycatdap/issues/187)、[#204](https://github.com/nbx-liz/pycatdap/issues/204)
+
+Gate-category: none
+
+### Context
+
+`DriftReport.drift_ranking` は「drift が最も大きい列が先頭」と文書化しているが、並べ替えの
+基準が `|delta_aic|` の降順である。ΔAIC が正の列は「差があるという証拠がない」列なので、
+大きな正の値が上位に入り、文書の意図と逆になる。
+
+`load_german_credit` の前半 500 行と、`duration` に 6 を足した後半 500 行を比べた実測:
+
+| 順位 | 現在(`\|delta_aic\|` 降順) | 変更後(`delta_aic` 昇順) |
+|---|---|---|
+| 1 | `duration` −339.1 | `duration` −339.1 |
+| 2 | `age` −16.5 | `age` −16.5 |
+| 3 | `purpose` **+11.0** | `credit_amount` −6.6 |
+| 4 | `credit_amount` −6.6 | `foreign_worker` +0.6 |
+| 5 | `employment` **+5.7** | `num_dependents` +1.1 |
+
+どの列にも証拠がない場合(`load_titanic` の偶数行と奇数行)は、現在は最も証拠の弱い
+`Class`(+6.0)が先頭になる。
+
+### Proposal
+
+1. `detect_drift` は `drift_ranking` を `delta_aic` の昇順で返す。`compare_cohorts(...).summary` と
+   同じ行の順序になる。
+2. 列の構成(`variable` / `delta_aic`)、各列の値、行の数は変えない。ΔAIC が 0 以上の列も
+   従来どおり含める。
+3. `CohortComparison.response_delta` の順序(`|shift|` の降順)は変えない。`shift` は
+   2 つの ΔAIC の差で、正負どちらも変化を意味するため。
+4. docstring、`BLUEPRINT.md`、`docs/how-to/detect-drift.md` の順序の記述を直す。証拠のある列を
+   選ぶ方法は、引き続き `delta_aic < 0` での絞り込みとして案内する。
+
+### Impact
+
+| 対象 | 変更 |
+|---|---|
+| `src/pycatdap/error/cohorts.py` | `detect_drift` の並べ替え、`DriftReport` の docstring |
+| `tests/test_error_cohorts.py` | 順序のテストを新しい契約に書き換え、回帰テストを追加 |
+| `BLUEPRINT.md` / `docs/how-to/detect-drift.md` / `CHANGELOG.md` | 順序の記述 |
+
+### Compatibility
+
+- 影響を受けるのは `drift_ranking` の行の順序(`to_dict()["drift_ranking"]` を含む)に依存する
+  コードだけである。`head(n)` で上位 n 件を取る、または行番号で参照するコードは結果が変わる。
+- `delta_aic < 0` で絞り込むコードでは、選ばれる列は変わらず、順序も変わらない(負の値だけなら
+  絶対値の降順と昇順は一致する)。ただし ΔAIC が等しい列どうしの順序は保証しない。
+- 安定性ポリシー(H-0027)では、文書化した動作(drift が最も大きい列が先頭)に実装を合わせる
+  不具合修正として扱う。順序は利用者から見えるため、patch ではなく v1.1.0 に入れ、CHANGELOG の
+  `Changed` に記載する。
+
+### Alternatives Considered
+
+- **A1: 引数 `sort_by=` を追加し、既定は現状のままにする** — 誤解を招く順序が既定として残る。却下。
+- **A2: ΔAIC が 0 以上の列を結果から除く** — 行が減り、全列の値を見る用途を壊す。却下。
+- **A3: v2.0 まで待ち、その間は警告を出す** — 正しく使っている利用者にも毎回警告が出る。文書の
+  意図に合わせる修正であり、待つ利点が小さい。却下。
+- **A4: 文書だけで注意する(v1.0.0 の状態)** — 文書を読まない利用者は、証拠のない列を drift と
+  誤解する。却下。
+
+### Acceptance Criteria
+
+1. `drift_ranking["delta_aic"]` が昇順である。
+2. 正の大きな ΔAIC を持つ列と、絶対値がそれより小さい負の ΔAIC を持つ列がある入力で、負の列が
+   先に並ぶ。このテストは変更前の実装で失敗する。
+3. 同じ入力で、`drift_ranking` の列の集合と各列の値が変更前と一致し、行の順序が
+   `compare_cohorts(...).summary` と一致する。
+4. `response_delta` が引き続き `|shift|` の降順である。
+5. docstring、`BLUEPRINT.md`、`docs/how-to/detect-drift.md` に `|delta_aic|` の降順という記述が
+   残っていない。
+6. CHANGELOG に、順序の変更と影響を受ける使い方がある。
+
+### Decision
+
+- Date: —
+- Result: `proposed`
+- Notes: —
+
+### Migration
+
+```python
+report = detect_drift(train, prod)
+
+# Unchanged: the columns with evidence of drift
+report.drift_ranking.query("delta_aic < 0")
+
+# Only if the previous order is needed
+report.drift_ranking.sort_values("delta_aic", key=abs, ascending=False)
+```
