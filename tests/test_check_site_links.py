@@ -82,3 +82,17 @@ def test_every_listed_address_needs_a_page(
     assert result.returncode == code, result.stdout + result.stderr
     if "old/page/" in listed:
         assert "old/page/" in result.stdout
+
+
+def test_the_home_page_is_a_published_page(tmp_path: Path) -> None:
+    published = SCRIPT.with_name("published_pages.txt")
+    for line in published.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            page = tmp_path / line / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text('<a href="#top">top</a>', encoding="utf-8")
+    assert _run(tmp_path, published).returncode == 0
+    (tmp_path / "index.html").unlink()
+    result = _run(tmp_path, published)
+    assert result.returncode == 1
+    assert "./: this old address has no page" in result.stdout

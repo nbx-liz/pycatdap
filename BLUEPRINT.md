@@ -216,8 +216,8 @@ graph TD
 <!-- --8<-- [end:diagram-modules] -->
 
 **読み方**: 矢印は import を表す。主な依存だけを示し、`error/` と `suite/` から core や `describe` への
-直接の import の一部、`plot/`、`datasets` は省いた。`plot/` は図を描く関数が呼ばれたときに読み込まれ、
-ほかのモジュールは matplotlib や Plotly がなくても動く。
+直接の import の一部、`plot/`、`datasets` は省いた。`plot/` 自体は `import pycatdap` で読み込まれるが、
+matplotlib や Plotly は図を描くときに初めて読み込む。そのため、どちらもなくても分析は動く。
 
 #### B. `profile()` の流れ
 
@@ -247,7 +247,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     Input["df, y_true, y_pred"] --> EA["error_analysis"]
-    EA -->|two classes| CL["confusion_label<br/>TP / FP / FN / TN"]
+    EA -->|one or two classes| CL["confusion_label<br/>TP / FP / FN / TN"]
     EA -->|more classes| EL["error_label<br/>correct / incorrect"]
     EA -->|regression| RL["residual_label<br/>bins of the residual"]
     CL --> TA["target_analysis<br/>label as the response"]
@@ -264,7 +264,7 @@ flowchart LR
 
 **読み方**: 2 つの入口は独立している。`error_analysis` は 1 変数ずつの順位を返し、
 `discover_error_slices` は複数の条件の組を探す。後者が探索を打ち切る基準は行数であり、ΔAIC ではない。
-行数は条件を増やすと必ず減るが、ΔAIC にはその性質がないためである。
+行数は条件を加えると同じか減るかのどちらかだが、ΔAIC は良くなることもあるためである。
 
 #### D. 外部との境界
 

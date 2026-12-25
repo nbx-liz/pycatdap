@@ -1,6 +1,7 @@
 # Addresses that must keep working: every page of the 1.1.0 site, and the
 # credit risk case that the changelog links to. Add a page after its release;
 # never remove one.
+./
 explanation/
 explanation/aic-foundations/
 explanation/architecture/

@@ -50,7 +50,9 @@ The report results share the same four methods: `show()`, `to_html()`, `to_dict(
 
 The other results have only some of them. For example, `catdap1` and `catdap2` results have `to_plotly_json()`, and `compare_cohorts` results have `to_dict()` and `to_html()`. The [API reference](../reference/index.md) lists the methods of each class.
 
-Results are not changed after they are created, and the functions never modify your DataFrame.
+The attributes of a result cannot be reassigned. The lists, dictionaries and tables inside it are ordinary Python objects, so copy them before you change them.
+
+The analysis functions do not modify your DataFrame. A check that you write yourself receives the DataFrame itself and must not change it.
 
 ## See also
 
