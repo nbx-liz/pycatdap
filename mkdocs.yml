@@ -67,6 +67,7 @@ nav:
       - ML error visualisation: tutorials/12-ml-error-visualization.ipynb
       - ML calibration: tutorials/13-ml-calibration.ipynb
       - ML slice discovery & drift: tutorials/14-ml-slice-discovery-and-drift.ipynb
+      - "Case study: credit risk": tutorials/15-credit-risk-case.ipynb
   - How-to Guides:
       - how-to/index.md
       - Interpret ΔAIC values: how-to/interpret-delta-aic.md

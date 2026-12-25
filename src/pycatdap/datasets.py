@@ -145,8 +145,32 @@ def load_german_credit() -> pd.DataFrame:
         1000 rows, 21 columns. 17 categorical columns and 4 integer
         columns including the binary ``class`` label.
 
+    Notes
+    -----
+    Many level names are wrong. The Statlog version of the data came
+    with an incorrect code table, and this file keeps the names from
+    that table. According to Grömping (2019), the levels of
+    ``checking_status``, ``credit_history``, ``purpose``,
+    ``savings_status``, ``personal_status``, ``property_magnitude``,
+    ``housing`` and ``foreign_worker`` are mixed up. For example, the
+    level ``"<0"`` of ``checking_status`` means "no checking account",
+    and ``"no checking"`` means "at least 200 DM, or salary for at least
+    one year".
+
+    The groups of rows are correct, so AIC values are not affected. Do
+    not interpret the level names without the corrected code table in
+    the report.
+
+    Bad credits are heavily oversampled: they are 30 % of the rows, but
+    were about 5 % of the credits of the bank.
+
     References
     ----------
+    Grömping, U. (2019). South German Credit Data: Correcting a Widely
+    Used Data Set. Report 4/2019, Reports in Mathematics, Physics and
+    Chemistry, Beuth University of Applied Sciences Berlin.
+    https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf
+
     Hofmann, H. (1994). Statlog (German Credit Data) Data Set.
     UCI Machine Learning Repository.
     https://archive.ics.uci.edu/ml/datasets/Statlog+%28German+Credit+Data%29
