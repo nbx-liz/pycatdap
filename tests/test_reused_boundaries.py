@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ctypes
+from collections.abc import Callable
 from typing import Any
 
 import matplotlib
@@ -16,6 +18,14 @@ import pytest
 import pycatdap
 
 INSIDE = [3.0, 6.0]
+CONTAINERS: dict[str, Callable[[list[float]], Any]] = {
+    "tuple": tuple,
+    "iterator": iter,
+    "numpy": np.array,
+    "pandas": pd.Series,
+    "ctypes": lambda b: (ctypes.c_double * len(b))(*b),
+}
+
 OUTSIDE = {
     "above": [3.0, 6.0, 99.0],
     "below": [-99.0, 3.0, 6.0],
@@ -110,6 +120,27 @@ def test_nan_and_duplicate_boundaries_are_rejected(
         frame = frame.assign(x=(frame["x"] > 4).astype(float))
     with pytest.raises(ValueError):
         pycatdap.target_summary(frame, target, "x", bins=bins)
+
+
+@pytest.mark.parametrize("function", ["summary", "matplotlib", "plotly"])
+@pytest.mark.parametrize("values", ["many", "two"])
+@pytest.mark.parametrize("container", CONTAINERS)
+@pytest.mark.parametrize("bins", [[3.0, np.nan], [3.0, 3.0]])
+def test_wrong_boundaries_are_rejected_in_any_container(
+    frame: pd.DataFrame, function: str, values: str, container: str, bins: list[float]
+) -> None:
+    """The check does not depend on the type that holds the boundaries."""
+    if function == "plotly":
+        pytest.importorskip("plotly")
+    if values == "two":
+        frame = frame.assign(x=(frame["x"] > 4).astype(float))
+    held: Any = CONTAINERS[container](bins)
+    with pytest.raises(ValueError):
+        if function == "summary":
+            pycatdap.target_summary(frame, "y", "x", bins=held)
+        else:
+            backend: Any = function
+            pycatdap.plot_target(frame, "y", "x", bins=held, backend=backend)
 
 
 @pytest.mark.parametrize("target", ["label", "y"])

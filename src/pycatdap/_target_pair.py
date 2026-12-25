@@ -26,7 +26,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -449,9 +449,9 @@ def _check_bins(bins: int | Iterable[float] | None) -> int | list[float] | None:
     ValueError
         If a boundary is NaN or occurs more than once.
     """
-    if not isinstance(bins, Iterable):
-        return bins
-    boundaries = sorted(float(b) for b in bins)
+    if bins is None or np.isscalar(bins):
+        return cast("int | None", bins)
+    boundaries = sorted(float(b) for b in cast("Iterable[float]", bins))
     if any(np.isnan(b) for b in boundaries):
         msg = "bins must not contain NaN"
         raise ValueError(msg)
