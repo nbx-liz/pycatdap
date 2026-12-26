@@ -5324,8 +5324,8 @@ Gate-category: none
 
 - extra `tutorial` と、`notebooks` の seaborn を削除する。`uv.lock` を更新する。
 - CI とドキュメントの手順から `--extra tutorial` を外す。
-- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、テストで確かめる。ページは、
-  サイトのビルドと同じ `markdown` で読む。これを開発用の依存グループ `dev` に加える。
+- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、CI で確かめる。
+  ビルドしたサイトの表を `scripts/check_extras_tables.py` が調べる。
 
 ### Impact
 
@@ -5348,7 +5348,7 @@ Gate-category: none
 
 1. `pyproject.toml` と `uv.lock` に seaborn がない。
 2. チュートリアルの実行とサイトのビルドが、seaborn なしで成功する。
-3. インストールのページと FAQ の extra の一覧が `pyproject.toml` と違うときに、テストが失敗する。
+3. インストールのページと FAQ の extra の一覧が `pyproject.toml` と違うときに、CI のドキュメントのビルドが失敗する。
 
 ### Decision
 
