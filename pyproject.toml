@@ -165,7 +165,8 @@ convention = "numpy"
 "benchmarks/**" = ["D"]
 
 [tool.mypy]
-python_version = "3.10"
+# No python_version: the stubs of pandas 3 need Python 3.11 or later, and CI runs
+# mypy on every supported version.
 strict = true
 warn_return_any = true
 warn_unused_configs = true

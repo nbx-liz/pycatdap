@@ -625,8 +625,8 @@ def _build_regression_x_codes(
             if bins < 2:
                 msg = f"bins must be >= 2 when given as int; got {bins}"
                 raise ValueError(msg)
-            edges = np.linspace(x_clean.min(), x_clean.max(), bins + 1)
-            boundaries = [float(e) for e in edges[1:-1]]
+            grid = np.linspace(x_clean.min(), x_clean.max(), bins + 1)
+            boundaries = [float(e) for e in grid[1:-1]]
         else:
             boundaries = bins
 
