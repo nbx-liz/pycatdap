@@ -496,6 +496,10 @@ This is a **likelihood-family extension** (multinomial → Gaussian), analogous 
 | Empty bins | `valid_mask = counts > 0` excludes them from `k_means` | ✓ Code line 38: `k = np.count_nonzero(valid_mask) + 1` |
 | Constant X (1 bin) | `k_means = 1`, model = null model | ✓ Numerical check [3]: ΔAIC = 0 exactly |
 
+> Note (2026-12-26): H-0035 (#255) replaced the fixed floor `EPSILON_RSS`, described
+> here and in the sanity checks above. RSS is now at least `1e-12 * TSS`, so ΔAIC does
+> not depend on the unit of Y.
+
 ### 10.6 Known limitations
 
 | Limitation | Severity | Mitigation |

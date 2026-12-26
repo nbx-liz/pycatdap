@@ -246,6 +246,9 @@ RESPONSES: dict[str, list[list[float]]] = {
     "high level": [[1e8, 1e8 + 1], [1e8 + 2, 1e8 + 3], [1e8 + 4, 1e8 + 5]],
     "integers beyond 2^53": [[2**53] * 3, [2**53 + 1, 2**53 + 2, 2**53 + 4]],
     "neighbouring floats": [[-1e12] * 3, [-1e12, -1e12 + 2**-12, -1e12 + 2**-11]],
+    "small values": [[1e-6, 2e-6, 4e-6], [3e-6, 5e-6], [9e-6, 7e-6, 8e-6]],
+    "perfect fit, small values": [[0.0] * 2, [1e-6] * 2, [2e-6] * 2],
+    "perfect fit, large values": [[0.0] * 2, [1e6] * 2, [2e6] * 2],
 }
 
 

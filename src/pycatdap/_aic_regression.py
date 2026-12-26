@@ -28,10 +28,14 @@ AdvancedCATDAP's convention. Penalty depends on ``criterion``:
 
 The "model-independent constant" n*log(2*pi) + n that appears in the full
 Gaussian AIC cancels in dAIC, so it is dropped here.
+
+RSS / TSS is taken as at least ``MIN_RSS_SHARE``, so dAIC does not depend on
+the unit of y (H-0035).
 """
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 import numpy as np
@@ -39,7 +43,10 @@ import numpy.typing as npt
 
 Criterion = Literal["aic", "aicc", "bic"]
 
-EPSILON_RSS = 1e-10  # Floor for RSS to avoid log(0) when prediction is perfect.
+# Floor of RSS / TSS: a perfect fit would otherwise take the log of 0. It is a
+# share of the TSS, not a fixed number, so that the result does not depend on the
+# unit of y (H-0035).
+MIN_RSS_SHARE = 1e-12
 
 
 def _penalty(k: int, n: int, criterion: Criterion) -> float:
@@ -127,11 +134,32 @@ def group_moments(
 
 
 def _compute_tss(y: npt.NDArray[np.float64]) -> float:
-    """Total sum of squared deviations, floored at ``EPSILON_RSS``."""
+    """Total sum of squared deviations of a non-empty *y*; 0 if constant."""
+    # Compared, not computed: the rounded mean of equal values can differ from
+    # them and leave a tiny positive sum.
+    if np.isfinite(y[0]) and y.min() == y.max():
+        return 0.0
     # In two steps, as in group_moments. np.sum adds in pairs, so small squares
     # are not lost beside a large one, as they would be in np.bincount.
     rest = y - np.mean(y)
-    return max(float(np.sum((rest - np.mean(rest)) ** 2)), EPSILON_RSS)
+    return float(np.sum((rest - np.mean(rest)) ** 2))
+
+
+def _rss_share(rss: float, tss: float) -> float:
+    """RSS / TSS, at least ``MIN_RSS_SHARE``; 1 when the TSS is 0."""
+    if tss == 0.0:
+        return 1.0
+    return max(rss / tss, MIN_RSS_SHARE)
+
+
+def _gaussian_aic(rss_share: float, tss: float, n: int, penalty: float) -> float:
+    """``n * log(RSS / n) + penalty``, with RSS given as a share of the TSS."""
+    if math.isinf(penalty):
+        return penalty
+    if tss == 0.0:
+        return -math.inf
+    # A sum of logs: tss * rss_share can underflow to 0.
+    return n * (math.log(tss) - math.log(n) + math.log(rss_share)) + penalty
 
 
 def compute_rss(
@@ -155,7 +183,7 @@ def compute_rss(
     Returns
     -------
     rss : float
-        Within-group sum of squared deviations. Floored at ``EPSILON_RSS``.
+        Within-group sum of squared deviations, without a floor.
     k_means : int
         Count of non-empty groups (one mean parameter per group).
 
@@ -169,12 +197,11 @@ def compute_rss(
     (4.0, 2)
     """
     if len(y) == 0:
-        return EPSILON_RSS, 0
+        return 0.0, 0
     minlength = int(group_idx.max()) + 1 if len(group_idx) > 0 else 1
     counts, _, squares = group_moments(y, group_idx, minlength)
     k_means = int(np.count_nonzero(counts))
-    rss = max(float(np.sum(squares)), EPSILON_RSS)
-    return rss, k_means
+    return float(np.sum(squares)), k_means
 
 
 def compute_gaussian_aic(
@@ -196,6 +223,9 @@ def compute_gaussian_aic(
     Returns
     -------
     float
+        The RSS is taken as at least ``MIN_RSS_SHARE`` times the TSS. ``inf``
+        for empty *y* and where the AICc penalty is ``inf``; otherwise
+        ``-inf`` for a constant *y*, whose likelihood has no upper bound.
 
     Examples
     --------
@@ -210,7 +240,8 @@ def compute_gaussian_aic(
         return float("inf")
     rss, k_means = compute_rss(y, group_idx)
     k = k_means + 1  # +1 for shared variance parameter
-    return float(n * np.log(rss / n) + _penalty(k, n, criterion))
+    tss = _compute_tss(y)
+    return _gaussian_aic(_rss_share(rss, tss), tss, n, _penalty(k, n, criterion))
 
 
 def compute_gaussian_null_aic(
@@ -229,19 +260,20 @@ def compute_gaussian_null_aic(
     Returns
     -------
     float
+        ``inf`` for empty *y* and where the AICc penalty is ``inf``; otherwise
+        ``-inf`` for a constant *y*, whose likelihood has no upper bound.
 
     Examples
     --------
     >>> import numpy as np
     >>> y = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
     >>> round(compute_gaussian_null_aic(y, "aic"), 4)
-    10.4185
+    10.4226
     """
     n = len(y)
     if n == 0:
         return float("inf")
-    tss = _compute_tss(y)
-    return float(n * np.log(tss / n) + _penalty(2, n, criterion))
+    return _gaussian_aic(1.0, _compute_tss(y), n, _penalty(2, n, criterion))
 
 
 def compute_delta_aic_regression(
@@ -253,6 +285,9 @@ def compute_delta_aic_regression(
 
     ``delta_aic = compute_gaussian_aic(...) - compute_gaussian_null_aic(...)``
     ``r_squared = 1 - RSS / TSS``
+
+    Both use RSS / TSS, taken as at least ``MIN_RSS_SHARE``, and as 1 for a
+    constant *y*. The difference stays finite there, although each AIC is not.
 
     Parameters
     ----------
@@ -267,7 +302,7 @@ def compute_delta_aic_regression(
         convention as the categorical mode (more negative = more informative).
     r_squared : float
         Coefficient of determination, ``1 - RSS / TSS``. Clipped to
-        ``[0, 1 - EPSILON_RSS / TSS]`` for numerical safety.
+        ``[0, 1 - MIN_RSS_SHARE]``; 0 for a constant *y*.
 
     Examples
     --------
@@ -276,16 +311,19 @@ def compute_delta_aic_regression(
     >>> idx = np.array([0, 0, 0, 1, 1, 1], dtype=np.intp)
     >>> delta, r2 = compute_delta_aic_regression(y, idx, "aic")
     >>> round(delta, 4), round(r2, 4)
-    (-6.8513, 0.7714)
+    (-6.8554, 0.7714)
     """
     n = len(y)
     if n == 0:
         return float("inf"), 0.0
     rss, k_means = compute_rss(y, group_idx)
     tss = _compute_tss(y)
-    r_squared = 1.0 - rss / tss
-    r_squared = max(0.0, min(1.0, r_squared))
+    share = _rss_share(rss, tss)
+    r_squared = max(0.0, min(1.0, 1.0 - share))
 
-    aic = n * np.log(rss / n) + _penalty(k_means + 1, n, criterion)
-    aic_null = n * np.log(tss / n) + _penalty(2, n, criterion)
-    return float(aic - aic_null), float(r_squared)
+    delta = (
+        n * math.log(share)
+        + _penalty(k_means + 1, n, criterion)
+        - _penalty(2, n, criterion)
+    )
+    return delta, r_squared
