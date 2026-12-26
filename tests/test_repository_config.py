@@ -57,9 +57,10 @@ def _first_cells(page: str, heading: str) -> list[str]:
     )
     assert section is not None
     # Every line with a bar is a row, however it is spaced. An empty line would end
-    # the table, so the rows have to follow each other. In a code block, by a fence
-    # or by an indent, the lines would not be a table.
-    assert not re.search(r"^ *(```|~~~)|^(\t| {4,}).*\||<pre|<!--", section[1], re.M)
+    # the table, so the rows have to follow each other. In a code block or in HTML,
+    # the lines would not be a table.
+    code_or_html = r"^ *(```|~~~)|^(\t| {4,}).*\||<[a-z/!?]"
+    assert not re.search(code_or_html, section[1], re.M | re.I)
     lines = section[1].splitlines()
     places = [i for i, line in enumerate(lines) if "|" in line]
     assert places == list(range(places[0], places[0] + len(places)))
