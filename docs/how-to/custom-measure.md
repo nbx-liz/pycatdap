@@ -31,6 +31,23 @@ The scales differ:
 
 Cramér's V and mutual information do not penalise extra categories. A column with many categories can score high on them by chance.
 
+Each measure is also a function. It takes the counts of one pair, with the response in the rows:
+
+```python
+import pandas as pd
+
+counts = pd.crosstab(df["Survived"], df["Sex"]).to_numpy(dtype=float)
+print("aic", round(pycatdap.measures.aic(counts), 1))
+print("cramers_v", round(pycatdap.measures.cramers_v(counts), 2))
+print("mutual_info", round(pycatdap.measures.mutual_info(counts), 2))
+```
+
+```text title="Output"
+aic -432.5
+cramers_v 0.46
+mutual_info 0.1
+```
+
 ## Register your own
 
 A measure takes a two-way frequency table as a NumPy array, with the response in the rows, and returns a number.
@@ -73,4 +90,4 @@ print(found.measure, "|", found.slices[0].description)
 cramers_v | Class = 3rd × Sex = Female
 ```
 
-To use ΔAIC inside pysubgroup, see [pysubgroup interoperability](../interop/pysubgroup.md).
+To use ΔAIC inside pysubgroup, see [pysubgroup interoperability](pysubgroup.md).

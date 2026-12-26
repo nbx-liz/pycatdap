@@ -302,8 +302,16 @@ def plot_target(
     >>> ax.get_title()
     'Survived × Sex'
     """
+    from pycatdap._target_pair import _check_bins
+
+    # Check here, because a column that is not binned never reaches the summary.
     return _get_backend_module(backend).plot_target(
-        df, target=target, explanatory=explanatory, kind=kind, bins=bins, **kwargs
+        df,
+        target=target,
+        explanatory=explanatory,
+        kind=kind,
+        bins=_check_bins(bins),
+        **kwargs,
     )
 
 

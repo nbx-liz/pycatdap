@@ -232,7 +232,7 @@ class SliceDiscoveryResult:
         -----
         For ``"divexplorer"``, ``error_t`` carries ``measure_value`` (this
         multivariable container's statistic), **not** DivExplorer's
-        t-value. See ``docs/interop/divexplorer.md``.
+        t-value. See ``docs/how-to/divexplorer.md``.
         """
         if schema == "divexplorer":
             rows = (

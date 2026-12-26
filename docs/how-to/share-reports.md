@@ -27,6 +27,8 @@ The page contains its own scripts and opens without a network connection. Called
 
 These results have `to_html`: `profile`, `describe`, `quality_report`, `target_summary`, `target_analysis`, `error_analysis`, `compare_cohorts` and suite results.
 
+Send [Read a report](read-reports.md) along with it if the reader does not know pycatdap.
+
 !!! warning "Reports contain your data"
 
     A report shows column names, category labels and counts. Check it before you

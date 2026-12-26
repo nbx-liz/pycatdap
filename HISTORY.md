@@ -5253,3 +5253,167 @@ CI で試し続けるのは、Python 3.10 で numpy、pandas と `dev` グルー
 ### Migration
 
 pandas 2.2.1 以上に上げる。コードの変更は不要。
+
+## 2026-12-25: BLUEPRINT §3.2 の構成図を実装に合わせる
+
+- ID: `H-0032`
+- Status: `accepted`
+- Scope: `docs`
+- Related: `BLUEPRINT.md §3.2`、[#233](https://github.com/nbx-liz/pycatdap/issues/233)
+
+Gate-category: none
+
+### Purpose
+
+`BLUEPRINT.md` §3.2 の図が、公開済みの `profile`、`error`、`suite`、`measures`、`plot` を「planned」と
+していた。実装が正しく仕様書の図が古いので、図を直してここに記録する。仕様は変わらない。
+
+### Proposal
+
+- 図を、`src/pycatdap/` の import と `profile`、`error_analysis`、`discover_error_slices` の処理に
+  合わせて書き直す。
+- 公開サイトの Architecture ページは、同じ図を `BLUEPRINT.md` から取り込む。図の写しを持たないので、
+  片方だけが古くなることがない。
+
+### Impact
+
+- `src/` の動作、公開 API、依存、配布物は変わらない。
+
+### Compatibility
+
+- 影響なし。
+
+### Alternatives Considered
+
+- **A1: Architecture ページだけを直す** — 上位の文書である `BLUEPRINT.md` が誤ったまま残る。却下。
+- **A2: 両方に同じ図を書く** — 次の変更で再び食い違う。却下。
+
+### Acceptance Criteria
+
+1. `BLUEPRINT.md` §3.2 と Architecture ページが、公開済みのモジュールを planned としない。
+2. サイトのビルドが、`BLUEPRINT.md` に取り込む図がないときに失敗する。
+
+### Decision
+
+- Date: `2026-12-25`
+- Result: `accepted`
+- Notes: Architecture ページの書き直しは maintainer が #233 で決定。
+
+### Migration
+
+不要。
+
+## 2026-12-26: 使われていない seaborn と `tutorial` extra を削除する
+
+- ID: `H-0033`
+- Status: `accepted`
+- Scope: `packaging`
+- Related: [#239](https://github.com/nbx-liz/pycatdap/issues/239)、[#233](https://github.com/nbx-liz/pycatdap/issues/233)
+
+Gate-category: none
+
+### Purpose
+
+#233 でチュートリアルを同梱データと生成データだけで動くようにした。seaborn を import するものは、
+ソース、テスト、チュートリアル、手引きのどこにもない。それでも `pyproject.toml` の 2 か所に残っている。
+
+- 利用者向けの extra `tutorial`。入るのは seaborn だけ。
+- 開発用の依存グループ `notebooks`。CI がチュートリアルの実行に使う。
+
+### Proposal
+
+- extra `tutorial` と、`notebooks` の seaborn を削除する。`uv.lock` を更新する。
+- CI とドキュメントの手順から `--extra tutorial` を外す。
+- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、CI で確かめる。
+  ビルドしたサイトの表を `scripts/check_extras_tables.py` が調べる。
+
+### Impact
+
+- `pyproject.toml`、`uv.lock`、CI のワークフロー 2 つ、インストールのページ、`CONTRIBUTING.md`、`PLAN.md`。
+- `src/` の動作と公開 API は変わらない。
+
+### Compatibility
+
+- `pip install "pycatdap[tutorial]"` は成功する。pip は extra がないと警告し、seaborn を入れない。
+- seaborn を自分のコードで使い、この extra で入れていた場合は、`pip install seaborn` が必要になる。
+- バージョニングの方針が公開 API とするのは各モジュールの `__all__` の名前で、extra は含まない。
+  そのためメジャー版を待たずに削除する。
+
+### Alternatives Considered
+
+- **A1: 開発用だけ外し、extra は非推奨として v2.0 まで残す** — 使われないものが残り続ける。maintainer が却下。
+- **A2: 両方とも残す** — CI と利用者が不要なものをダウンロードし続ける。maintainer が却下。
+
+### Acceptance Criteria
+
+1. `pyproject.toml` と `uv.lock` に seaborn がない。
+2. チュートリアルの実行とサイトのビルドが、seaborn なしで成功する。
+3. インストールのページと FAQ の extra の一覧が `pyproject.toml` と違うときに、CI のドキュメントのビルドが失敗する。
+
+### Decision
+
+- Date: `2026-12-26`
+- Result: `accepted`
+- Notes: 両方とも今削除することは、maintainer が #239 で決定。
+
+### Migration
+
+seaborn を使っている場合は、`pip install seaborn` で直接入れる。
+
+## 2026-12-26: 仕様書を公開済みのコードに合わせ、テストで一致を保つ
+
+- ID: `H-0034`
+- Status: `accepted`
+- Scope: `docs`
+- Related: [#251](https://github.com/nbx-liz/pycatdap/issues/251)、[#233](https://github.com/nbx-liz/pycatdap/issues/233)、H-0032
+
+Gate-category: none
+
+### Purpose
+
+`BLUEPRINT.md` は最上位の文書だが、公開済みのコードと食い違う箇所が多い。
+
+- §4 と §6〜§9 が、v0.1 の頃の計画のまま残っている。
+- §5 の関数の引数と結果の項目に、名前、順序、既定値が違うものや、載っていないものがある。
+- 目的変数が数値のときの AIC の式がない。
+
+原因は、コードを変えても仕様書の記述を確かめる仕組みがないことである。H-0032 は §3.2 の図だけを直した。
+
+### Proposal
+
+- `BLUEPRINT.md` をコードに合わせる。目的変数が数値のときの式を §2.4 に加える。
+- §5 に書いた関数の引数、結果の項目、モジュールの一覧がコードと一致することを、テストで確かめる。
+- `PLAN.md`、`CONTRIBUTING.md`、サイトの古い記述も直す。
+
+### Impact
+
+- `BLUEPRINT.md`、`PLAN.md`、`CONTRIBUTING.md`、`docs/`、`tests/`。
+- `src/` は docstring だけが変わる。
+- テストは仕様書の見出しとコードを `markdown-it-py` で読む。`twine` を通じて開発環境に入っていたものを、
+  `dev` グループに明記する。パッケージの依存は増えない。
+
+### Compatibility
+
+動作と公開 API は変わらない。仕様の変更ではなく、公開済みの動作を記録する。
+
+### Alternatives Considered
+
+- **A1: 一度だけ直し、テストを加えない** — 次の変更で再び食い違う。却下。
+- **A2: §5 を削除し、サイトの API リファレンスに任せる** — リファレンスは docstring から作られるため、
+  コードが誤っていても一致する。仕様書が基準にならない。却下。
+
+### Acceptance Criteria
+
+1. §5 の引数、結果の項目、モジュールの一覧がコードと違うときに、テストが失敗する。
+2. `pycatdap`、`pycatdap.error`、`pycatdap.plot` が公開する全ての関数と結果のクラスが §5 にある。
+3. §2.4 に書いた関数の値が、`target_summary` の ΔAIC と一致する。
+
+### Decision
+
+- Date: `2026-12-26`
+- Result: `accepted`
+- Notes: 文書を最新にして整合性を保つことは、maintainer の指示による。
+
+### Migration
+
+不要。

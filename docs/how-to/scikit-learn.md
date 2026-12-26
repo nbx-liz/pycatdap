@@ -80,3 +80,16 @@ edges = [-np.inf, *fitted.intervals, np.inf]
 binner = FunctionTransformer(lambda X: X.apply(pd.cut, bins=edges, labels=False))
 print(binner.fit_transform(test[["thalach"]]).nunique().item() <= len(edges) - 1)
 ```
+
+## Practise on larger data
+
+pycatdap can download larger data sets through scikit-learn. The first call needs a network connection; later calls read the cache of scikit-learn. This example is not run when the site is built.
+
+<!-- snippet: skip -->
+```python
+houses = pycatdap.datasets.fetch_california_housing()  # numeric response: MedHouseVal
+income = pycatdap.datasets.fetch_adult_income()  # two classes: class
+compas = pycatdap.datasets.fetch_compas()  # two classes: two_year_recid
+```
+
+Each call returns one table with the features and the response. The COMPAS data is for the study of fairness, not for a comparison of models: read its [notes](../reference/datasets.md) first. The same page lists the other data sets.

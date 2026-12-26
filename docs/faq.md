@@ -34,7 +34,7 @@ It differs when a column is numeric, because a numeric explanatory variable is b
 
 ### Are the results the same as the R package `catdap`?
 
-For categorical variables and for any fixed set of bins, yes. The test suite compares pycatdap with reference values from R to four decimal places. For numeric columns the **choice of bins** differs, because the two packages search in different ways. The ΔAIC of a given set of bins is the same.
+For categorical variables and for any fixed set of bins, yes. The test suite compares pycatdap with reference values from R to four decimal places. For numeric columns the **choice of bins** differs, because the two packages search in different ways. The ΔAIC of a given set of bins is the same. [Move from the R package](how-to/migrate-from-r.md) maps the calls and results.
 
 ## About the data
 

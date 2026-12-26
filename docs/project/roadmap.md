@@ -16,7 +16,9 @@ This page provides an English summary.
 ## Release milestones
 
 All planned features for exploratory analysis and model error analysis have
-shipped. Version 1.0.0 fixes the public API.
+shipped. Version 1.0.0 fixed the public API. Later versions correct errors and
+extend the documentation. The [changelog](changelog.md) lists the changes that
+wait for the next release under "Unreleased".
 
 | Version | Theme | Status |
 |---|---|---|
@@ -38,6 +40,7 @@ shipped. Version 1.0.0 fixes the public API.
 | v0.14.0 | Performance benchmarks ([#29](https://github.com/nbx-liz/pycatdap/issues/29)), `optimal_binning` bin cap ([#164](https://github.com/nbx-liz/pycatdap/issues/164)), GPL data un-bundled ([#156](https://github.com/nbx-liz/pycatdap/issues/156), breaking) | ✅ released |
 | v1.0.0 | Stable public API and [versioning policy](versioning.md), corrected automatic bins ([#185](https://github.com/nbx-liz/pycatdap/issues/185)), complete reference and how-to guides | ✅ released |
 | v1.1.0 | Faster `optimal_binning`, meaning of `pool=0` ([#186](https://github.com/nbx-liz/pycatdap/issues/186)), order of `drift_ranking` ([#187](https://github.com/nbx-liz/pycatdap/issues/187)), pysubgroup 0.x and 2 (H-0030, [#195](https://github.com/nbx-liz/pycatdap/issues/195)), pandas 2.2.1 as the minimum (H-0031, [#213](https://github.com/nbx-liz/pycatdap/issues/213)) | ✅ released |
+| v1.2.0 | Order of bins ([#242](https://github.com/nbx-liz/pycatdap/issues/242)), `base_aic` with a missing response ([#241](https://github.com/nbx-liz/pycatdap/issues/241)), precision of a numeric response ([#254](https://github.com/nbx-liz/pycatdap/issues/254)), restructured documentation ([#233](https://github.com/nbx-liz/pycatdap/issues/233)) with new guides ([#252](https://github.com/nbx-liz/pycatdap/issues/252)) | ✅ released |
 
 ## Cross-cutting themes
 
@@ -46,6 +49,7 @@ shipped. Version 1.0.0 fixes the public API.
 - **Quality** — ✅ all closed: quality gates [#34](https://github.com/nbx-liz/pycatdap/issues/34), benchmarks [#29](https://github.com/nbx-liz/pycatdap/issues/29), R-test CI promotion [#30](https://github.com/nbx-liz/pycatdap/issues/30)
 - **Interop** — ✅ all closed: DivExplorer [#32](https://github.com/nbx-liz/pycatdap/issues/32), pysubgroup [#31](https://github.com/nbx-liz/pycatdap/issues/31)
 
-## Meta issue
+## Open work
 
-Track overall progress on [Issue #11](https://github.com/nbx-liz/pycatdap/issues/11).
+- The [issue tracker](https://github.com/nbx-liz/pycatdap/issues) lists known errors and proposals.
+- The use of pycatdap inside LizyStudio is planned in [LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579).

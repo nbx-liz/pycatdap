@@ -56,9 +56,6 @@ all = [
     "jinja2>=3.1",
     "scikit-learn>=1.3",
 ]
-tutorial = [
-    "seaborn>=0.13",
-]
 data = [
     "scikit-learn>=1.3",
 ]
@@ -73,12 +70,13 @@ dev = [
     "build",
     "pandas-stubs",
     "vulture",
+    # Reads the headings and code blocks of BLUEPRINT.md in the tests.
+    "markdown-it-py>=3.0",
     "pre-commit>=4.0",
     "matplotlib>=3.7",
 ]
 notebooks = [
     "nbmake>=1.5",
-    "seaborn>=0.13",
     "plotly>=5.20",
     "matplotlib>=3.7",
     "ipykernel>=6.29",
@@ -143,6 +141,10 @@ extend-exclude = [
     "scripts/verify-artifact-language-bundle.py",
     "tests/artifact-language-probe.py",
 ]
+
+[tool.ruff.format]
+# Ruff 0.17 also formats the Python blocks of Markdown files. Keep those as written.
+exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "D"]

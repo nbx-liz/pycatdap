@@ -76,9 +76,10 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
   ```
 
 - 公開 API を追加したら `docs/reference/` に項目を追加する（`tests/test_docs_coverage.py` が検査）。
+- モジュール、公開 API の引数、結果の項目を変えたら `BLUEPRINT.md` も直す（`tests/test_blueprint.py` が検査）。
 - サイトの確認: `uv run --group docs mkdocs serve`
 - チュートリアルの notebook は出力を保存しない。公開サイトのビルド時に実行する。手元で実行結果も
-  確認する場合は `DOCS_EXECUTE=true` を付け、`--group notebooks --extra all --extra tutorial` を加える。
+  確認する場合は `DOCS_EXECUTE=true` を付け、`--group notebooks --extra all` を加える。
 
 ## コーディング規約
 
@@ -110,7 +111,7 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
   - **Property-based tests** — R 参照 CSV がなくても実行可能(符号・順位など定性的検証)
   - **Strict numerical tests** — R 参照 CSV (`docs/r_reference/*.csv`) が必要、`atol=1e-4` で厳密照合
 
-> **照合スコープ（重要）**: pycatdap の AIC エンジンは R catdap 1.3.5 と**任意の固定分割でビット一致**する。一方、連続変数の **binning 選択**（`pool=0`）は設計が異なる（pycatdap は細ビンからの AIC 貪欲マージ＝より AIC 最適、R は range 中点からの粗い split ヒューリスティック）。そのため strict 照合は (1) catdap1 のカテゴリ列、(2) catdap2 のカテゴリ（`pool=2`）単変数、(3) **連続変数を R の選んだカット点でビン化した場合の AIC 等価**、を検証する。連続変数の binning 選択そのものは意図的に照合対象外（[#10](https://github.com/nbx-liz/pycatdap/issues/10)）。
+> **照合スコープ（重要）**: pycatdap の AIC エンジンは R catdap 1.3.5 と**任意の固定分割でビット一致**する。一方、連続変数の **binning 選択**（pycatdap の `pool=1` とその別名 `pool=0`）は設計が異なる（pycatdap は細かい区間から AIC が下がる限り統合し、R は `pool` の値で方法を選ぶ）。そのため strict 照合は (1) catdap1 のカテゴリ列、(2) catdap2 のカテゴリ（`pool=2`）単変数、(3) **連続変数を R の選んだカット点でビン化した場合の AIC 等価**、を検証する。連続変数の binning 選択そのものは意図的に照合対象外（[#10](https://github.com/nbx-liz/pycatdap/issues/10)）。
 
 ### R 参照 CSV の生成手順
 
@@ -144,8 +145,9 @@ git add docs/r_reference/*.csv
 
 ### CI 統合
 
-- **Develop CI**: `pytest -m "not slow"` で slow テストを除外(高速フィードバック)
-- **Release CI**: `pytest -m slow` を実行し、Strict numerical テストもすべてパスすることを必須とする([#30](https://github.com/nbx-liz/pycatdap/issues/30))
+- **develop への PR**: `pytest -m "not slow"` で slow テストを除く。最低バージョンの依存で動かすジョブ
+  (Quality (lowest-direct deps)) だけは除かず、R との照合も実行する
+- **main への PR（リリース）**: Quality のジョブでも slow テストを実行し、Strict numerical テストが全てパスすることを必須とする([#30](https://github.com/nbx-liz/pycatdap/issues/30))
 
 ## リリース手順
 
@@ -154,14 +156,3 @@ git add docs/r_reference/*.csv
 3. `python scripts/release.py X.Y.Z` を実行
 4. 作成された PR をレビューし、**merge commit** でマージ（squash しない。`develop` ブランチは削除しない）
 5. auto-release.yml がタグ作成 → release.yml が PyPI に公開
-
-## 実装フェーズ
-
-| Phase | 内容 | モジュール |
-|-------|------|-----------|
-| 1 | コアAIC計算 | `_aic.py`, `_contingency.py` |
-| 2 | CATDAP-01 | `catdap1.py` |
-| 3 | プーリング | `_pooling.py` |
-| 4 | CATDAP-02 | `_subset_search.py`, `catdap2.py` |
-| 5 | 可視化・パッケージ化 | `plotting.py`, `datasets.py` |
-| 6 | テスト・ドキュメント | `test_against_r.py`, docs |

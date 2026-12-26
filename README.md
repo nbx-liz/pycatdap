@@ -100,6 +100,8 @@ overall error rate: 30%
 49% of 160 rows: checking_status = <0 × credit_history = existing paid
 ```
 
+Many level names in this dataset are wrong: `<0` really means "no checking account". The notes of [`load_german_credit`](https://nbx-liz.github.io/pycatdap/reference/datasets/) explain this.
+
 `pycatdap.error_analysis(X, y_true, y_pred)` gives a full report with the confusion matrix, residuals and calibration.
 
 ## Where to go next
@@ -118,7 +120,7 @@ overall error rate: 30%
 | Tool | Use it for | pycatdap differs in |
 |---|---|---|
 | ydata-profiling | a broad overview of a dataset | ranking by AIC against a response |
-| DivExplorer, pysubgroup | subgroup discovery with many measures | AIC-based bins and measure; it can [export to DivExplorer](https://nbx-liz.github.io/pycatdap/interop/divexplorer/) and [serve pysubgroup](https://nbx-liz.github.io/pycatdap/interop/pysubgroup/) |
+| DivExplorer, pysubgroup | subgroup discovery with many measures | AIC-based bins and measure; it can [export to DivExplorer](https://nbx-liz.github.io/pycatdap/how-to/divexplorer/) and [serve pysubgroup](https://nbx-liz.github.io/pycatdap/how-to/pysubgroup/) |
 | R `catdap` | the original program | Python API and model error analysis; the AIC values [match those of R](https://nbx-liz.github.io/pycatdap/faq/) for the same bins |
 
 ## Stability

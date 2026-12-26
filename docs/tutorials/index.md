@@ -1,20 +1,13 @@
 # Tutorials
 
-Learning-oriented walkthroughs that guide you from zero to confident usage.
+Work through these pages in order, or start with the question that you have. Every page runs on bundled or generated data.
 
-## Available
+1. **[Your first analysis](first-analysis.ipynb)**: Which facts about a person tell you most about survival on the Titanic? Look at the columns, compare them with the response, read ΔAIC and rank the variables.
+2. **[Numeric columns and bins](numeric-columns.ipynb)**: How pycatdap turns measurements into bins, how to set your own, how to handle missing values, and what changes when the response is a number.
+3. **[Combinations of variables](variable-combinations.ipynb)**: Find the variables that predict the response best together, keep the search small in a wide table, and avoid combinations that win by chance.
+4. **[Associations between variables](associations.ipynb)**: Compare all pairs of columns at once, then look into one pair.
+5. **[Model errors](model-errors.ipynb)**: Find the groups in which a model is wrong, for two classes, several classes and numbers.
+6. **[Probabilities, error slices and drift](calibration-slices-drift.ipynb)**: Check predicted probabilities, search groups defined by several variables, and compare training data with new data.
+7. **[Case study: credit risk](credit-risk-case.ipynb)**: From a question to a checked conclusion on real data: correct the level names, separate signal from chance, and test whether the choice is stable.
 
-- **[Basic CATDAP](01-basic-catdap.ipynb)** — The original CATDAP-01 / CATDAP-02 walkthrough on the UCI Heart Disease dataset
-- **[EDA on Titanic](02-eda-titanic.ipynb)** — univariate EDA functions (`describe`, `plot_variable`, `plot_missing`) demonstrated on the Titanic dataset
-- **[AIC-optimal binning on iris](03-iris-pooling.ipynb)** — Why CATDAP-02's pooling search beats equal-width binning, with cut points visualized against species histograms
-- **[Multivariate scale (synthetic)](04-hellogoodbye-multivariate.ipynb)** — Scale to 56 binary variables on a synthetic wide dataset, use `catdap1` to rank candidates and `catdap2(nvar=k)` to keep the subset search tractable
-- **[Real-world EDA on seaborn Titanic](05-real-world-eda.ipynb)** — End-to-end workflow on messy data: missingness inspection, cleanup, mixed-pooling CATDAP-02, and HTML/Plotly export. Requires `pycatdap[tutorial]`.
-- **[Target-pair analysis](06-target-pair-titanic.ipynb)** — Drill into a single (target, explanatory) pair with `target_summary` and `plot_target`: four-perspective tables, AIC-optimal binning for continuous explanatories, ΔAIC ranking, Plotly export, and **continuous-target regression mode** via `RegressionTargetSummary` (H-0005). Requires `pycatdap[tutorial]`.
-- **[Bivariate association analysis](07-bivariate-association.ipynb)** — Step beyond a single pair: `plot_pair` for symmetric two-column plots, `aic_heatmap` for one-glance ΔAIC matrices, `association_matrix` for the full m × m ΔAIC sweep, and `association_plot` for vcd-style Pearson residuals. Requires `pycatdap[tutorial]`.
-- **[One-call profile() report](08-profile-titanic.ipynb)** — The flagship API: `pycatdap.profile(df, response=...)` bundles overview, variable cards, ΔAIC association matrix, CATDAP-02 top subsets, and quality warnings into a single call, then renders a self-contained HTML report with inline Plotly figures (H-0007). Requires `pycatdap[plotly]` and `pycatdap[tutorial]`.
-- **[Target analysis & quality suite](09-target-analysis-and-quality-suite.ipynb)** — The target-driven additions: `quality_report(df)` for a fast CI-friendly quality scan, `target_analysis(df, response)` for ΔAIC ranking + top-K cross-tabs, `pycatdap.measures.*` (aic / cramers_v / mutual_info + register), `association_matrix(measure=...)` extension, and `pycatdap.suite.AICIndependenceSuite` for the `assert suite_result.passed, suite_result.summary()` CI idiom. Requires `pycatdap[plotly]` and `pycatdap[tutorial]`.
-- **[ML error labelling](10-ml-error-labeling.ipynb)** — The ML-error building blocks: `error_label`, `confusion_label`, `residual_label`, and `abs_residual_pool` turn model predictions into CATDAP-ready categorical responses.
-- **[One-call ML error analysis](11-ml-error-analysis-one-call.ipynb)** — The wrapper: `error_analysis(df, y_true, y_pred)` returns an `ErrorAnalysisResult` with ΔAIC feature ranking, single-variable slices, and confusion/residual summaries.
-- **[ML error visualisation](12-ml-error-visualization.ipynb)** — The visualisation layer: `plot_confusion` / `plot_confusion_by_slice` / `confusion_aic` (classification) and `residual_plot` / `residual_by_category` / `residual_pool_plot` (regression), plus `ErrorAnalysisResult` delegation methods on both backends.
-- **[ML calibration](13-ml-calibration.ipynb)** — The calibration toolkit: `calibration_curve` reliability diagram with **AIC-optimal probability binning** + Wilson CIs, `brier_score` / `expected_calibration_error` / `maximum_calibration_error`, and the `ErrorAnalysisResult.calibration_curve` delegation (binary classification). Requires `pycatdap[plotly]` and `pycatdap[tutorial]`.
-- **[ML slice discovery & drift](14-ml-slice-discovery-and-drift.ipynb)** — The subgroup toolkit: `discover_error_slices` finds multi-variable cohorts where model errors concentrate (support-pruned search, pluggable interestingness measure), plus `compare_cohorts` and `detect_drift` for distribution/relationship shifts between datasets.
+For a single task, see the [how-to guides](../how-to/index.md).

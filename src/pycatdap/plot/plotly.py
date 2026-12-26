@@ -11,11 +11,15 @@ See :mod:`pycatdap.plot` for the canonical dispatcher.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+
+from pycatdap.plot._colors import parse_color
+from pycatdap.plot._contrast import over, text_color
 
 if TYPE_CHECKING:
     import plotly.graph_objects as _go
@@ -420,8 +424,10 @@ def plot_target(
         fig.update_layout(title=f"{target} × {explanatory}")
         return fig
 
+    from pycatdap._target_pair import labels_in_order
+
     work = df[[target, explanatory]].dropna()
-    groups = sorted(work[target].astype(str).unique().tolist())
+    groups = labels_in_order(work[target], work[target].astype(str))
 
     fig = go.Figure()
     for g in groups:
@@ -456,7 +462,12 @@ def _plot_target_regression_plotly(
 ) -> _go.Figure:
     """Continuous-target Plotly plotting (H-0005 regression mode)."""
     go = _import_plotly()
-    from pycatdap._target_pair import _summary_regression
+    from pycatdap._target_pair import (
+        _summary_regression,
+        boundaries_in_range,
+        group_by_bin,
+        labels_in_order,
+    )
     from pycatdap.eda import _detect_kind
 
     expl_kind = _detect_kind(df[explanatory])
@@ -474,28 +485,10 @@ def _plot_target_regression_plotly(
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
-            x_arr = work[explanatory].to_numpy(dtype=float)
             y_arr = work[target].to_numpy(dtype=float)
-            y_groups = []
-            if summary.intervals:
-                import numpy as _np
-
-                edges = [
-                    float(_np.nanmin(x_arr)) - 1e-9,
-                    *summary.intervals,
-                    float(_np.nanmax(x_arr)) + 1e-9,
-                ]
-                cuts = pd.cut(x_arr, bins=edges, include_lowest=True).astype(str)
-                for label in labels:
-                    mask: npt.NDArray[np.bool_]
-                    if label == "_missing_":
-                        mask = pd.isna(work[explanatory]).to_numpy()
-                    else:
-                        mask = np.asarray(cuts == label, dtype=bool)
-                    y_groups.append(y_arr[mask])
-            else:
-                y_groups = [y_arr]
-                labels = labels or [str(explanatory)]
+            y_groups = [
+                *group_by_bin(work[explanatory], y_arr, summary.intervals, labels)
+            ]
         else:
             x_filled = (
                 work[explanatory]
@@ -503,7 +496,7 @@ def _plot_target_regression_plotly(
                 .where(work[explanatory].notna(), "_missing_")
                 .astype(str)
             )
-            labels = sorted(x_filled.unique().tolist())
+            labels = labels_in_order(work[explanatory], x_filled)
             y_groups = [
                 work.loc[x_filled == lbl, target].to_numpy(dtype=float)
                 for lbl in labels
@@ -566,10 +559,11 @@ def _plot_target_regression_plotly(
             bins=bins,
             criterion="bic",
         )
-        if summary.intervals:
+        inside = boundaries_in_range(x, summary.intervals or [])
+        if inside:
             edges = [
                 float(_np.nanmin(x)),
-                *summary.intervals,
+                *inside,
                 float(_np.nanmax(x)),
             ]
             centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(edges) - 1)]
@@ -602,7 +596,7 @@ def _plot_target_regression_plotly(
             .where(work[explanatory].notna(), "_missing_")
             .astype(str)
         )
-        labels = sorted(x_filled.unique().tolist())
+        labels = labels_in_order(work[explanatory], x_filled)
         fig = go.Figure()
         for label in labels:
             fig.add_trace(
@@ -884,6 +878,82 @@ def plot_missing(
 # ---------------------------------------------------------------------------
 
 
+_WHITE = (1.0, 1.0, 1.0)
+# The scale of plotly.js for a heatmap without one
+_DEFAULT_SCALE = (
+    (0.0, "rgb(5,10,172)"),
+    (0.35, "rgb(106,137,247)"),
+    (0.5, "rgb(190,190,190)"),
+    (0.6, "rgb(220,170,132)"),
+    (0.7, "rgb(230,145,90)"),
+    (1.0, "rgb(178,10,28)"),
+)
+# The scale of plotly.js for a heatmap that asks for an automatic one
+_DEFAULT_AUTOMATIC_SCALE = (
+    (0.0, "rgb(220,220,220)"),
+    (0.2, "rgb(245,195,157)"),
+    (0.4, "rgb(245,160,105)"),
+    (1.0, "rgb(178,10,28)"),
+)
+
+
+def _plot_background(fig: _go.Figure) -> list[float]:
+    """RGB colour behind the cells, from the layout or its template."""
+    shown = list(_WHITE)
+    for name in ("paper_bgcolor", "plot_bgcolor"):
+        # Both are white in plotly.js unless they are given.
+        color = fig.layout[name] or fig.layout.template.layout[name] or "white"
+        shown = over(parse_color(color) or [*_WHITE, 1.0], shown)
+    return shown
+
+
+def _shown_scale(fig: _go.Figure) -> list[tuple[float, str]]:
+    """Colour scale of the heatmap of ``fig``, chosen in the way of plotly.js."""
+    template = fig.layout.template
+    defaults = template.data.heatmap[0] if template.data.heatmap else None
+    scale = fig.data[0].colorscale
+    if defaults is not None:
+        scale = scale or defaults.colorscale
+        if defaults.autocolorscale:
+            # It wins over any scale of the trace. No count is negative.
+            scale = template.layout.colorscale.sequential or _DEFAULT_AUTOMATIC_SCALE
+    scale = scale or _DEFAULT_SCALE
+    if defaults is not None and defaults.reversescale:
+        return [(1.0 - stop, color) for stop, color in reversed(scale)]
+    return list(scale)
+
+
+def _cell_text_color(
+    fig: _go.Figure, matrix: npt.NDArray[np.float64]
+) -> Callable[[float], str]:
+    """Return the rule for the text colour of a value in the heatmap of ``fig``."""
+    low, high = float(np.nanmin(matrix)), float(np.nanmax(matrix))
+
+    def position(value: float) -> float:
+        # Plotly widens a range of zero width: its cells get the middle colour.
+        return (value - low) / (high - low) if high > low else 0.5
+
+    scale = _shown_scale(fig)
+    parsed = [parse_color(color) for _, color in scale]
+    colors = [color for color in parsed if color is not None]
+    if len(colors) != len(parsed):
+        # A colour in another form: assume the usual scale, from light to dark.
+        return lambda value: "white" if position(value) > 0.5 else "black"
+    stops = [stop for stop, _ in scale]
+    background = _plot_background(fig)
+
+    def shown(at: float) -> list[float]:
+        # Plotly mixes the four channels first and then draws the result.
+        rgba = [
+            float(np.interp(at, stops, channel))
+            for channel in zip(*colors, strict=True)
+        ]
+        return over(rgba, background)
+
+    middle = shown(0.5)
+    return lambda value: text_color(shown(position(value)), middle)
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -908,44 +978,35 @@ def plot_confusion(
         y_true_arr, y_pred_arr, labels, normalize
     )
 
+    heatmap = go.Heatmap(
+        z=matrix,
+        x=label_strs,
+        y=label_strs,
+        colorscale=colorscale,
+        colorbar={"title": "proportion" if normalize else "count"},
+        hovertemplate="True: %{y}<br>Predicted: %{x}<br>value: %{z}<extra></extra>",
+    )
+
+    fig = go.Figure(data=[heatmap])
     annotations: list[dict[str, Any]] = []
-    if show_values:
-        if normalize:
-            threshold = matrix[np.isfinite(matrix)].max() / 2.0 if matrix.size else 0.5
-            fmt = "{:.2f}"
-        else:
-            threshold = matrix.max() / 2.0 if matrix.size else 0.0
-            fmt = "{:.0f}"
+    if show_values and np.isfinite(matrix).any():
+        fmt = "{:.2f}" if normalize else "{:.0f}"
+        color_of = _cell_text_color(fig, matrix)
         for i, true_lbl in enumerate(label_strs):
             for j, pred_lbl in enumerate(label_strs):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                color = "white" if value > threshold else "black"
                 annotations.append(
                     {
                         "x": pred_lbl,
                         "y": true_lbl,
                         "text": fmt.format(value),
                         "showarrow": False,
-                        "font": {"size": 12, "color": color},
+                        "font": {"size": 12, "color": color_of(value)},
                     }
                 )
 
-    fig = go.Figure(
-        data=[
-            go.Heatmap(
-                z=matrix,
-                x=label_strs,
-                y=label_strs,
-                colorscale=colorscale,
-                colorbar={"title": "proportion" if normalize else "count"},
-                hovertemplate=(
-                    "True: %{y}<br>Predicted: %{x}<br>value: %{z}<extra></extra>"
-                ),
-            )
-        ]
-    )
     title_suffix = " (normalized)" if normalize else ""
     fig.update_layout(
         title=f"Confusion matrix{title_suffix}",

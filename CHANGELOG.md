@@ -7,6 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-26
+
+数値の区間の並び順、欠損のある目的変数、値の大きい数値の目的変数などの不具合を直し、ドキュメントを
+再構成した。更新の前に確認する点は 3 つある。`target_summary` の表の列と行の順序が変わることがある。
+目的変数に欠損があると、`catdap2` の `base_aic` の値が変わる。extra の `tutorial` はなくなった。
+
+### Added
+
+- 事例のチュートリアル
+  [Case study: credit risk](https://nbx-liz.github.io/pycatdap/tutorials/credit-risk-case/)
+  を追加した (#229)。German Credit を使い、変数の順位付けから、偶然による見かけの関連の見分け方、
+  組み合わせの安定性の確認、結論までを 1 本で示す。
+
+### Documentation
+
+- `load_german_credit` の説明に、多くの水準名が誤っていること (Grömping, 2019) と、不良債権の割合が
+  実際より高いことを追記した (#229)。返すデータは変わらない。
+- チュートリアルの間のリンク切れを直し、公開するサイトのリンク切れを CI で検査するようにした (#232)。
+- README と手引き、チュートリアルで German Credit の水準名を使う箇所に、名前の誤りの注記を加えた (#232)。
+- ドキュメントの構成を見直した (#233)。
+  - DivExplorer と pysubgroup のページを手引きに移した。元の URL は新しいページに転送する。
+  - Architecture のページと `BLUEPRINT.md` §3.2 の図を、公開済みのパッケージに合わせて書き直した。
+  - チュートリアル 01〜09 を、学ぶ順に並べた 4 本 (最初の分析、数値の列と区間、変数の組み合わせ、変数どうしの
+    関連) にまとめた。元の URL は対応するページに転送する。
+  - 旧版の誤った説明を除いた。ΔAIC が向きで変わる、部分集合が AIC の順に並ぶ、年齢の区間が自動で最適になる、の 3 点。
+  - チュートリアル 10〜14 を 2 本 (モデルの誤差、確率と誤差の群とドリフト) にまとめた。低く予測した群の残差が
+    0 の線の下に出るという誤りも除いた。
+- `BLUEPRINT.md` を公開済みのコードに合わせ、引数、結果の項目、モジュールの一覧がコードと一致することを
+  テストで確かめるようにした (H-0034)。目的変数が数値のときの ΔAIC の計算方法も加えた。
+- 数値の列を自動で区間に分けると、目的変数と無関係な列でも ΔAIC が負になりやすいことを
+  [Interpret ΔAIC values](https://nbx-liz.github.io/pycatdap/how-to/interpret-delta-aic/) に書いた。
+  以前の説明は、この影響を小さく書いていた。
+- ロードマップ、クイックスタート、`PLAN.md`、`CONTRIBUTING.md` の古い記述を直した。
+- 5 つのページを追加した (#252)。
+  - [Read a report](https://nbx-liz.github.io/pycatdap/how-to/read-reports/) と
+    [Glossary](https://nbx-liz.github.io/pycatdap/explanation/glossary/): レポートの読み方と用語集。
+  - [Analyse several classes or numeric predictions](https://nbx-liz.github.io/pycatdap/how-to/multiclass-and-regression/):
+    多クラスの分類と回帰の誤差の調べ方。
+  - [Move from the R package](https://nbx-liz.github.io/pycatdap/how-to/migrate-from-r/): R の `catdap` との対応表。
+  - [How the calculation works](https://nbx-liz.github.io/pycatdap/explanation/how-it-works/): 計算の仕組み。
+
+### Removed
+
+- extra の `tutorial` を削除した (H-0033, #239)。入るのは seaborn だけで、チュートリアルはもう使わない。
+  `pip install "pycatdap[tutorial]"` は成功するが、pip が警告し、seaborn は入らない。seaborn が必要な場合は
+  `pip install seaborn` で入れる。
+
+### Fixed
+
+- 数値の目的変数の値が、ばらつきに比べて大きいとき (秒で表した時刻など) に、`target_summary` の ΔAIC、
+  R²、`target_std` が誤っていたのを直した (#254)。値に定数を足しても結果は変わらない。
+- `plot_confusion` と `plot_confusion_by_slice` で、薄い色のセルの値が白い文字になって読めない
+  ことがあったのを直した (#235)。文字の色を、セルの実際の色に合わせて決める。
+- `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に
+  ならないようにした (#228)。範囲外の境界は集計に影響しない。あるデータで求めた境界を別のデータに
+  使う手順([ビンの選び方](https://nbx-liz.github.io/pycatdap/how-to/choose-binning/))が、範囲の
+  違うデータでも動く。`intervals` は渡した境界を全て返す。境界の NaN と重複は、値の種類が少なく
+  区間に分けない列でも `ValueError` になる。
+- `plot_target` の箱ひげ図とバイオリン図で、連続変数が 1 つの区間だけになり欠損もあるときに、
+  欠損の行を別の群として描くようにした (#228)。
+- `target_summary` の 5 つの表と、それを描く `plot_target` の図で、数値の区間を小さい順に並べるように
+  した (#242)。これまでは区間の名前を文字として並べていたため、`(10, 100]` が `(5, 10]` より前に出ていた。
+  数値や日付のカテゴリの水準、`target_bins` で区切った目的変数の行も値の順に並べる。文字の水準の順序、
+  各セルの値、ΔAIC は変わらない。**表の列や行を位置で参照しているコードは、ラベルで参照するように直す。**
+- `target_bins` を使うとき、目的変数の欠損が pandas 2 で `nan` という水準に数えられないようにした (#242)。
+- `catdap2` の `base_aic` を、目的変数に欠損があるときに正しく計算するようにした (#241)。これまでは
+  欠損の行も件数に含めていた。ΔAIC と変数の順位は変わらない。
+
 ## [1.1.0] — 2026-12-25
 
 pysubgroup 2 に対応し、連続変数の区間分割と部分集合の探索を速くした。更新の前に確認する点は 2 つある。

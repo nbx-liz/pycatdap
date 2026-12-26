@@ -14,11 +14,10 @@ pycatdap supports Python 3.10 to 3.13. It needs only NumPy 1.24 or later and pan
 | `pip install "pycatdap[plotly]"` | Plotly, Jinja2 | interactive figures, `to_html()` |
 | `pip install "pycatdap[data]"` | scikit-learn | the `fetch_*` datasets, which download data |
 | `pip install "pycatdap[all]"` | all of the above | |
-| `pip install "pycatdap[tutorial]"` | seaborn | tutorial 05 |
 
 SciPy is used when it is installed. The results are the same without it.
 
-pysubgroup is not an extra. See [pysubgroup interoperability](../interop/pysubgroup.md).
+pysubgroup is not an extra. See [pysubgroup interoperability](../how-to/pysubgroup.md).
 
 ## Check the installation
 

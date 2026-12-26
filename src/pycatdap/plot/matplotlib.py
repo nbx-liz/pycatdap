@@ -13,6 +13,8 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from pycatdap.plot._contrast import over, text_color
+
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -341,7 +343,7 @@ def plot_target(
     """
     plt = _import_matplotlib()
 
-    from pycatdap._target_pair import _summary_categorical
+    from pycatdap._target_pair import _summary_categorical, labels_in_order
     from pycatdap.eda import _detect_kind
 
     if target not in df.columns:
@@ -389,7 +391,7 @@ def plot_target(
 
     # Categorical/boolean target × continuous explanatory
     work = df[[target, explanatory]].dropna()
-    groups: list[Any] = sorted(work[target].astype(str).unique().tolist())
+    groups = labels_in_order(work[target], work[target].astype(str))
     data = [
         work.loc[work[target].astype(str) == g, explanatory].to_numpy(dtype=float)
         for g in groups
@@ -453,7 +455,12 @@ def _plot_target_regression(
     - ``"hist"`` — overlaid histograms per binary X
     """
     _import_matplotlib()  # raise if matplotlib missing
-    from pycatdap._target_pair import _summary_regression
+    from pycatdap._target_pair import (
+        _summary_regression,
+        boundaries_in_range,
+        group_by_bin,
+        labels_in_order,
+    )
     from pycatdap.eda import _detect_kind
 
     expl_kind = _detect_kind(df[explanatory])
@@ -475,27 +482,8 @@ def _plot_target_regression(
                 criterion="bic",
             )
             labels = [str(idx) for idx in summary.bin_stats.index]
-            x_arr = work[explanatory].to_numpy(dtype=float)
             y_arr = work[target].to_numpy(dtype=float)
-            # Replicate the binning by reconstructing edges from summary
-            # intervals (good-enough heuristic for the plot)
-            data = []
-            if summary.intervals:
-                edges = [
-                    float(np.nanmin(x_arr)) - 1e-9,
-                    *summary.intervals,
-                    float(np.nanmax(x_arr)) + 1e-9,
-                ]
-                cuts = pd.cut(x_arr, bins=edges, include_lowest=True)
-                for label in labels:
-                    if label == "_missing_":
-                        mask = np.isnan(x_arr)
-                    else:
-                        mask = cuts.astype(str) == label
-                    data.append(y_arr[mask])
-            else:
-                data = [y_arr]
-                labels = labels or [str(explanatory)]
+            data = group_by_bin(work[explanatory], y_arr, summary.intervals, labels)
         else:
             # Categorical X: group target by X value (including _missing_)
             x_str = (
@@ -504,7 +492,7 @@ def _plot_target_regression(
                 .where(work[explanatory].notna(), "_missing_")
             )
             x_str = x_str.astype(str)
-            labels = sorted(x_str.unique().tolist())
+            labels = labels_in_order(work[explanatory], x_str)
             data = [
                 work.loc[x_str == lbl, target].to_numpy(dtype=float) for lbl in labels
             ]
@@ -559,10 +547,11 @@ def _plot_target_regression(
             bins=bins,
             criterion="bic",
         )
-        if summary.intervals:
+        inside = boundaries_in_range(x, summary.intervals or [])
+        if inside:
             edges = [
                 float(np.nanmin(x)),
-                *summary.intervals,
+                *inside,
                 float(np.nanmax(x)),
             ]
             centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(edges) - 1)]
@@ -595,7 +584,7 @@ def _plot_target_regression(
             .where(work[explanatory].notna(), "_missing_")
         )
         x_str = x_str.astype(str)
-        groups_h: list[str] = sorted(x_str.unique().tolist())
+        groups_h = labels_in_order(work[explanatory], x_str)
         for g in groups_h:
             ax.hist(
                 work.loc[x_str == g, target].to_numpy(dtype=float),
@@ -953,6 +942,26 @@ def _build_confusion_matrix(
     return matrix, label_strs
 
 
+def _drawn_background(ax: Axes) -> list[float]:
+    """RGB colour behind the contents of ``ax``: matplotlib leaves out some patches."""
+    from matplotlib.colors import to_rgba
+    from matplotlib.patches import Patch
+
+    # A subfigure lies on its parent, up to the whole figure, which has none.
+    patches: list[Patch] = []
+    layer: Any = ax.figure
+    while layer is not None:
+        patches.insert(0, layer.patch)
+        layer = getattr(layer, "_parent", None)
+    if ax.axison and ax.get_frame_on():
+        patches.append(ax.patch)
+    shown = [1.0, 1.0, 1.0]
+    for patch in patches:
+        if patch.get_visible():
+            shown = over(to_rgba(patch.get_facecolor()), shown)
+    return shown
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -1016,25 +1025,29 @@ def plot_confusion(
         ax.tick_params(axis="x", rotation=45)
 
     if show_values:
-        if normalize:
-            threshold = matrix[np.isfinite(matrix)].max() / 2.0 if matrix.size else 0.5
-            fmt = ".2f"
-        else:
-            threshold = matrix.max() / 2.0 if matrix.size else 0.0
-            fmt = ".0f"
+        fmt = ".2f" if normalize else ".0f"
+        background = _drawn_background(ax)
+        given: Any = image.get_alpha()
+        opacity = np.broadcast_to(1.0 if given is None else given, matrix.shape)
+
+        def drawn(rgba: Sequence[float], alpha: float) -> list[float]:
+            return over([*rgba[:3], rgba[3] * alpha], background)
+
         for i in range(n):
             for j in range(n):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                color = "white" if value > threshold else "black"
+                alpha = float(opacity[i, j])
+                cell = drawn(image.cmap(image.norm(value)), alpha)
+                middle = drawn(image.cmap(0.5), alpha)
                 ax.text(
                     j,
                     i,
                     format(value, fmt),
                     ha="center",
                     va="center",
-                    color=color,
+                    color=text_color(cell, middle),
                     fontsize=9,
                 )
 

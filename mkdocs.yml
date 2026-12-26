@@ -53,31 +53,29 @@ nav:
       - Quickstart: getting-started/quickstart.md
   - Tutorials:
       - tutorials/index.md
-      - Basic CATDAP: tutorials/01-basic-catdap.ipynb
-      - EDA on Titanic: tutorials/02-eda-titanic.ipynb
-      - AIC-optimal binning on iris: tutorials/03-iris-pooling.ipynb
-      - Multivariate scale (synthetic): tutorials/04-hellogoodbye-multivariate.ipynb
-      - Real-world EDA on seaborn Titanic: tutorials/05-real-world-eda.ipynb
-      - Target-pair analysis: tutorials/06-target-pair-titanic.ipynb
-      - Bivariate association analysis: tutorials/07-bivariate-association.ipynb
-      - One-call profile() report: tutorials/08-profile-titanic.ipynb
-      - Target analysis & quality suite: tutorials/09-target-analysis-and-quality-suite.ipynb
-      - ML error labelling: tutorials/10-ml-error-labeling.ipynb
-      - One-call ML error analysis: tutorials/11-ml-error-analysis-one-call.ipynb
-      - ML error visualisation: tutorials/12-ml-error-visualization.ipynb
-      - ML calibration: tutorials/13-ml-calibration.ipynb
-      - ML slice discovery & drift: tutorials/14-ml-slice-discovery-and-drift.ipynb
+      - Your first analysis: tutorials/first-analysis.ipynb
+      - Numeric columns and bins: tutorials/numeric-columns.ipynb
+      - Combinations of variables: tutorials/variable-combinations.ipynb
+      - Associations between variables: tutorials/associations.ipynb
+      - Model errors: tutorials/model-errors.ipynb
+      - Probabilities, error slices and drift: tutorials/calibration-slices-drift.ipynb
+      - "Case study: credit risk": tutorials/credit-risk-case.ipynb
   - How-to Guides:
       - how-to/index.md
       - Interpret ΔAIC values: how-to/interpret-delta-aic.md
+      - Read a report: how-to/read-reports.md
       - Choose bins: how-to/choose-binning.md
       - Use another measure: how-to/custom-measure.md
       - Find error slices: how-to/find-error-slices.md
+      - Several classes and numbers: how-to/multiclass-and-regression.md
       - Compare two models: how-to/compare-models.md
       - Use with scikit-learn: how-to/scikit-learn.md
       - Detect drift: how-to/detect-drift.md
       - Check data in CI: how-to/ci-data-checks.md
       - Share results: how-to/share-reports.md
+      - Move from the R package: how-to/migrate-from-r.md
+      - Export slices to DivExplorer: how-to/divexplorer.md
+      - Search with ΔAIC in pysubgroup: how-to/pysubgroup.md
   - API Reference:
       - reference/index.md
       - catdap1: reference/catdap1.md
@@ -92,12 +90,11 @@ nav:
       - datasets: reference/datasets.md
   - Explanation:
       - explanation/index.md
+      - How the calculation works: explanation/how-it-works.md
       - AIC Foundations: explanation/aic-foundations.md
       - Architecture: explanation/architecture.md
+      - Glossary: explanation/glossary.md
   - FAQ: faq.md
-  - Interop:
-      - DivExplorer: interop/divexplorer.md
-      - pysubgroup: interop/pysubgroup.md
   - Project:
       - Upgrading to 1.0: project/upgrading-to-1.0.md
       - Versioning: project/versioning.md
@@ -105,6 +102,9 @@ nav:
       - Performance: performance.md
       - Changelog: project/changelog.md
       - Contributing: project/contributing.md
+
+hooks:
+  - scripts/mkdocs_redirects.py
 
 plugins:
   - search
@@ -171,6 +171,25 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 
 extra:
+  # Old address: the page that replaces it (scripts/mkdocs_redirects.py).
+  redirects:
+    interop/divexplorer: how-to/divexplorer
+    interop/pysubgroup: how-to/pysubgroup
+    tutorials/01-basic-catdap: tutorials/variable-combinations
+    tutorials/02-eda-titanic: tutorials/first-analysis
+    tutorials/03-iris-pooling: tutorials/numeric-columns
+    tutorials/04-hellogoodbye-multivariate: tutorials/variable-combinations
+    tutorials/05-real-world-eda: tutorials/first-analysis
+    tutorials/06-target-pair-titanic: tutorials/numeric-columns
+    tutorials/07-bivariate-association: tutorials/associations
+    tutorials/08-profile-titanic: tutorials/first-analysis
+    tutorials/09-target-analysis-and-quality-suite: tutorials/first-analysis
+    tutorials/10-ml-error-labeling: tutorials/model-errors
+    tutorials/11-ml-error-analysis-one-call: tutorials/model-errors
+    tutorials/12-ml-error-visualization: tutorials/model-errors
+    tutorials/13-ml-calibration: tutorials/calibration-slices-drift
+    tutorials/14-ml-slice-discovery-and-drift: tutorials/calibration-slices-drift
+    tutorials/15-credit-risk-case: tutorials/credit-risk-case
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/nbx-liz/pycatdap
