@@ -279,13 +279,13 @@ def test_public_modules_are_those_of_the_versioning_policy() -> None:
         for _, token in _section("6")
         if token.type == "inline" and token.content.startswith("公開する名前は")
     ]
-    names = []
-    for part in paragraph.children or []:
-        if part.type == "code_inline":
-            names.append(part.content)
-        elif "）" in part.content:  # the end of the list
-            break
-    assert line is not None
-    root, *modules = names
+    # The whole list has one form, so nothing in it can be overlooked.
+    declared = re.match(
+        r"公開する名前は、`(\w+)` と、その公開モジュール"
+        r"（(`[\w.]+`(?:\s*/\s*`[\w.]+`)*)）の",
+        paragraph.content,
+    )
+    assert line is not None and declared is not None
+    root, modules = declared[1], re.findall(r"`([\w.]+)`", declared[2])
     listed = {root, *(f"{root}.{name}" for name in modules)}
     assert listed == set(re.findall(r"`([\w.]+)`", line[0]))
