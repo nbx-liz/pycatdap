@@ -536,11 +536,10 @@ def labels_in_order(x: pd.Series, text: pd.Series) -> list[str]:
     missing values comes last. All other categories are sorted as text.
     """
     labels: list[str] = sorted(text.unique().tolist())
-    first = pd.Series(x.to_numpy(dtype=object), index=text.to_numpy())
-    first = first[~first.index.duplicated()]
-    values = first.dropna()
+    values = pd.Series(x.to_numpy(dtype=object), index=text.to_numpy()).dropna()
     if any(isinstance(value, str) for value in values):
         return labels
+    values = values[~values.index.duplicated()]
     try:
         return sorted(labels, key=lambda k: (k not in values, values.get(k, 0)))
     except TypeError:  # values of different kinds have no order

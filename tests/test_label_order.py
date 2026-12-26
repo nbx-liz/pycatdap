@@ -109,6 +109,15 @@ def test_target_outside_the_bins_is_not_lost_with_pandas_2() -> None:
     assert float(str(counts.index[0]).strip("(").split(",")[0]) == -5
 
 
+@pytest.mark.parametrize("values", [[2, 10, "2"], ["2", 10, 2]])
+def test_a_number_and_a_text_with_the_same_label(values: list[Any]) -> None:
+    data = pd.DataFrame({"y": ["a", "b", "a"], "x": pd.Series(values, dtype=object)})
+
+    counts = pycatdap.target_summary(data, "y", "x").counts
+
+    assert list(counts.columns) == ["10", "2"]  # a column with text: order of text
+
+
 @pytest.mark.parametrize(
     "levels",
     [
@@ -236,6 +245,7 @@ def test_numeric_target_groups_run_from_low_to_high(
         (pd.Series([10, 2, 2], dtype=object), ["2", "10"]),
         (pd.Series(["b", "a", "b"]), ["a", "b"]),
         (pd.Series([10, "b", 2], dtype=object), ["10", "2", "b"]),
+        (pd.Series([2, 10, "2"], dtype=object), ["10", "2"]),
         (pd.Series([(1,), 10, 2], dtype=object), ["(1,)", "10", "2"]),
         (pd.Series([True, False]), ["False", "True"]),
         (pd.Series(pd.Categorical(["b", "a"], ["b", "a"], ordered=True)), ["a", "b"]),
@@ -243,7 +253,16 @@ def test_numeric_target_groups_run_from_low_to_high(
         (pd.Series(pd.cut([7, 50, 1], [0, 5, 10, 100])), None),
         (pd.Series([], dtype=float), []),
     ],
-    ids=["number", "objects", "text", "mixed", "no order", "bool", "ordered text"]
+    ids=[
+        "number",
+        "objects",
+        "text",
+        "mixed",
+        "same label",
+        "no order",
+        "bool",
+        "ordered text",
+    ]
     + ["codes", "intervals", "empty"],
 )
 def test_labels_in_order(values: pd.Series, expected: list[str] | None) -> None:
