@@ -60,7 +60,8 @@ $$
 目的変数 (0 と 1 など) と、`target_bins` で区切った目的変数は、カテゴリとして §2.1 の AIC で計算する。
 
 説明変数の区間ごとの平均で目的変数を説明する。誤差は、分散が共通の正規分布とする。
-ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。
+ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。二乗の合計が浮動小数点数の
+範囲を超える大きさの値（約 `1e154` 以上）は対象にしない。
 
 ```python
 import math
@@ -83,7 +84,7 @@ def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
     def misfit(parts: list[list[float]]) -> float:
         squares = Fraction(0)
         for part in parts:
-            exact = [Fraction(value) for value in part]
+            exact = [Fraction(float(value)) for value in part]
             mean = sum(exact) / len(exact)
             squares += sum((value - mean) ** 2 for value in exact)
         return n * math.log(max(float(squares), 1e-10) / n)

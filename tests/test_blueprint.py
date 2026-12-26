@@ -18,6 +18,7 @@ from typing import Any, Literal
 import pandas as pd
 import pytest
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 import pycatdap
 
@@ -58,27 +59,34 @@ def test_package_tree_lists_every_file() -> None:
     }
 
 
+def _section(number: str) -> list[tuple[str, Token]]:
+    """Return the tokens of a section, each with the heading above it.
+
+    The section ends at the next heading of its level or higher.
+    """
+    found: list[tuple[str, Token]] = []
+    heading, depth, starts = "", 0, 0
+    tokens = MarkdownIt().parse(TEXT)
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            heading, level = tokens[i + 1].content, int(token.tag[1:])
+            if heading.split()[0].rstrip(".") == number:
+                depth, starts = level, starts + 1
+            elif level <= depth:
+                depth = 0
+        elif depth:
+            found.append((heading, token))
+    assert starts == 1, f"section {number} starts {starts} times"
+    return found
+
+
 def _python_blocks(section: str) -> list[tuple[str, str]]:
     """Return each Python block of a section with the heading above it."""
-    blocks, heading, number, depth = [], "", "", 0
-    tokens = MarkdownIt().parse(TEXT)
-    for token, following in zip(tokens, [*tokens[1:], None], strict=True):
-        if token.type == "heading_open":
-            assert following is not None
-            heading = following.content
-            numbered = re.match(r"(\d+(?=\.)(?:\.\d+)*)", heading)
-            level = int(token.tag[1:])
-            # A heading without a number belongs to the numbered one above it
-            # only when it is deeper.
-            if numbered or level <= depth:
-                number, depth = numbered[1] if numbered else "", level
-        elif (
-            token.type == "fence"
-            and token.info.strip() == "python"
-            and f"{number}.".startswith(f"{section}.")
-        ):
-            blocks.append((heading, token.content))
-    return blocks
+    return [
+        (heading, token.content)
+        for heading, token in _section(section)
+        if token.type == "fence" and token.info.strip() == "python"
+    ]
 
 
 def _module_of(heading: str) -> ModuleType:
@@ -230,12 +238,13 @@ def test_names_in_the_text_exist() -> None:
                 found = getattr(found, part)
 
 
-RESPONSES = {
+RESPONSES: dict[str, list[list[float]]] = {
     "ordinary": [[1.0, 2.0, 4.0], [3.0, 5.0], [9.0, 7.0, 8.0, 10.0]],
     "perfect fit": [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]],
     "few rows": [[0.0, 1.0], [2.0], [3.0]],
     "three rows": [[0.0, 1.0], [2.0]],
     "high level": [[1e8, 1e8 + 1], [1e8 + 2, 1e8 + 3], [1e8 + 4, 1e8 + 5]],
+    "integers beyond 2^53": [[2**53] * 3, [2**53 + 1, 2**53 + 2, 2**53 + 4]],
     "neighbouring floats": [[-1e12] * 3, [-1e12, -1e12 + 2**-12, -1e12 + 2**-11]],
 }
 
@@ -265,8 +274,18 @@ def test_public_modules_are_those_of_the_versioning_policy() -> None:
     """Section 6 names the same modules as ``docs/project/versioning.md``."""
     policy = (ROOT / "docs/project/versioning.md").read_text(encoding="utf-8")
     line = re.search(r"^`pycatdap`, .*$", policy, re.M)
-    section = re.search(r"^公開する名前は(.*?)）", TEXT, re.M | re.S)
-    assert line is not None and section is not None
-    root, *modules = re.findall(r"`([\w.]+)`", section[1])
+    (paragraph,) = [
+        token
+        for _, token in _section("6")
+        if token.type == "inline" and token.content.startswith("公開する名前は")
+    ]
+    names = []
+    for part in paragraph.children or []:
+        if part.type == "code_inline":
+            names.append(part.content)
+        elif "）" in part.content:  # the end of the list
+            break
+    assert line is not None
+    root, *modules = names
     listed = {root, *(f"{root}.{name}" for name in modules)}
     assert listed == set(re.findall(r"`([\w.]+)`", line[0]))
