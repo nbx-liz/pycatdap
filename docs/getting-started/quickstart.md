@@ -21,7 +21,7 @@ print(result.aic)
 print(result.aic_order["target"])
 ```
 
-A negative ΔAIC means the explanatory variable is **informative** about the response; non-negative means it is not.
+A negative ΔAIC means that the model with the explanatory variable is better than the one without it, and more negative is better.
 
 ## 2. CATDAP-02: best explanatory subset
 
@@ -29,7 +29,7 @@ A negative ΔAIC means the explanatory variable is **informative** about the res
 # Find the best subset of explanatory variables for "target"
 result = pycatdap.catdap2(
     df,
-    # pooling per column: 1 = pool continuous, 2 = categorical (no pooling)
+    # one entry per column: 1 = numeric, binned by AIC; 2 = categorical
     pool=[1, 2, 2, 1, 1, 2, 2, 1, 2, 1, 2, 2, 2, 2],
     response_name="target",
     nvar=6,  # shortlist top-6 candidates to keep the subset search tractable

@@ -1,7 +1,7 @@
 """Optimal explanatory variable subset search.
 
-Implements a stepwise (greedy forward) search for the best subset of
-explanatory variables that minimizes ΔAIC for a given response variable.
+Ranks the explanatory variables by ΔAIC one at a time, then evaluates every
+combination of the best ones.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def search_best_subset(
     max_vars: int | None = None,
     nvar: int | None = None,
 ) -> list[SubsetResult]:
-    """Search for the best explanatory variable subsets using stepwise AIC.
+    """Compute the ΔAIC of every combination of the best explanatory variables.
 
     Parameters
     ----------

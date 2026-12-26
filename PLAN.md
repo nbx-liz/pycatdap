@@ -4,7 +4,7 @@
 > 個別の仕様変更は [HISTORY.md](HISTORY.md)、機能設計は [BLUEPRINT.md](BLUEPRINT.md) を参照。
 > 実績は [CHANGELOG.md](CHANGELOG.md) を参照。
 
-最終更新: 2026-12-25
+最終更新: 2026-12-26
 
 ---
 
@@ -26,7 +26,7 @@ pycatdap は CATDAP (Katsura & Sakamoto, 1980) の Python 実装を起点に、
 
 ## 2. リリース計画
 
-### マイルストーン一覧(実績 — 2026-12-24 に git tag と突合済み)
+### マイルストーン一覧(実績 — git tag と突合済み)
 
 EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新リリースは
 **v1.1.0**(2026-12-25)。下表は実際の git tag / CHANGELOG と一致する。
@@ -53,11 +53,17 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | v1.0.0 | 公開 API の確定(H-0026/27)、自動ビニングの修正、文書・CI の拡充 | [#33](https://github.com/nbx-liz/pycatdap/issues/33), [#185](https://github.com/nbx-liz/pycatdap/issues/185) | ✅ released 2026-12-25 |
 | v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 0.x と 2 の両対応(H-0030)、pandas の下限を 2.2.1 に(H-0031) | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195), [#213](https://github.com/nbx-liz/pycatdap/issues/213) | ✅ released 2026-12-25 |
 
-### マイルストーン一覧(今後の計画 — 2026-12-25 更新)
+### マイルストーン一覧(今後の計画 — 2026-12-26 更新)
 
-残る open issue は [#205](https://github.com/nbx-liz/pycatdap/issues/205)(v1.1.0 の後、最初の Dependabot 更新で確認する)のみ。
+次の版には、v1.1.0 の後に `develop` に入った次の変更を含める。
 
-次の版の内容は未定。LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579))は別に計画する。
+| テーマ | Issue | 内容 |
+|---|---|---|
+| 不具合の修正 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242) | 範囲外の境界、混同行列の文字色、目的変数に欠損があるときの `base_aic`、区間の並び順 |
+| 依存の整理 | [#239](https://github.com/nbx-liz/pycatdap/issues/239) | 使われていない seaborn と `tutorial` extra の削除(H-0033) |
+| ドキュメント | [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233) | 信用リスクの事例、チュートリアルの 7 本への再構成、仕様書と手引きの最新化(H-0034) |
+
+LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579))は別に計画する。
 
 注(改訂):
 - v0.11.0 / v0.12.0 は 2026-05-28 レビューで分割予定だったが、最終的に **Phase L は
@@ -130,7 +136,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | Issue | テーマ | 状態 |
 |---|---|---|
 | [#26](https://github.com/nbx-liz/pycatdap/issues/26) | mkdocs-material + GitHub Pages 構築、API リファレンス自動生成 | ✅ closed |
-| [#27](https://github.com/nbx-liz/pycatdap/issues/27) | Phase ごとの tutorial notebook(7本) | ✅ closed |
+| [#27](https://github.com/nbx-liz/pycatdap/issues/27) | Phase ごとの tutorial notebook。[#233](https://github.com/nbx-liz/pycatdap/issues/233) で 7 本に再構成 | ✅ closed |
 | [#28](https://github.com/nbx-liz/pycatdap/issues/28) | README リフレッシュ(ポジショニング、比較表、quickstart) | ✅ closed |
 
 ### 3.5 品質・インフラ
@@ -162,9 +168,8 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 ### 3.9 メタ
 
-| Issue | テーマ |
-|---|---|
-| [#11](https://github.com/nbx-liz/pycatdap/issues/11) | 全体ロードマップのメタ Issue |
+全体ロードマップの Meta Issue [#11](https://github.com/nbx-liz/pycatdap/issues/11) は、計画した機能を全て出荷して閉じた。
+今後の計画は §2 で管理する。
 
 ---
 
@@ -178,26 +183,10 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
    - テスト先行(`tests/test_<module>.py`)
    - 実装最小化
    - リファクタリング、96%+ coverage(分岐を含む)維持
-4. **code-reviewer agent でレビュー**
-5. **PR を develop へ作成**(squash merge)
-6. **slow tests を手動実行**(release 前の最終確認)
-7. **release.py スクリプトでバージョンタグ → PyPI**
+4. **PR を develop へ作成し、レビューを受ける**(squash merge)
+5. **release.py でリリース PR を作成**。main へのマージでタグと PyPI 公開まで進む
 
-### 4.2 並列開発の指針(2026-05-31 改訂 — 前提 Phase は全て完了済み)
-
-Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消。現在の制約は主に
-**Change Gate・外部資源・downstream** に移っている。
-
-| 並列可能 | 直列必須 / 外部依存 |
-|---|---|
-| #34 mypy shim と #32 docs(v0.12.2 内) | #25 / #31 / #32 は完了(H-0017/18/19、develop)。#47 は won't-do(H-0020) |
-| (#25 D5 datasets 完了) | #10 / #30 の strict 照合有効化は **R + catdap 1.3.5 環境**(維持者作業)が前提 |
-| #29 perf benchmark(独立、ただし dep+CI Gate) | #21 の E2E 受け入れ基準は **LizyStudio#579**(別リポジトリ)が前提 |
-| PLAN/docs 整合(本作業、Gate 不要) | #33 rename は v1.0 リリース判断が前提 |
-
-### 4.3 主要な決定ゲート
-
-#### 解決済み(過去 Phase で確定)
+### 4.2 主要な決定ゲート(全て確定)
 
 | ゲート | 確定した事項 | 結果 |
 |---|---|---|
@@ -215,12 +204,7 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 | v0.13 | JNcharacter の同梱可否 | ✅ won't-do(GPL、#47 → H-0020) |
 | v0.14 | 既存同梱 catdap データの GPL 整合 | ✅ 同梱解除、MIT 維持(#156 → H-0025) |
 | v0.14 | R 参照 CSV の同梱 / perf ベンチの runner・dep 選定 | ✅ CSV 同梱(v0.12.3)、`bench` dependency-group(H-0021) |
-
-#### 未確定(今後のトラックで確定が必要)
-
-| ゲート | 確定すべき事項 | 関連 |
-|---|---|---|
-| v1.0 開始時 | `plotting.*` の Deprecation 期間(案: v1.0 で警告、v2.0 で削除可)。`load_hellogoodbye` rename は loader 撤去(H-0025)で不要化 | #33 |
+| v1.0 | `plotting.*` の deprecation 期間 | ✅ v1.0 で警告、早くとも v2.0 で削除(H-0026) |
 
 ---
 
@@ -242,30 +226,30 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 | Unit | `_aic.py`, `_pooling.py` 等の数学的検証(手計算と照合) | 95%+ |
 | Integration | `catdap1`, `catdap2`, `error_analysis` 等のエンドツーエンド | 90%+ |
 | R cross-validation | `tests/test_against_r.py`(atol=1e-4) | release CI で必須 |
-| Performance | `benchmarks/`(pytest-benchmark) | 規制基準: 回帰 -20% で fail |
+| Performance | `benchmarks/`(pytest-benchmark) | 目標値はない。変化を記録し、大きく遅くなると警告する |
 | Notebook | `pytest --nbmake` で tutorial が壊れていないか検証 | 全 notebook が CI で通過 |
 
 ### 5.3 CI/CD 戦略
 
 - **Develop CI**(全 PR): fast unit + integration tests、ruff、mypy
-- **Release CI**(tag push): + slow tests(R cross-validation)、+ benchmark、+ docs build
-- **Documentation deploy**: main への push で GitHub Pages に自動デプロイ
+- **Release CI**(develop → main の PR): + slow tests(R cross-validation)
+- **Documentation**: 文書、ソース、設定を変える PR でサイトを厳格モードでビルドし、main への push で GitHub Pages に自動デプロイ
+- **Benchmark**: 毎晩の実行と、関係する PR での比較コメント。マージは止めない
 - **PyPI release**: tag を契機に release.yml が TestPyPI → PyPI に publish
 
 ### 5.4 ドキュメント戦略(Diátaxis フレームワーク)
 
 | 種別 | 対象 | 場所 |
 |---|---|---|
-| Tutorial | ステップバイステップ学習 | `docs/tutorial/*.ipynb` |
+| Tutorial | ステップバイステップ学習 | `docs/tutorials/*.ipynb` |
 | How-to | 特定タスクの解決法 | `docs/how-to/*.md` |
 | Reference | API 仕様 | `docs/reference/*`(mkdocstrings で自動生成) |
-| Explanation | 設計思想・数理的基礎 | `docs/explanation/*.md`(BLUEPRINT.md から移行) |
+| Explanation | 設計思想・数理的基礎 | `docs/explanation/*.md` |
 
 ### 5.5 互換性ポリシー
 
-- v0.x: 新規 API は追加のみ。既存 API は維持
-- v1.0: `plotting.*` を `plot.matplotlib.*` に正式 rename、旧名は `DeprecationWarning` 付きで v2.0 まで維持
-- v2.0 以降: 旧名削除可能
+- 公開 API の範囲と変更の進め方は [docs/project/versioning.md](docs/project/versioning.md) が定める(H-0027)
+- `pycatdap.plotting` は `DeprecationWarning` を出して動作し、早くとも v2.0 で削除する(H-0026)
 
 ### 5.6 依存管理ポリシー
 
@@ -281,8 +265,6 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 
 ## 6. リスク管理
 
-### 6.1 リスクレジスタ
-
 | リスク | 影響 | 確率 | 緩和策 |
 |---|---|---|---|
 | Plotly 依存が重く採用率低下 | Mid | Mid | extras 分離。matplotlib をデフォルトに維持 |
@@ -292,14 +274,6 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 | LizyStudio 側の React Plotly 統合で予期せぬスキーマ要求 | Mid | Mid | LizyStudio 側に早期 Issue を立て同期開発 |
 | ML 誤差分析の検証データ(COMPAS 等)が controversial | Low | Mid | bundled せず fetch、明示的同意 UI |
 | パフォーマンスが期待値に届かず Adult Income が <30s で完了しない | High | Mid | プロファイリング先行、必要なら numba を `[fast]` extras に追加 |
-
-### 6.2 ブロッカー予測
-
-| Phase | 想定ブロッカー |
-|---|---|
-| Phase L | pysubgroup の measure API が pycatdap の計算契約と合わない可能性 |
-| LizyStudio 統合 | LizyStudio 側の React 側で Plotly JSON のレンダリングに ad-hoc な前処理が必要になる可能性 |
-| v1.0 | `plotting.*` の deprecation が既存外部ユーザに影響する可能性 |
 
 ---
 
@@ -311,7 +285,6 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 - [CLAUDE.md](CLAUDE.md) — 開発ルール
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 貢献ガイド
 - GitHub Issues: <https://github.com/nbx-liz/pycatdap/issues>
-- Meta Issue: [#11](https://github.com/nbx-liz/pycatdap/issues/11)
 
 ---
 
@@ -322,7 +295,7 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
 - 新規 Issue 起票時(該当テーマに追加)
 - リリース完了時(マイルストーン状態を `released` に更新)
 - 大きな方針転換時(Proposal が HISTORY に追加されるタイミング)
-- 月次レビュー(進捗確認、リスクレジスタの再評価)
+- 月次レビュー(進捗確認、リスクの再評価)
 
 実装が PLAN から逸脱した場合は、まず PLAN を更新するか、HISTORY に Proposal を追加して整合を取る(`doc-hierarchy.md` ルール)。
 
@@ -358,3 +331,5 @@ Phase A→M が出荷済みのため、旧来の Phase 間直列依存は解消�
     #32 進捗、#34 close)は既に反映済み。
 - **2026-12-24**: v0.12.2〜v0.14.0 が「未リリース / planned」のまま残っていたため、
   git tag・CHANGELOG・issue の状態と突合して §2〜§4 を更新(docs-only)。
+- **2026-12-26**: 閉じた Issue(#11、#205)、確定済みのゲート、完了した Phase のブロッカー、CI とドキュメントの
+  場所の記述が古いまま残っていたため更新(H-0034 と同じ作業)。

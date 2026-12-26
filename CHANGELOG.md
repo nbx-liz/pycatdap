@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - extra の `tutorial` を削除した (H-0033, #239)。入るのは seaborn だけで、チュートリアルはもう使わない。
   `pip install "pycatdap[tutorial]"` は成功するが、pip が警告し、seaborn は入らない。seaborn が必要な場合は
   `pip install seaborn` で入れる。
+- `BLUEPRINT.md` を公開済みのコードに合わせ、引数、結果の項目、モジュールの一覧がコードと一致することを
+  テストで確かめるようにした (H-0034)。目的変数が数値のときの AIC の式も加えた。
+- 数値の列を自動で区間に分けると、目的変数と無関係な列でも ΔAIC が負になりやすいことを
+  [Interpret ΔAIC values](https://nbx-liz.github.io/pycatdap/how-to/interpret-delta-aic/) に書いた。
+  以前の説明は、この影響を小さく書いていた。
+- ロードマップ、クイックスタート、`PLAN.md`、`CONTRIBUTING.md` の古い記述を直した。
 
 ### Fixed
 
