@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   [Interpret ΔAIC values](https://nbx-liz.github.io/pycatdap/how-to/interpret-delta-aic/) に書いた。
   以前の説明は、この影響を小さく書いていた。
 - ロードマップ、クイックスタート、`PLAN.md`、`CONTRIBUTING.md` の古い記述を直した。
+- 5 つのページを追加した (#252)。
+  - [Read a report](https://nbx-liz.github.io/pycatdap/how-to/read-reports/) と
+    [Glossary](https://nbx-liz.github.io/pycatdap/explanation/glossary/): レポートの読み方と用語集。
+  - [Analyse several classes or numeric predictions](https://nbx-liz.github.io/pycatdap/how-to/multiclass-and-regression/):
+    多クラスの分類と回帰の誤差の調べ方。
+  - [Move from the R package](https://nbx-liz.github.io/pycatdap/how-to/migrate-from-r/): R の `catdap` との対応表。
+  - [How the calculation works](https://nbx-liz.github.io/pycatdap/explanation/how-it-works/): 計算の仕組み。
 
 ### Removed
 

@@ -63,14 +63,17 @@ nav:
   - How-to Guides:
       - how-to/index.md
       - Interpret ΔAIC values: how-to/interpret-delta-aic.md
+      - Read a report: how-to/read-reports.md
       - Choose bins: how-to/choose-binning.md
       - Use another measure: how-to/custom-measure.md
       - Find error slices: how-to/find-error-slices.md
+      - Several classes and numbers: how-to/multiclass-and-regression.md
       - Compare two models: how-to/compare-models.md
       - Use with scikit-learn: how-to/scikit-learn.md
       - Detect drift: how-to/detect-drift.md
       - Check data in CI: how-to/ci-data-checks.md
       - Share results: how-to/share-reports.md
+      - Move from the R package: how-to/migrate-from-r.md
       - Export slices to DivExplorer: how-to/divexplorer.md
       - Search with ΔAIC in pysubgroup: how-to/pysubgroup.md
   - API Reference:
@@ -87,8 +90,10 @@ nav:
       - datasets: reference/datasets.md
   - Explanation:
       - explanation/index.md
+      - How the calculation works: explanation/how-it-works.md
       - AIC Foundations: explanation/aic-foundations.md
       - Architecture: explanation/architecture.md
+      - Glossary: explanation/glossary.md
   - FAQ: faq.md
   - Project:
       - Upgrading to 1.0: project/upgrading-to-1.0.md
