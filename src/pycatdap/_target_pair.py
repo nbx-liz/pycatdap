@@ -528,15 +528,36 @@ def group_by_bin(
     ]
 
 
+def labels_in_order(x: pd.Series, text: pd.Series) -> list[str]:
+    """Return the different labels in ``text``, in the order of the values in ``x``.
+
+    ``text`` holds the label of each row of ``x``. Numbers, dates and intervals
+    are sorted by value, because 10 comes before 2 as text, and the label of the
+    missing values comes last. All other categories are sorted as text.
+    """
+    labels: list[str] = sorted(text.unique().tolist())
+    values = pd.Series(x.to_numpy(dtype=object), index=text.to_numpy()).dropna()
+    if any(isinstance(value, str) for value in values):
+        return labels
+    # Python compares True with a number, but they are different kinds.
+    if len({isinstance(value, bool | np.bool_) for value in values}) > 1:
+        return labels
+    values = values[~values.index.duplicated()]
+    try:
+        return sorted(labels, key=lambda k: (k not in values, values.get(k, 0)))
+    except TypeError:  # values of different kinds have no order
+        return labels
+
+
 def _bin_continuous(
     values: pd.Series,
     target: pd.Series,
     bins: int | list[float] | None,
-) -> tuple[pd.Series, list[float]]:
+) -> tuple[pd.Series, list[str], list[float]]:
     """Categorize a continuous explanatory variable for the categorical path.
 
-    Returns the binned series (string labels for crosstab) and the sorted
-    interior boundary list.
+    Returns the binned series (string labels for crosstab), the labels from low to
+    high, and the sorted interior boundary list.
     """
     arr = values.to_numpy(dtype=float)
 
@@ -555,7 +576,7 @@ def _bin_continuous(
 
     cut = cut_at_boundaries(arr, boundaries)
     labels = pd.Series(cut.astype(str), index=values.index)
-    return labels, boundaries
+    return labels, [str(c) for c in cut.categories], boundaries
 
 
 def _build_regression_x_codes(
@@ -664,14 +685,15 @@ def _apply_target_discretization(
     df: pd.DataFrame,
     target: str,
     target_bins: TargetBinsSpec,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, list[str] | None]:
     """Return a copy of *df* with ``target`` discretized per ``target_bins``.
 
     Used when a continuous target is combined with ``target_bins != None`` —
-    the (c) fallback path that routes through the categorical-mode logic.
+    the (c) fallback path that routes through the categorical-mode logic. The
+    second value lists the new labels from low to high.
     """
     if target_bins is None:
-        return df
+        return df, None
 
     y = df[target]
     if isinstance(target_bins, str):
@@ -696,8 +718,9 @@ def _apply_target_discretization(
         cut = pd.cut(y, bins=list(target_bins))
 
     df_new: pd.DataFrame = df.copy()
-    df_new[target] = cut.astype(str)
-    return df_new
+    # Without `where`, pandas 2 turns a missing value into the text "nan".
+    df_new[target] = cut.astype(str).where(y.notna())
+    return df_new, [str(c) for c in cut.cat.categories]
 
 
 def _freedman_diaconis_bins(y: npt.NDArray[np.float64]) -> int:
@@ -807,8 +830,10 @@ def target_summary(
         return _summary_categorical(df, target, explanatory, bins=bins)
 
     if target_bins is not None:
-        df_binned = _apply_target_discretization(df, target, target_bins)
-        return _summary_categorical(df_binned, target, explanatory, bins=bins)
+        df_binned, order = _apply_target_discretization(df, target, target_bins)
+        return _summary_categorical(
+            df_binned, target, explanatory, bins=bins, target_order=order
+        )
 
     return _summary_regression(df, target, explanatory, bins=bins, criterion=criterion)
 
@@ -819,8 +844,12 @@ def _summary_categorical(
     explanatory: str,
     *,
     bins: int | Iterable[float] | None,
+    target_order: list[str] | None = None,
 ) -> TargetSummary:
-    """Categorical / boolean target path."""
+    """Categorical / boolean target path.
+
+    ``target_order`` gives the order of the rows; by default they are sorted.
+    """
     bins = _check_bins(bins)
     work = df[[target, explanatory]].dropna()
     if work.empty:
@@ -830,12 +859,21 @@ def _summary_categorical(
     expl_kind = _detect_kind(work[explanatory])
     intervals: list[float] | None
     if expl_kind == "continuous":
-        binned, intervals = _bin_continuous(work[explanatory], work[target], bins)
+        binned, order, intervals = _bin_continuous(
+            work[explanatory], work[target], bins
+        )
     else:
         binned = work[explanatory].astype(str)
+        order = labels_in_order(work[explanatory], binned)
         intervals = None
 
     counts = pd.crosstab(work[target], binned)
+    # The labels are text, which pandas would sort as text
+    counts = counts[[label for label in order if label in counts.columns]]
+    if target_order is not None:
+        # pandas 2 also has the row "nan", for the values outside the bins
+        rows = [r for r in target_order if r in counts.index]
+        counts = counts.loc[[*rows, *counts.index.difference(rows)]]
     counts.index.name = target
     counts.columns.name = explanatory
 
