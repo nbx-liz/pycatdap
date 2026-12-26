@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-26
+
+数値の区間の並び順、欠損のある目的変数、値の大きい数値の目的変数などの不具合を直し、ドキュメントを
+再構成した。更新の前に確認する点は 3 つある。`target_summary` の表の列と行の順序が変わることがある。
+目的変数に欠損があると、`catdap2` の `base_aic` の値が変わる。extra の `tutorial` はなくなった。
+
 ### Added
 
 - 事例のチュートリアル

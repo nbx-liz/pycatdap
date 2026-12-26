@@ -4,7 +4,7 @@ This guide explains the HTML reports of pycatdap to someone who did not run the 
 
 ## The one number to know: ΔAIC
 
-The rankings of columns are sorted by ΔAIC. It says how much better the response can be predicted with a column than without it, after a charge for the added complexity.
+Most tables that rank columns are sorted by ΔAIC. It says how much better the response can be predicted with a column than without it, after a charge for the added complexity.
 
 - **Negative, shown in green**: the column helps. More negative means a stronger relation.
 - **Positive, shown in red**: the data do not show that the column helps.
@@ -38,7 +38,7 @@ One row per column: its type (`kind`), the number of rows and of missing values,
 ## `target_analysis`: what goes with one response
 
 1. **Response variable**: check the number of rows and of missing values.
-2. **Ranking**: all columns, best first. `n_obs` is the number of rows in which the column has a value. Be careful when it is much smaller than the total, because the column then has many missing values. Rows without a response are not used either; their number is in the section above.
+2. **Ranking**: all columns, best first. `n_obs` is the number of rows in which the column has a value. Be careful when it is much smaller than the total, because the column then has many missing values. Rows without a response are not used either. The counts in the summaries below add up to the number of rows that were really used.
 3. **Top … summaries**: the counts for each of the best columns, as in the first table of [the next section](#the-tables-of-one-pair). For a numeric response, a bar chart shows the mean of the response in each bin instead.
 
 ## The tables of one pair
@@ -80,7 +80,7 @@ Yes       9.6  2.7 -3.3  -4.4
 3. **Column proportions**: the answer to "how many of the first class survived?" The column adds up to 1. This is usually the table to quote: 62 % of the first class survived, but 24 % of the crew. Do not mix it up with the row proportions.
 4. **Pearson residuals**: where the relation comes from. Above about 2, the cell has clearly more rows than it would have without a relation. Below −2, it has clearly fewer.
 
-For a numeric response, the report has one table instead, **Bin statistics**. It gives the number of rows, the mean and the spread of the response in each bin.
+For a numeric response, the report has one table instead, **Bin statistics**. It gives the number of rows, the mean and the spread of the response in each bin. Rows without a value in the other column form a group of their own, `_missing_`.
 
 ## `error_analysis`: where a model is wrong
 
@@ -103,7 +103,7 @@ For numeric predictions, the kinds of error are bins of the residual, from `bin_
 ## `compare_cohorts`: how two data sets differ
 
 1. **Feature discriminativeness**: how well each column tells the two data sets apart. A negative value means that its distribution differs.
-2. **Response-relationship shift**: how the ΔAIC of each column against the response differs between the data sets, the largest difference first. The section exists only if the comparison was made with a response. The size also depends on the number of rows, so a shift between data sets of different size is no evidence by itself.
+2. **Response-relationship shift**: how the ΔAIC of each column against the response differs between the data sets, the largest difference in either direction first. These values have no colours. The section exists only if the comparison was made with a response. The size also depends on the number of rows, so a shift between data sets of different size is no evidence by itself.
 3. **Per-feature distributions**: the shares of each value in both data sets, to see what the difference is.
 
 ## `quality_report` and the suites: may the data be used?

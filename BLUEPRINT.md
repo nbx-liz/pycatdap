@@ -1353,7 +1353,7 @@ ax = pycatdap.plot_target(df, "Survived", "Class")
 
 ## 7. 実装計画
 
-v0.2.0 から v1.1.0 までの計画は完了した。経緯と今後の計画は [PLAN.md](PLAN.md) にある。
+v0.2.0 から v1.2.0 までの計画は完了した。経緯と今後の計画は [PLAN.md](PLAN.md) にある。
 
 ---
 
