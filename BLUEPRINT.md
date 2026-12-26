@@ -56,21 +56,40 @@ $$
 
 ### 2.4 数値の目的変数（H-0005）
 
-目的変数 $y$ が数値のとき、説明変数の区間ごとの平均で $y$ を説明する。誤差は、分散が共通の正規分布とする。
-$k$ は空でない区間の数、$n$ は行数である。
+目的変数が数値のとき、説明変数の区間ごとの平均で目的変数を説明する。誤差は、分散が共通の正規分布とする。
+ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。
 
-$$
-AIC = n \ln \frac{RSS}{n} + p(k + 1), \qquad AIC_0 = n \ln \frac{TSS}{n} + p(2), \qquad
-\Delta AIC = AIC - AIC_0
-$$
+```python
+import math
 
-$RSS$ は区間の平均からの、$TSS$ は全体の平均からの残差平方和。罰則 $p(m)$ は `criterion` で選ぶ。
 
-| `criterion` | $p(m)$ |
-|---|---|
-| `"bic"`（既定） | $m \ln n$ |
-| `"aic"` | $2m$ |
-| `"aicc"` | $2m + 2m(m + 1) / (n - m - 1)$ |
+def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
+    y = [value for group in groups for value in group]
+    n = len(y)
+
+    def penalty(m: int) -> float:  # m はパラメータの数
+        if criterion == "bic":
+            return m * math.log(n)
+        if criterion == "aic":
+            return 2 * m
+        if n <= m + 1:  # aicc の補正を計算できない
+            return math.inf
+        return 2 * m + 2 * m * (m + 1) / (n - m - 1)
+
+    def misfit(parts: list[list[float]]) -> float:
+        means = [sum(part) / len(part) for part in parts]
+        squares = sum((v - c) ** 2 for part, c in zip(parts, means) for v in part)
+        return n * math.log(max(squares, 1e-10) / n)
+
+    # パラメータは、区間ごとの平均と、共通の分散
+    model = misfit(groups) + penalty(len(groups) + 1)
+    null = misfit([y]) + penalty(2)
+    return model - null
+```
+
+- 行数 `n` に数えるのは、目的変数が欠損でない行である。説明変数の欠損は `_missing_` という 1 つの区間にする。
+- 残差平方和の下限は `1e-10` とする。区間の平均が全ての値と一致しても、対数を計算できる。
+- `"aicc"` は、行数がパラメータの数に比べて少ないと ΔAIC が無限大になる。行数が 3 以下では NaN になる。
 
 目的変数がカテゴリのときの ΔAIC とは計算式が違うので、両者の大きさは比較しない。
 
@@ -1294,8 +1313,8 @@ class QualityReport:
 
 ## 6. 公開API設計
 
-公開する名前は、`pycatdap` と、その公開モジュール（`datasets` / `error` / `measures` / `plot` / `suite`）の
-`__all__` にあるものである。公開 API の範囲と、変更の進め方は
+公開する名前は、`pycatdap` と、その公開モジュール（`datasets` / `error` / `measures` / `plot` /
+`plot.matplotlib` / `plot.plotly` / `suite`）の `__all__` にあるものである。公開 API の範囲と、変更の進め方は
 [docs/project/versioning.md](docs/project/versioning.md) が定める。
 
 ```python

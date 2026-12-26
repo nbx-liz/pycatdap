@@ -145,8 +145,9 @@ git add docs/r_reference/*.csv
 
 ### CI 統合
 
-- **develop への PR**: `pytest -m "not slow"` で slow テストを除く
-- **main への PR（リリース）**: slow テストも実行し、Strict numerical テストが全てパスすることを必須とする([#30](https://github.com/nbx-liz/pycatdap/issues/30))
+- **develop への PR**: `pytest -m "not slow"` で slow テストを除く。最低バージョンの依存で動かすジョブ
+  (Quality (lowest-direct deps)) だけは除かず、R との照合も実行する
+- **main への PR（リリース）**: Quality のジョブでも slow テストを実行し、Strict numerical テストが全てパスすることを必須とする([#30](https://github.com/nbx-liz/pycatdap/issues/30))
 
 ## リリース手順
 

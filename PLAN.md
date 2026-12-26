@@ -61,7 +61,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 |---|---|---|
 | 不具合の修正 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242) | 範囲外の境界、混同行列の文字色、目的変数に欠損があるときの `base_aic`、区間の並び順 |
 | 依存の整理 | [#239](https://github.com/nbx-liz/pycatdap/issues/239) | 使われていない seaborn と `tutorial` extra の削除(H-0033) |
-| ドキュメント | [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233) | 信用リスクの事例、チュートリアルの 7 本への再構成、仕様書と手引きの最新化(H-0034) |
+| ドキュメント | [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233), [#251](https://github.com/nbx-liz/pycatdap/issues/251) | 信用リスクの事例(#229)、リンク切れとデータの注記(#232)、チュートリアルの再構成(#233)、仕様書などの最新化(#251、H-0034) |
 
 LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579))は別に計画する。
 
@@ -231,8 +231,8 @@ LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/i
 
 ### 5.3 CI/CD 戦略
 
-- **Develop CI**(全 PR): fast unit + integration tests、ruff、mypy
-- **Release CI**(develop → main の PR): + slow tests(R cross-validation)
+- **Develop CI**(全 PR): fast unit + integration tests、ruff、mypy。最低バージョンの依存のジョブは slow tests も実行
+- **Release CI**(develop → main の PR): Quality の全ジョブで slow tests(R cross-validation)も実行
 - **Documentation**: 文書、ソース、設定を変える PR でサイトを厳格モードでビルドし、main への push で GitHub Pages に自動デプロイ
 - **Benchmark**: 毎晩の実行と、関係する PR での比較コメント。マージは止めない
 - **PyPI release**: tag を契機に release.yml が TestPyPI → PyPI に publish

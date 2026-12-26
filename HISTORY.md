@@ -5403,8 +5403,8 @@ Gate-category: none
 ### Acceptance Criteria
 
 1. §5 の引数、結果の項目、モジュールの一覧がコードと違うときに、テストが失敗する。
-2. 公開 API の全ての名前が §5 にある。
-3. §2.4 の式で計算した値が、`target_summary` の ΔAIC と一致する。
+2. `pycatdap`、`pycatdap.error`、`pycatdap.plot` が公開する全ての関数と結果のクラスが §5 にある。
+3. §2.4 に書いた関数の値が、`target_summary` の ΔAIC と一致する。
 
 ### Decision
 

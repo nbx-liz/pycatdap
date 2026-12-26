@@ -10,12 +10,10 @@ import ast
 import dataclasses
 import importlib
 import inspect
-import math
 import re
-from collections.abc import Callable
 from pathlib import Path
 from types import FunctionType, ModuleType
-from typing import Literal
+from typing import Any, Literal
 
 import pandas as pd
 import pytest
@@ -59,15 +57,18 @@ def test_package_tree_lists_every_file() -> None:
     }
 
 
-def _python_blocks() -> list[tuple[str, str]]:
-    """Return each Python block with the heading above it."""
-    blocks, heading = [], ""
+def _python_blocks(section: str) -> list[tuple[str, str]]:
+    """Return each Python block of a section with the heading above it."""
+    blocks, heading, number = [], "", ""
     for part in re.finditer(
         r"^(#{2,4} [^\n]*)$|^```python\n(.*?)^```", TEXT, re.M | re.S
     ):
         if part[1]:
             heading = part[1]
-        else:
+            numbered = re.match(r"#+ (\d+(?=\.)(?:\.\d+)*)", heading)
+            # A heading without a number belongs to the numbered one above it.
+            number = numbered[1] if numbered else number
+        elif f"{number}.".startswith(f"{section}."):
             blocks.append((heading, part[2]))
     return blocks
 
@@ -82,12 +83,16 @@ def _parameters(node: ast.FunctionDef) -> list[tuple[str, str, str]]:
     """Return name, kind and default of each parameter of a definition."""
     spec = node.args
     positional = spec.posonlyargs + spec.args
+    kinds = ["positional only"] * len(spec.posonlyargs)
+    kinds += ["positional"] * len(spec.args)
     required = len(positional) - len(spec.defaults)
     defaults = [None] * required + list(spec.defaults)
     found = [
-        (arg.arg, "positional", ast.unparse(default) if default else "")
-        for arg, default in zip(positional, defaults, strict=True)
+        (arg.arg, kind, ast.unparse(default) if default else "")
+        for arg, kind, default in zip(positional, kinds, defaults, strict=True)
     ]
+    if spec.vararg:
+        found.append((spec.vararg.arg, "args", ""))
     found += [
         (arg.arg, "keyword", ast.unparse(default) if default else "")
         for arg, default in zip(spec.kwonlyargs, spec.kw_defaults, strict=True)
@@ -100,7 +105,9 @@ def _parameters(node: ast.FunctionDef) -> list[tuple[str, str, str]]:
 def _real_parameters(function: object) -> list[tuple[str, str, str]]:
     assert callable(function)
     kinds = {
+        "POSITIONAL_ONLY": "positional only",
         "POSITIONAL_OR_KEYWORD": "positional",
+        "VAR_POSITIONAL": "args",
         "KEYWORD_ONLY": "keyword",
         "VAR_KEYWORD": "kwargs",
     }
@@ -115,15 +122,26 @@ def _real_parameters(function: object) -> list[tuple[str, str, str]]:
 
 
 def _definitions() -> dict[str, tuple[ModuleType, ast.stmt]]:
-    """Return the functions and classes that the Python blocks define."""
+    """Return the functions and classes that section 5 defines, each once."""
     found: dict[str, tuple[ModuleType, ast.stmt]] = {}
-    for heading, code in _python_blocks():
+    for heading, code in _python_blocks("5"):
         # A block parses only when it is Python, so a typing error fails here.
         for node in ast.parse(code).body:
             if isinstance(node, ast.FunctionDef | ast.ClassDef):
                 module = _module_of(heading)
-                found[f"{module.__name__}.{node.name}"] = (module, node)
+                name = f"{module.__name__}.{node.name}"
+                assert name not in found, f"{name} is defined twice"
+                found[name] = (module, node)
     return found
+
+
+def _real_method(value: object) -> tuple[list[str], list[tuple[str, str, str]]]:
+    """Return the decorator that binds a method, and its parameters."""
+    if isinstance(value, property):
+        return ["property"], _real_parameters(value.fget)
+    if isinstance(value, classmethod | staticmethod):
+        return [type(value).__name__], _real_parameters(value.__func__)
+    return [], _real_parameters(value)
 
 
 DEFINITIONS = _definitions()
@@ -146,21 +164,15 @@ def test_definition_matches_the_code(name: str) -> None:
     ]
     assert fields == [field.name for field in dataclasses.fields(real)]
     methods = {
-        item.name: _parameters(item)
+        item.name: ([ast.unparse(d) for d in item.decorator_list], _parameters(item))
         for item in node.body
         if isinstance(item, ast.FunctionDef)
     }
     assert methods == {
-        key: _real_parameters(
-            value.__func__
-            if isinstance(value, classmethod)
-            else value.fget
-            if isinstance(value, property)
-            else value
-        )
+        key: _real_method(value)
         for key, value in vars(real).items()
         if not key.startswith("_")
-        and isinstance(value, FunctionType | classmethod | property)
+        and isinstance(value, FunctionType | classmethod | staticmethod | property)
     }
 
 
@@ -195,31 +207,40 @@ def test_names_in_the_text_exist() -> None:
                 found = getattr(found, part)
 
 
-@pytest.mark.parametrize("criterion", ["bic", "aic", "aicc"])
-def test_formula_of_a_numeric_response(
-    criterion: Literal["bic", "aic", "aicc"],
-) -> None:
-    """The formulas of section 2.4 give the ΔAIC of ``target_summary``."""
-    penalties: dict[str, Callable[[int, int], float]] = {
-        "bic": lambda m, n: m * math.log(n),
-        "aic": lambda m, n: 2 * m,
-        "aicc": lambda m, n: 2 * m + 2 * m * (m + 1) / (n - m - 1),
-    }
-    penalty = penalties[criterion]
-    groups = {"a": [1.0, 2.0, 4.0], "b": [3.0, 5.0], "c": [9.0, 7.0, 8.0, 10.0]}
-    y = [value for values in groups.values() for value in values]
-    n, k = len(y), len(groups)
-    rss = sum(
-        (value - sum(values) / len(values)) ** 2
-        for values in groups.values()
-        for value in values
-    )
-    tss = sum((value - sum(y) / n) ** 2 for value in y)
-    expected = n * math.log(rss / n) + penalty(k + 1, n)
-    expected -= n * math.log(tss / n) + penalty(2, n)
+RESPONSES = {
+    "ordinary": [[1.0, 2.0, 4.0], [3.0, 5.0], [9.0, 7.0, 8.0, 10.0]],
+    "perfect fit": [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]],
+    "few rows": [[0.0, 1.0], [2.0], [3.0]],
+    "three rows": [[0.0, 1.0], [2.0]],
+}
 
-    df = pd.DataFrame({"y": y, "x": [key for key in groups for _ in groups[key]]})
+
+@pytest.mark.parametrize("criterion", ["bic", "aic", "aicc"])
+@pytest.mark.parametrize("case", RESPONSES)
+def test_calculation_for_a_numeric_response(
+    case: str, criterion: Literal["bic", "aic", "aicc"]
+) -> None:
+    """The function printed in section 2.4 gives the ΔAIC of ``target_summary``."""
+    ((_, code),) = _python_blocks("2.4")
+    printed: dict[str, Any] = {}
+    exec(code, printed)
+    groups = RESPONSES[case]
+    # A row without a response does not count.
+    rows = [(value, f"g{i}") for i, group in enumerate(groups) for value in group]
+    df = pd.DataFrame([*rows, (float("nan"), "g0")], columns=["y", "x"])
     result = pycatdap.target_summary(
-        df, target="y", explanatory="x", criterion=criterion
+        df, target="y", explanatory="x", target_bins=None, criterion=criterion
     )
-    assert result.delta_aic == pytest.approx(expected)
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    expected = printed["delta_aic"](groups, criterion)
+    assert result.delta_aic == pytest.approx(expected, nan_ok=True)
+
+
+def test_public_modules_are_those_of_the_versioning_policy() -> None:
+    """Section 6 names the same modules as ``docs/project/versioning.md``."""
+    policy = (ROOT / "docs/project/versioning.md").read_text(encoding="utf-8")
+    line = re.search(r"^`pycatdap`, .*$", policy, re.M)
+    section = re.search(r"^## 6\. .*?（(.*?)）", TEXT, re.M | re.S)
+    assert line is not None and section is not None
+    listed = {f"pycatdap.{name}" for name in re.findall(r"`([\w.]+)`", section[1])}
+    assert listed | {"pycatdap"} == set(re.findall(r"`([\w.]+)`", line[0]))
