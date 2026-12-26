@@ -59,7 +59,7 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 
 | テーマ | Issue | 内容 |
 |---|---|---|
-| 不具合の修正 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242) | 範囲外の境界、混同行列の文字色、目的変数に欠損があるときの `base_aic`、区間の並び順 |
+| 不具合の修正 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242), [#254](https://github.com/nbx-liz/pycatdap/issues/254) | 範囲外の境界、混同行列の文字色、目的変数に欠損があるときの `base_aic`、区間の並び順、値が大きい数値の目的変数のスコア |
 | 依存の整理 | [#239](https://github.com/nbx-liz/pycatdap/issues/239) | 使われていない seaborn と `tutorial` extra の削除(H-0033) |
 | ドキュメント | [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233), [#251](https://github.com/nbx-liz/pycatdap/issues/251) | 信用リスクの事例(#229)、リンク切れとデータの注記(#232)、チュートリアルの再構成(#233)、仕様書などの最新化(#251、H-0034) |
 

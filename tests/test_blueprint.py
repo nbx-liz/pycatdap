@@ -59,17 +59,20 @@ def test_package_tree_lists_every_file() -> None:
 
 def _python_blocks(section: str) -> list[tuple[str, str]]:
     """Return each Python block of a section with the heading above it."""
-    blocks, heading, number = [], "", ""
+    blocks, heading, number, depth = [], "", "", 0
     for part in re.finditer(
-        r"^(#{2,4} [^\n]*)$|^```python\n(.*?)^```", TEXT, re.M | re.S
+        r"^(#{1,6} [^\n]*)$|^```(\w*)\n(.*?)^```", TEXT, re.M | re.S
     ):
         if part[1]:
             heading = part[1]
             numbered = re.match(r"#+ (\d+(?=\.)(?:\.\d+)*)", heading)
-            # A heading without a number belongs to the numbered one above it.
-            number = numbered[1] if numbered else number
-        elif f"{number}.".startswith(f"{section}."):
-            blocks.append((heading, part[2]))
+            level = heading.index(" ")
+            # A heading without a number belongs to the numbered one above it
+            # only when it is deeper.
+            if numbered or level <= depth:
+                number, depth = numbered[1] if numbered else "", level
+        elif part[2] == "python" and f"{number}.".startswith(f"{section}."):
+            blocks.append((heading, part[3]))
     return blocks
 
 
@@ -153,20 +156,35 @@ def test_definition_matches_the_code(name: str) -> None:
     module, node = DEFINITIONS[name]
     real = getattr(module, name.rpartition(".")[2])
     if isinstance(node, ast.FunctionDef):
+        assert inspect.isfunction(real)
         assert _parameters(node) == _real_parameters(real)
         return
     assert isinstance(node, ast.ClassDef)
-    assert dataclasses.is_dataclass(real)
+    assert isinstance(real, type) and dataclasses.is_dataclass(real)
     fields = [
-        item.target.id
+        (item.target.id, ast.unparse(item.value) if item.value else "")
         for item in node.body
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
     ]
-    assert fields == [field.name for field in dataclasses.fields(real)]
+    assert fields == [
+        (f.name, "" if f.default is dataclasses.MISSING else repr(f.default))
+        for f in dataclasses.fields(real)
+    ]
+    assert all(
+        f.default_factory is dataclasses.MISSING for f in dataclasses.fields(real)
+    ), "a default factory is not compared"
+    functions = [item for item in node.body if isinstance(item, ast.FunctionDef)]
+    names = [item.name for item in functions]
+    assert len(names) == len(set(names)), "a method is defined twice"
+    others = [
+        ast.unparse(item)
+        for item in node.body
+        if not isinstance(item, ast.FunctionDef | ast.AnnAssign | ast.Expr)
+    ]
+    assert others == [], "only fields and methods are compared"
     methods = {
         item.name: ([ast.unparse(d) for d in item.decorator_list], _parameters(item))
-        for item in node.body
-        if isinstance(item, ast.FunctionDef)
+        for item in functions
     }
     assert methods == {
         key: _real_method(value)
@@ -212,6 +230,7 @@ RESPONSES = {
     "perfect fit": [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]],
     "few rows": [[0.0, 1.0], [2.0], [3.0]],
     "three rows": [[0.0, 1.0], [2.0]],
+    "high level": [[1e8, 1e8 + 1], [1e8 + 2, 1e8 + 3], [1e8 + 4, 1e8 + 5]],
 }
 
 

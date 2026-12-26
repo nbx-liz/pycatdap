@@ -93,7 +93,7 @@ Before you conclude that a numeric column matters, do one of these:
 - Reuse the boundaries on rows that did not take part in the search. [Choose bins for a numeric column](choose-binning.md#check-for-too-many-bins) shows how.
 - Set the boundaries yourself, or ask for a small number of equally wide bins.
 
-This does not concern a numeric response that stays numeric. There, `target_summary` uses up to ten quantile bins that do not depend on the response. If you cut the response into categories with `target_bins`, the caution applies again.
+This does not concern a numeric response that `target_summary` analyses as a number, with a `RegressionTargetSummary` as the result. There, the column gets up to ten quantile bins that do not depend on the response. The caution does apply to a numeric response with only one or two distinct values, such as 0 and 1, and to one that you cut with `target_bins`: both are analysed as categories.
 
 ## Find out which categories matter
 

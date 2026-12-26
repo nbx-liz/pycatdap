@@ -56,7 +56,10 @@ $$
 
 ### 2.4 数値の目的変数（H-0005）
 
-目的変数が数値のとき、説明変数の区間ごとの平均で目的変数を説明する。誤差は、分散が共通の正規分布とする。
+異なる値が 3 つ以上ある数値の目的変数を、`target_bins` を指定せずに分析するときの計算である。値が 2 つ以下の数値の
+目的変数 (0 と 1 など) と、`target_bins` で区切った目的変数は、カテゴリとして §2.1 の AIC で計算する。
+
+説明変数の区間ごとの平均で目的変数を説明する。誤差は、分散が共通の正規分布とする。
 ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。
 
 ```python
@@ -88,6 +91,7 @@ def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
 ```
 
 - 行数 `n` に数えるのは、目的変数が欠損でない行である。説明変数の欠損は `_missing_` という 1 つの区間にする。
+- パッケージは同じ値を、丸め誤差が小さくなる手順で計算する。値がばらつきに比べて大きくても、桁を失わない（#254）。
 - 残差平方和の下限は `1e-10` とする。区間の平均が全ての値と一致しても、対数を計算できる。
 - `"aicc"` は、行数がパラメータの数に比べて少ないと ΔAIC が無限大になる。行数が 3 以下では NaN になる。
 
@@ -950,10 +954,10 @@ class SliceDiscoveryResult:
     base_aic: float
     n_evaluated: int  # 行数を数えた候補の数
     n_pruned: int  # 枝刈りで省いた数
-    label_kind: str
-    truncated: bool  # max_candidates で打ち切ったか
-    n_total: int  # データの行数
-    base_error_rate: float  # 全体の誤差の割合
+    label_kind: str = "error_label"
+    truncated: bool = False  # max_candidates で打ち切ったか
+    n_total: int = 0  # データの行数
+    base_error_rate: float = 0.0  # 全体の誤差の割合
 
     def to_divexplorer_format(
         self,
@@ -969,7 +973,7 @@ class CohortComparison:
     distributions: Mapping[str, pd.DataFrame]  # 列ごとの value / prop_a / prop_b / diff
     n_a: int
     n_b: int
-    response_delta: pd.DataFrame | None  # response が両方の集団にあるときだけ
+    response_delta: pd.DataFrame | None = None  # response が両方の集団にあるときだけ
 
     def to_dict(self) -> dict[str, Any]: ...
     def to_html(self, path: str | Path | None = None) -> str: ...
@@ -996,9 +1000,9 @@ class ErrorAnalysisResult:
     n_incorrect: int | None  # 分類だけ
     mae: float | None  # 回帰だけ
     rmse: float | None  # 回帰だけ
-    y_true: npt.NDArray[Any] | None
-    y_pred: npt.NDArray[Any] | None
-    y_proba: npt.NDArray[Any] | None
+    y_true: npt.NDArray[Any] | None = None
+    y_pred: npt.NDArray[Any] | None = None
+    y_proba: npt.NDArray[Any] | None = None
 
     def show(self) -> None: ...
     def to_dict(self) -> dict[str, Any]: ...
