@@ -72,6 +72,7 @@ dev = [
     "vulture",
     "pre-commit>=4.0",
     "matplotlib>=3.7",
+    "markdown>=3.5",
 ]
 notebooks = [
     "nbmake>=1.5",

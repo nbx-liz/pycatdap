@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import itertools
 import re
 import sys
 from pathlib import Path
 
+import markdown
 import yaml
 
 if sys.version_info >= (3, 11):
@@ -14,6 +16,7 @@ else:  # pytest installs it on Python 3.10
     import tomli as tomllib
 
 ROOT = Path(__file__).parents[1]
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
 def test_dependabot_never_changes_the_public_minimum_versions() -> None:
@@ -49,24 +52,22 @@ def test_installation_page_names_the_minimum_versions() -> None:
 
 
 def _first_cells(page: str, heading: str) -> list[str]:
-    """Return the first cell of each row of the only table under ``heading``."""
-    text = (ROOT / page).read_text(encoding="utf-8")
-    level = heading.split()[0]
-    section = re.search(
-        rf"^{re.escape(heading)}\n(.*?)(?=^{level} |\Z)", text, re.M | re.S
-    )
-    assert section is not None
-    # Every line with a bar is a row, however it is spaced. An empty line would end
-    # the table, so the rows have to follow each other. In a code block or in an HTML
-    # block, the lines would not be a table. A link, or HTML in a cell, is harmless.
-    code_or_html = r"^ *(```|~~~)|^(\t| {4,}).*\||^[^|\n]*<(?!\w+:)[a-z/!?]"
-    assert not re.search(code_or_html, section[1], re.M | re.I)
-    lines = section[1].splitlines()
-    places = [i for i, line in enumerate(lines) if "|" in line]
-    assert places == list(range(places[0], places[0] + len(places)))
-    rows = [lines[i].strip() for i in places]
-    assert re.fullmatch(r"[|\s:-]+", rows[1])
-    return [row.removeprefix("|").split("|")[0].strip() for row in rows[2:]]
+    """Return the first cell of each row of the only table under ``heading``.
+
+    The library that builds the site reads the page, so a table that the site
+    would not show as a table is not found.
+    """
+    reader = markdown.Markdown(extensions=["tables", "fenced_code"])
+    lines = (ROOT / page).read_text(encoding="utf-8").splitlines()
+    for step in reader.preprocessors:
+        lines = step.run(lines)
+    blocks = list(reader.parser.parseDocument(lines).getroot())
+    level, _, title = heading.partition(" ")
+    titles = [(block.tag, block.text) for block in blocks]
+    start = titles.index((f"h{len(level)}", title)) + 1
+    section = itertools.takewhile(lambda x: x.tag not in HEADINGS, blocks[start:])
+    (table,) = [block for block in section if block.tag == "table"]
+    return [row[0].text or "" for row in table.iterfind("tbody/tr")]
 
 
 def test_pages_list_the_extras_that_exist() -> None:

@@ -2651,6 +2651,7 @@ bench = [
 ]
 dev = [
     { name = "build" },
+    { name = "markdown" },
     { name = "matplotlib" },
     { name = "mypy" },
     { name = "pandas-stubs", version = "2.3.3.260113", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -2700,6 +2701,7 @@ bench = [
 ]
 dev = [
     { name = "build" },
+    { name = "markdown", specifier = ">=3.5" },
     { name = "matplotlib", specifier = ">=3.7" },
     { name = "mypy", specifier = ">=1.10" },
     { name = "pandas-stubs" },

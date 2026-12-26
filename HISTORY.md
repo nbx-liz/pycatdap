@@ -5324,7 +5324,8 @@ Gate-category: none
 
 - extra `tutorial` と、`notebooks` の seaborn を削除する。`uv.lock` を更新する。
 - CI とドキュメントの手順から `--extra tutorial` を外す。
-- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、テストで確かめる。
+- インストールのページと FAQ の extra の一覧が `pyproject.toml` と一致することを、テストで確かめる。ページは、
+  サイトのビルドと同じ `markdown` で読む。これを開発用の依存グループ `dev` に加える。
 
 ### Impact
 
