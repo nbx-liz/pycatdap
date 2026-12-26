@@ -775,7 +775,7 @@ def _unit_summary(
     return result
 
 
-@pytest.mark.parametrize("factor", [1e-9, 1e-6, 1e-3, 1.0, 1e6, 1e12])
+@pytest.mark.parametrize("factor", [1e-300, 1e-9, 1e-6, 1e-3, 1.0, 1e6, 1e12, 1e300])
 @pytest.mark.parametrize("column", _UNIT_COLUMNS)
 def test_unit_of_a_numeric_target_does_not_matter(column: str, factor: float) -> None:
     expected = _unit_summary(_UNIT_COLUMNS[column], 1.0)

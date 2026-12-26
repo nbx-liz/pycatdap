@@ -36,6 +36,7 @@ the unit of y (H-0035).
 from __future__ import annotations
 
 import math
+import sys
 from typing import Literal
 
 import numpy as np
@@ -47,6 +48,9 @@ Criterion = Literal["aic", "aicc", "bic"]
 # share of the TSS, not a fixed number, so that the result does not depend on the
 # unit of y (H-0035).
 MIN_RSS_SHARE = 1e-12
+
+# Stands in for the log of the TSS of a constant response, which would be -inf.
+_LOG_TSS_OF_A_CONSTANT = math.log(sys.float_info.min)
 
 
 def _penalty(k: int, n: int, criterion: Criterion) -> float:
@@ -145,21 +149,25 @@ def _compute_tss(y: npt.NDArray[np.float64]) -> float:
     return float(np.sum((rest - np.mean(rest)) ** 2))
 
 
-def _rss_share(rss: float, tss: float) -> float:
-    """RSS / TSS, at least ``MIN_RSS_SHARE``; 1 when the TSS is 0."""
-    if tss == 0.0:
-        return 1.0
-    return max(rss / tss, MIN_RSS_SHARE)
+def _fit(
+    y: npt.NDArray[np.float64], group_idx: npt.NDArray[np.intp]
+) -> tuple[float, int, float]:
+    """RSS / TSS, number of non-empty groups and log(TSS) of a non-empty *y*.
 
-
-def _gaussian_aic(rss_share: float, tss: float, n: int, penalty: float) -> float:
-    """``n * log(RSS / n) + penalty``, with RSS given as a share of the TSS."""
-    if math.isinf(penalty):
-        return penalty
+    The share is at least ``MIN_RSS_SHARE``. For a constant *y* it is 1, and
+    log(TSS) is a fixed finite number.
+    """
+    # The largest absolute value becomes 0.5 to 1, so that no square overflows and
+    # none above the floor underflows. A power of two leaves the digits unchanged.
+    # The exponent of 0, inf and NaN is 0.
+    _, exponent = math.frexp(float(np.abs(y).max()))
+    y = np.ldexp(y, -exponent)
+    rss, k_means = compute_rss(y, group_idx)
+    tss = _compute_tss(y)
     if tss == 0.0:
-        return -math.inf
-    # A sum of logs: tss * rss_share can underflow to 0.
-    return n * (math.log(tss) - math.log(n) + math.log(rss_share)) + penalty
+        return 1.0, k_means, _LOG_TSS_OF_A_CONSTANT
+    log_tss = math.log(tss) + 2 * exponent * math.log(2)
+    return max(rss / tss, MIN_RSS_SHARE), k_means, log_tss
 
 
 def compute_rss(
@@ -224,8 +232,9 @@ def compute_gaussian_aic(
     -------
     float
         The RSS is taken as at least ``MIN_RSS_SHARE`` times the TSS. ``inf``
-        for empty *y* and where the AICc penalty is ``inf``; otherwise
-        ``-inf`` for a constant *y*, whose likelihood has no upper bound.
+        for empty *y* and where the AICc penalty is ``inf``. For a constant
+        *y*, whose likelihood has no upper bound, a tiny fixed TSS keeps the
+        value finite, so only its difference from the null AIC has a meaning.
 
     Examples
     --------
@@ -238,10 +247,11 @@ def compute_gaussian_aic(
     n = len(y)
     if n == 0:
         return float("inf")
-    rss, k_means = compute_rss(y, group_idx)
+    share, k_means, log_tss = _fit(y, group_idx)
     k = k_means + 1  # +1 for shared variance parameter
-    tss = _compute_tss(y)
-    return _gaussian_aic(_rss_share(rss, tss), tss, n, _penalty(k, n, criterion))
+    # A sum of logs: the TSS itself can be outside the range of a float.
+    log_rss = log_tss + math.log(share)
+    return n * (log_rss - math.log(n)) + _penalty(k, n, criterion)
 
 
 def compute_gaussian_null_aic(
@@ -260,8 +270,9 @@ def compute_gaussian_null_aic(
     Returns
     -------
     float
-        ``inf`` for empty *y* and where the AICc penalty is ``inf``; otherwise
-        ``-inf`` for a constant *y*, whose likelihood has no upper bound.
+        ``inf`` for empty *y* and where the AICc penalty is ``inf``. For a
+        constant *y* the TSS is a tiny fixed number, as in
+        :func:`compute_gaussian_aic`.
 
     Examples
     --------
@@ -273,7 +284,8 @@ def compute_gaussian_null_aic(
     n = len(y)
     if n == 0:
         return float("inf")
-    return _gaussian_aic(1.0, _compute_tss(y), n, _penalty(2, n, criterion))
+    _, _, log_tss = _fit(y, np.zeros(n, dtype=np.intp))
+    return n * (log_tss - math.log(n)) + _penalty(2, n, criterion)
 
 
 def compute_delta_aic_regression(
@@ -287,7 +299,7 @@ def compute_delta_aic_regression(
     ``r_squared = 1 - RSS / TSS``
 
     Both use RSS / TSS, taken as at least ``MIN_RSS_SHARE``, and as 1 for a
-    constant *y*. The difference stays finite there, although each AIC is not.
+    constant *y*.
 
     Parameters
     ----------
@@ -316,9 +328,7 @@ def compute_delta_aic_regression(
     n = len(y)
     if n == 0:
         return float("inf"), 0.0
-    rss, k_means = compute_rss(y, group_idx)
-    tss = _compute_tss(y)
-    share = _rss_share(rss, tss)
+    share, k_means, _ = _fit(y, group_idx)
     r_squared = max(0.0, min(1.0, 1.0 - share))
 
     delta = (

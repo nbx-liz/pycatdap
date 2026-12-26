@@ -228,13 +228,19 @@ class TestRelativeFloor:
         assert delta == pytest.approx(expected, rel=1e-12)
         assert r2 == 0.0
 
-    @pytest.mark.parametrize("value", [0.1, 1e9 + 0.1, 0.0])
-    def test_constant_response_has_unbounded_aic(self, value: float) -> None:
+    @pytest.mark.parametrize("criterion", ["aic", "aicc", "bic"])
+    @pytest.mark.parametrize("value", [0.1, 1e9 + 0.1, 0.0, 1e300, 1e-300])
+    def test_constant_response_has_finite_aic(
+        self, value: float, criterion: Criterion
+    ) -> None:
         y = np.full(7, value)
         idx = np.array([0, 0, 0, 1, 1, 2, 2], dtype=np.intp)
         with np.errstate(all="raise"):
-            assert compute_gaussian_aic(y, idx, "aic") == -math.inf
-            assert compute_gaussian_null_aic(y, "aic") == -math.inf
+            aic = compute_gaussian_aic(y, idx, criterion)
+            null = compute_gaussian_null_aic(y, criterion)
+        delta, _ = compute_delta_aic_regression(y, idx, criterion)
+        assert math.isfinite(aic) and math.isfinite(null)
+        assert aic - null == pytest.approx(delta, rel=1e-10)
 
     def test_aicc_without_enough_rows_stays_inf(self) -> None:
         y = np.full(3, 0.1)
@@ -242,7 +248,7 @@ class TestRelativeFloor:
         assert compute_gaussian_aic(y, idx, "aicc") == math.inf
         assert compute_gaussian_null_aic(y, "aicc") == math.inf
 
-    @pytest.mark.parametrize("factor", [1e-9, 1.0, 1e12])
+    @pytest.mark.parametrize("factor", [1e-300, 1e-9, 1.0, 1e12, 1e300])
     @pytest.mark.parametrize(
         "values", [[1.0, 2.0, 4.0, 3.0, 5.0, 9.0], [0.0, 0.0, 1.0, 1.0, 2.0, 2.0]]
     )
@@ -253,6 +259,18 @@ class TestRelativeFloor:
         aic = compute_gaussian_aic(y, idx, "aic")
         null = compute_gaussian_null_aic(y, "aic")
         assert aic - null == pytest.approx(delta, rel=1e-10)
+
+    @pytest.mark.parametrize("power", [-1060, -500, 500, 1020])
+    def test_power_of_two_does_not_change_the_result(self, power: int) -> None:
+        y = np.array([1.0, 2.0, 4.0, 3.0, 5.0, 9.0])
+        idx = np.array([0, 0, 1, 1, 2, 2], dtype=np.intp)
+        scaled = np.ldexp(y, power)
+        expected = compute_delta_aic_regression(y, idx, "aic")
+        assert compute_delta_aic_regression(scaled, idx, "aic") == expected
+        shift = 2 * len(y) * power * math.log(2)
+        assert compute_gaussian_null_aic(scaled, "aic") == pytest.approx(
+            compute_gaussian_null_aic(y, "aic") + shift, rel=1e-12
+        )
 
     def test_perfect_fit_is_floored_at_a_share_of_the_tss(self) -> None:
         y = np.array([0.0, 0.0, 1.0, 1.0, 2.0, 2.0])
