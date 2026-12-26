@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -616,3 +617,128 @@ class TestPlotTargetDispatch:
 
         ax = pycatdap.plot_target(cat_df, target="y", explanatory="x", kind="mosaic")
         assert isinstance(ax, Axes)
+
+
+@pytest.mark.parametrize("level", [1e8, 1.7e9, -1e12])
+def test_level_of_a_numeric_target_does_not_matter(level: float) -> None:
+    """A constant added to the target changes only the means (#254)."""
+    y = pd.Series([0.0, 1.0, 2.0, 4.0, 3.0, 5.0, 9.0, 8.0])
+    x = list("aabbccdd")
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + offset, "x": x}), target="y", explanatory="x"
+        )
+        for offset in (0.0, level)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    # By hand: the residual sum of squares is 5 and the total one is 72.
+    assert base.r_squared == pytest.approx(1 - 5 / 72)
+    assert shifted.r_squared == pytest.approx(base.r_squared)
+    assert shifted.delta_aic == pytest.approx(base.delta_aic)
+    pd.testing.assert_series_equal(
+        shifted.bin_stats["target_std"], base.bin_stats["target_std"]
+    )
+    assert list(base.bin_stats["target_std"]) == [0.5, 1.0, 1.0, 0.5]
+    assert list(shifted.bin_stats["target_mean"] - level) == [0.5, 3.0, 4.0, 8.5]
+
+
+def test_many_rows_at_a_high_level_keep_their_spread() -> None:
+    """The rounded sum of many large values does not reach the result (#254)."""
+    y = np.repeat([0.0, 1.0, 4.0, 4.0], 20_000)
+    x = np.repeat(["a", "b"], 40_000)
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + level, "x": x}), target="y", explanatory="x"
+        )
+        for level in (0.0, -1e12)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    # By hand: the residual sum of squares is 10,000 and the total one 255,000.
+    assert base.r_squared == pytest.approx(1 - 10_000 / 255_000)
+    assert shifted.r_squared == pytest.approx(base.r_squared)
+    assert shifted.delta_aic == pytest.approx(base.delta_aic)
+    assert list(shifted.bin_stats["target_std"]) == [0.5, 0.0]
+    assert list(shifted.bin_stats["target_mean"] + 1e12) == [0.5, 4.0]
+
+
+@pytest.mark.parametrize("level", [-300.0, 1e12])
+def test_numeric_target_statistics_match_numpy(level: float) -> None:
+    """The results equal those from the values of each group on its own.
+
+    With 1e12, the groups differ so much in level that a correction with one
+    common level would lose the digits of the small groups.
+    """
+    rng = np.random.default_rng(0)
+    groups = {
+        "a": rng.normal(0.0, 0.01, 50),
+        "b": rng.normal(20.0, 5.0, 70),
+        "c": level + np.repeat([0.0, 2.0], 15),
+    }
+    rows = [(value, name) for name, values in groups.items() for value in values]
+    df = pd.DataFrame(rows, columns=["y", "x"]).sample(frac=1, random_state=0)
+    result = pycatdap.target_summary(df, target="y", explanatory="x", criterion="aic")
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    for name, values in groups.items():
+        row = result.bin_stats.loc[name]
+        assert row["count"] == len(values)
+        assert row["target_mean"] == pytest.approx(np.mean(values), rel=1e-9)
+        assert row["target_std"] == pytest.approx(np.std(values), rel=1e-9)
+    n = len(df)
+    ratio = sum(len(v) * np.var(v) for v in groups.values()) / (n * np.var(df["y"]))
+    assert result.r_squared == pytest.approx(1 - ratio, rel=1e-9)
+    assert result.delta_aic == pytest.approx(n * np.log(ratio) + 2 * (4 - 2), rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("steps", "x"),
+    [
+        # The rounded sum of all values shifts the overall mean.
+        ([0, 0, 0, 0, 2, 4], "aaabbb"),
+        # The means lie between two floats at this level.
+        ([0, 1, 1, 5, 6, 8], "aaabbb"),
+    ],
+)
+def test_neighbouring_floats_at_a_high_level(steps: list[int], x: str) -> None:
+    """The results stay exact for values as close as floats allow (#254)."""
+    y = np.array(steps) * 2.0**-13
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + level, "x": list(x)}),
+            target="y",
+            explanatory="x",
+            criterion="aic",
+        )
+        for level in (0.0, -1e12)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    exact = [Fraction(step) for step in steps]
+    total = sum((v - sum(exact) / 6) ** 2 for v in exact)
+    within = sum(
+        (v - sum(part) / 3) ** 2 for part in (exact[:3], exact[3:]) for v in part
+    )
+    ratio = float(within / total)
+    for result in (base, shifted):
+        assert result.r_squared == pytest.approx(1 - ratio, rel=1e-12)
+        assert result.delta_aic == pytest.approx(6 * np.log(ratio) + 2, rel=1e-12)
+    np.testing.assert_allclose(
+        shifted.bin_stats["target_std"], base.bin_stats["target_std"], rtol=1e-12
+    )
+
+
+def test_small_values_count_beside_very_large_ones() -> None:
+    """The total sum of squares keeps the small rows after the large ones."""
+    y = np.repeat([2.0**26, -(2.0**26), 1.0, -1.0], [1, 1, 100_000, 100_000])
+    x = np.repeat(["a", "b", "c"], [2, 100_000, 100_000])
+    result = pycatdap.target_summary(
+        pd.DataFrame({"y": y, "x": x}), target="y", explanatory="x", criterion="aic"
+    )
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    # By hand: 2^53 within the group a, and 200,000 more in total.
+    share = 200_000 / (2**53 + 200_000)
+    assert result.r_squared == pytest.approx(share, rel=1e-4, abs=0)
+    # Two more parameters cost 4; the fit gives back 4.4e-6.
+    expected = 200_002 * np.log1p(-share)
+    assert result.delta_aic - 4 == pytest.approx(expected, rel=1e-2, abs=0)

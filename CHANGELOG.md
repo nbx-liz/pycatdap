@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- 数値の目的変数の値が、ばらつきに比べて大きいとき (秒で表した時刻など) に、`target_summary` の ΔAIC、
+  R²、`target_std` が誤っていたのを直した (#254)。値に定数を足しても結果は変わらない。
 - `plot_confusion` と `plot_confusion_by_slice` で、薄い色のセルの値が白い文字になって読めない
   ことがあったのを直した (#235)。文字の色を、セルの実際の色に合わせて決める。
 - `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に

@@ -80,6 +80,60 @@ def _penalty(k: int, n: int, criterion: Criterion) -> float:
     raise ValueError(msg)
 
 
+def group_moments(
+    y: npt.NDArray[np.float64],
+    group_idx: npt.NDArray[np.intp],
+    n_groups: int,
+) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """Count, mean and sum of squared deviations of each group.
+
+    The group means are computed in two steps: a rounded mean, and the mean of
+    the deviations from it. The squares use the deviations, not the values. The
+    plain formulas lose the digits of a small spread at a high level, for
+    example of times in seconds (#254).
+
+    Parameters
+    ----------
+    y : ndarray of float64
+    group_idx : ndarray of intp
+        Non-negative group code per observation, below *n_groups*.
+    n_groups : int
+
+    Returns
+    -------
+    counts : ndarray of intp
+    means : ndarray of float64
+        NaN for a group without observations.
+    squares : ndarray of float64
+        0 for a group without observations.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> y = np.array([1.0, 3.0, 5.0]) + 1e9
+    >>> counts, means, squares = group_moments(y, np.array([0, 0, 2]), 3)
+    >>> counts.tolist(), (means - 1e9).tolist(), squares.tolist()
+    ([2, 0, 1], [2.0, nan, 5.0], [2.0, 0.0, 0.0])
+    """
+    counts = np.bincount(group_idx, minlength=n_groups)
+    divisor = np.where(counts > 0, counts, np.nan)
+    means = np.bincount(group_idx, weights=y, minlength=n_groups) / divisor
+    rest = y - means[group_idx]
+    shift = np.bincount(group_idx, weights=rest, minlength=n_groups) / divisor
+    # Not y - (means + shift): that sum is rounded to the digits of the level.
+    rest = (rest - shift[group_idx]) ** 2
+    squares = np.bincount(group_idx, weights=rest, minlength=n_groups)
+    return counts, means + shift, squares.astype(np.float64)
+
+
+def _compute_tss(y: npt.NDArray[np.float64]) -> float:
+    """Total sum of squared deviations, floored at ``EPSILON_RSS``."""
+    # In two steps, as in group_moments. np.sum adds in pairs, so small squares
+    # are not lost beside a large one, as they would be in np.bincount.
+    rest = y - np.mean(y)
+    return max(float(np.sum((rest - np.mean(rest)) ** 2)), EPSILON_RSS)
+
+
 def compute_rss(
     y: npt.NDArray[np.float64],
     group_idx: npt.NDArray[np.intp],
@@ -117,16 +171,9 @@ def compute_rss(
     if len(y) == 0:
         return EPSILON_RSS, 0
     minlength = int(group_idx.max()) + 1 if len(group_idx) > 0 else 1
-    counts = np.bincount(group_idx, minlength=minlength)
-    valid = counts > 0
-    k_means = int(np.count_nonzero(valid))
-
-    sum_y = np.bincount(group_idx, weights=y, minlength=minlength)
-    sum_y2 = np.bincount(group_idx, weights=y * y, minlength=minlength)
-    term2 = np.zeros_like(sum_y)
-    term2[valid] = (sum_y[valid] ** 2) / counts[valid]
-    rss = float(np.sum(sum_y2 - term2))
-    rss = max(rss, EPSILON_RSS)
+    counts, _, squares = group_moments(y, group_idx, minlength)
+    k_means = int(np.count_nonzero(counts))
+    rss = max(float(np.sum(squares)), EPSILON_RSS)
     return rss, k_means
 
 
@@ -193,9 +240,7 @@ def compute_gaussian_null_aic(
     n = len(y)
     if n == 0:
         return float("inf")
-    mean = float(np.mean(y))
-    tss = float(np.sum((y - mean) ** 2))
-    tss = max(tss, EPSILON_RSS)
+    tss = _compute_tss(y)
     return float(n * np.log(tss / n) + _penalty(2, n, criterion))
 
 
@@ -237,9 +282,7 @@ def compute_delta_aic_regression(
     if n == 0:
         return float("inf"), 0.0
     rss, k_means = compute_rss(y, group_idx)
-    mean = float(np.mean(y))
-    tss = float(np.sum((y - mean) ** 2))
-    tss = max(tss, EPSILON_RSS)
+    tss = _compute_tss(y)
     r_squared = 1.0 - rss / tss
     r_squared = max(0.0, min(1.0, r_squared))
 
