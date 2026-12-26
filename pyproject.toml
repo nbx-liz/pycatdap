@@ -83,7 +83,7 @@ notebooks = [
 ]
 bench = [
     # Dev-only performance benchmarking (run via ``make bench``; never in
-    # ``make ci``). pytest-benchmark depends only on py-cpuinfo + pytest, so it
+    # ``make ci``). pytest-benchmark depends only on py-cpuinfo2 + pytest, so it
     # carries NO numpy/pandas version cap and cannot poison uv's universal lock.
     # The explicit pytest floor matches the ``dev`` group so ``uv sync
     # --only-group bench`` resolves a consistent pytest.
@@ -165,7 +165,8 @@ convention = "numpy"
 "benchmarks/**" = ["D"]
 
 [tool.mypy]
-python_version = "3.10"
+# No python_version: the stubs of pandas 3 need Python 3.11 or later, and CI runs
+# mypy on every supported version.
 strict = true
 warn_return_any = true
 warn_unused_configs = true

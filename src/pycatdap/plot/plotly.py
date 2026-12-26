@@ -20,6 +20,7 @@ import pandas as pd
 
 from pycatdap.plot._colors import parse_color
 from pycatdap.plot._contrast import over, text_color
+from pycatdap.plot._kwargs import warn_ignored_kwargs
 
 if TYPE_CHECKING:
     import plotly.graph_objects as _go
@@ -79,7 +80,7 @@ _MOSAIC_PALETTE = [
 def aic_comparison_plot(
     result: Catdap1Result | Catdap2Result,
     response: str | None = None,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Horizontal bar chart of ΔAIC values per explanatory variable (Plotly).
 
@@ -97,6 +98,7 @@ def aic_comparison_plot(
         Horizontal bar chart; green bars indicate informative variables
         (ΔAIC < 0), red bars indicate non-informative (ΔAIC ≥ 0).
     """
+    warn_ignored_kwargs("aic_comparison_plot", kwargs, backend="plotly")
     go = _import_plotly()
 
     from pycatdap.catdap1 import Catdap1Result
@@ -135,7 +137,7 @@ def aic_comparison_plot(
 
 def barplot_twoway(
     table: pd.DataFrame,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Stacked proportional bar chart for a two-way frequency table (Plotly).
 
@@ -151,6 +153,7 @@ def barplot_twoway(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("barplot_twoway", kwargs, backend="plotly")
     go = _import_plotly()
 
     proportions = table.div(table.sum(axis=0), axis=1)
@@ -176,7 +179,7 @@ def barplot_twoway(
 
 def mosaic_plot(
     table: pd.DataFrame,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Mosaic plot for a two-way frequency table (Plotly).
 
@@ -193,6 +196,7 @@ def mosaic_plot(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("mosaic_plot", kwargs, backend="plotly")
     go = _import_plotly()
 
     total = float(table.to_numpy().sum())
@@ -285,7 +289,7 @@ def plot_variable(
     df: pd.DataFrame,
     col: str,
     kind: str = "auto",
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Plot a single variable (Plotly): histogram or bar chart.
 
@@ -302,6 +306,7 @@ def plot_variable(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("plot_variable", kwargs, backend="plotly")
     go = _import_plotly()
 
     if col not in df.columns:
@@ -357,7 +362,7 @@ def plot_target(
     *,
     kind: str = "auto",
     bins: int | list[float] | None = None,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Plot a target × explanatory relationship (Plotly backend).
 
@@ -382,6 +387,7 @@ def plot_target(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("plot_target", kwargs, backend="plotly")
     go = _import_plotly()
 
     from pycatdap.eda import _detect_kind
@@ -641,7 +647,7 @@ def aic_heatmap(
     *,
     threshold: float | None = 0.0,
     colorscale: str = "RdYlGn_r",
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Diverging ΔAIC heatmap (H-0006, Plotly backend).
 
@@ -660,6 +666,7 @@ def aic_heatmap(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("aic_heatmap", kwargs, backend="plotly")
     go = _import_plotly()
 
     aic_df = _coerce_aic_dataframe(result)
@@ -763,7 +770,7 @@ def association_plot(
     *,
     threshold: float | None = 2.0,
     colorscale: str = "RdBu_r",
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """vcd-style heatmap of Pearson standardized residuals (H-0006, Plotly).
 
@@ -786,6 +793,7 @@ def association_plot(
     TypeError
         If *table* is a :class:`RegressionTargetSummary` or unsupported.
     """
+    warn_ignored_kwargs("association_plot", kwargs, backend="plotly")
     go = _import_plotly()
 
     residuals = _coerce_residuals(table)
@@ -839,7 +847,7 @@ def association_plot(
 
 def plot_missing(
     df: pd.DataFrame,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Bar chart of missing-value counts per column (Plotly).
 
@@ -852,6 +860,7 @@ def plot_missing(
     -------
     plotly.graph_objects.Figure
     """
+    warn_ignored_kwargs("plot_missing", kwargs, backend="plotly")
     go = _import_plotly()
 
     counts = df.isna().sum().astype(int)
@@ -962,13 +971,14 @@ def plot_confusion(
     normalize: str | None = None,
     colorscale: str = "Blues",
     show_values: bool = True,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Confusion matrix heatmap (Plotly backend).
 
     See :func:`pycatdap.plot.matplotlib.plot_confusion` for the parameter
     contract. ``cmap`` is renamed ``colorscale`` to match Plotly conventions.
     """
+    warn_ignored_kwargs("plot_confusion", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.plot.matplotlib import _build_confusion_matrix
 
@@ -1027,9 +1037,10 @@ def plot_confusion_by_slice(
     n_cols: int = 3,
     normalize: str | None = "true",
     colorscale: str = "Blues",
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Per-category small-multiples of confusion matrices (Plotly)."""
+    warn_ignored_kwargs("plot_confusion_by_slice", kwargs, backend="plotly")
     go = _import_plotly()
     from plotly.subplots import make_subplots
 
@@ -1110,13 +1121,14 @@ def residual_plot(
     *,
     kind: str = "scatter_pred_resid",
     color_by: pd.Series | npt.NDArray[Any] | None = None,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Residual diagnostic plot (Plotly backend).
 
     See :func:`pycatdap.plot.matplotlib.residual_plot` for the parameter
     contract.
     """
+    warn_ignored_kwargs("residual_plot", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.plot.matplotlib import _residual_values
 
@@ -1192,9 +1204,10 @@ def residual_by_category(
     var: str,
     *,
     bins: int | None = None,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Box plot of residuals stratified by ``var`` (Plotly)."""
+    warn_ignored_kwargs("residual_by_category", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.plot.matplotlib import (
         _bin_labels_from_edges,
@@ -1262,9 +1275,10 @@ def residual_pool_plot(
     y_pred: npt.NDArray[Any] | pd.Series,
     *,
     n_bins: int = 4,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """AIC-pooled |residual| histogram with boundary lines (Plotly)."""
+    warn_ignored_kwargs("residual_pool_plot", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.error._labels import _residual_label_aic_pool
     from pycatdap.plot.matplotlib import _residual_values
@@ -1308,13 +1322,14 @@ def calibration_curve(
     *,
     strategy: str = "aic",
     n_bins: int = 10,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Reliability diagram (Plotly backend).
 
     See :func:`pycatdap.error.calibration_curve` for the parameter contract.
     Wilson 95% CIs render as asymmetric ``error_y`` bars.
     """
+    warn_ignored_kwargs("calibration_curve", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.error.calibration import _calibration_table
 
@@ -1364,7 +1379,7 @@ def regression_calibration_curve(
     y_pred: npt.NDArray[Any] | pd.Series,
     *,
     n_quantiles: int = 10,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Regression calibration diagram (Plotly backend).
 
@@ -1372,6 +1387,7 @@ def regression_calibration_curve(
     over the data range (not clamped to ``[0, 1]``) and a normal CI on the
     outcome mean. See :func:`pycatdap.error.regression_calibration_curve`.
     """
+    warn_ignored_kwargs("regression_calibration_curve", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.error.calibration import regression_calibration_table
 
@@ -1424,7 +1440,7 @@ def multiclass_calibration_curve(
     classes: list[Any] | None = None,
     strategy: Strategy = "aic",
     n_bins: int = 10,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> _go.Figure:
     """Multi-class one-vs-rest reliability diagram (Plotly).
 
@@ -1432,6 +1448,7 @@ def multiclass_calibration_curve(
     a single ``y = x`` reference. See
     :func:`pycatdap.error.multiclass_calibration_curve`.
     """
+    warn_ignored_kwargs("multiclass_calibration_curve", kwargs, backend="plotly")
     go = _import_plotly()
     from pycatdap.error.calibration import multiclass_calibration_table
 

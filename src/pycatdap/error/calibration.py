@@ -455,7 +455,8 @@ def calibration_curve(
         Forwarded to the matplotlib backend. ``ax=`` selects the Axes to draw
         on (a new figure is created if omitted); the remaining kwargs (e.g.
         ``color=``, ``markersize=``) reach ``Axes.errorbar``. The plotly
-        backend ignores ``**kwargs``.
+        backend warns about ``**kwargs`` that it does not use
+        (``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``).
 
     Returns
     -------
@@ -662,8 +663,9 @@ def regression_calibration_curve(
     **kwargs
         Forwarded to the matplotlib backend. ``ax=`` selects the Axes to draw
         on (a new figure is created if omitted); the remaining kwargs (e.g.
-        ``color=``) reach ``Axes.errorbar``. The plotly backend ignores
-        ``**kwargs``.
+        ``color=``) reach ``Axes.errorbar``. The plotly backend warns about
+        ``**kwargs`` that it does not use (``FutureWarning``; pycatdap 2.0
+        will raise a ``TypeError``).
 
     Returns
     -------
@@ -870,8 +872,10 @@ def multiclass_calibration_curve(
     backend : {"matplotlib", "plotly"}
         Plotting backend.
     **kwargs
-        Forwarded to the matplotlib per-class line plot. The plotly backend
-        ignores ``**kwargs``.
+        Forwarded to the matplotlib per-class line plot, except ``label``: the
+        curves are named after their classes. An argument that the backend
+        ignores (``label`` for matplotlib, all of them for plotly) emits a
+        ``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------

@@ -238,14 +238,40 @@ def test_names_in_the_text_exist() -> None:
                 found = getattr(found, part)
 
 
+def _scaled(factor: float, groups: list[list[float]]) -> list[list[float]]:
+    return [[value * factor for value in group] for group in groups]
+
+
+NOISY = [[1.0, 2.0, 4.0], [3.0, 5.0], [9.0, 7.0, 8.0, 10.0]]
+PERFECT = [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]
+#: The squares of the residuals are subnormal numbers, which have few digits.
+SUBNORMAL_SQUARES = [
+    [0.0, 2.659560613e-158],
+    [2e-153] * 3,
+    *[[2e-153]] * 5,
+    *[[-2e-153]] * 5,
+]
+
 RESPONSES: dict[str, list[list[float]]] = {
-    "ordinary": [[1.0, 2.0, 4.0], [3.0, 5.0], [9.0, 7.0, 8.0, 10.0]],
-    "perfect fit": [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]],
+    "ordinary": NOISY,
+    "perfect fit": PERFECT,
     "few rows": [[0.0, 1.0], [2.0], [3.0]],
     "three rows": [[0.0, 1.0], [2.0]],
     "high level": [[1e8, 1e8 + 1], [1e8 + 2, 1e8 + 3], [1e8 + 4, 1e8 + 5]],
     "integers beyond 2^53": [[2**53] * 3, [2**53 + 1, 2**53 + 2, 2**53 + 4]],
     "neighbouring floats": [[-1e12] * 3, [-1e12, -1e12 + 2**-12, -1e12 + 2**-11]],
+    "small values": [[1e-6, 2e-6, 4e-6], [3e-6, 5e-6], [9e-6, 7e-6, 8e-6]],
+    "perfect fit, small values": [[0.0] * 2, [1e-6] * 2, [2e-6] * 2],
+    "perfect fit, large values": [[0.0] * 2, [1e6] * 2, [2e6] * 2],
+    "subnormal squares": SUBNORMAL_SQUARES,
+    "subnormal squares, larger unit": _scaled(1e9, SUBNORMAL_SQUARES),
+    "tiny values": _scaled(1e-300, NOISY),
+    "perfect fit, tiny values": _scaled(1e-300, PERFECT),
+    "huge values": _scaled(1e300, NOISY),
+    "perfect fit, huge values": _scaled(1e300, PERFECT),
+    "smallest floats": _scaled(5e-324, NOISY),
+    "largest floats": [[-1.7e308, 1.7e308], [1.7e308, 1.6e308], [-1.7e308] * 2],
+    "tiny spread beside huge values": [[0.0, 1e-300], [1e300] * 2, [-1e300] * 2],
 }
 
 

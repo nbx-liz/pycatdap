@@ -61,6 +61,8 @@ def residual_plot(
         Plotting backend.
     **kwargs
         Backend-specific keyword arguments (e.g. ``ax=`` for matplotlib).
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -117,6 +119,8 @@ def residual_by_category(
         Plotting backend.
     **kwargs
         Backend-specific keyword arguments (e.g. ``ax=``).
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -162,6 +166,8 @@ def residual_pool_plot(
         Plotting backend.
     **kwargs
         Backend-specific keyword arguments (e.g. ``ax=``).
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------

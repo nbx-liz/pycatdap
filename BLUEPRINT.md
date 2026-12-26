@@ -60,8 +60,8 @@ $$
 目的変数 (0 と 1 など) と、`target_bins` で区切った目的変数は、カテゴリとして §2.1 の AIC で計算する。
 
 説明変数の区間ごとの平均で目的変数を説明する。誤差は、分散が共通の正規分布とする。
-ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。二乗の合計が浮動小数点数の
-範囲を超える大きさの値（約 `1e154` 以上）は対象にしない。
+ΔAIC は次の関数のとおりに計算する。`groups` は、空でない区間ごとの目的変数の値である。有限の浮動小数点数であれば、
+値の大きさに制限はない（ΔAIC だけの説明で、区間ごとの標準偏差には当てはまらない）。
 
 ```python
 import math
@@ -81,24 +81,30 @@ def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
             return math.inf
         return 2 * m + 2 * m * (m + 1) / (n - m - 1)
 
-    def misfit(parts: list[list[float]]) -> float:
+    def squares_around_means(parts: list[list[float]]) -> Fraction:
         squares = Fraction(0)
         for part in parts:
             exact = [Fraction(float(value)) for value in part]
             mean = sum(exact) / len(exact)
             squares += sum((value - mean) ** 2 for value in exact)
-        return n * math.log(max(float(squares), 1e-10) / n)
+        return squares
+
+    residual = squares_around_means(groups)
+    total = squares_around_means([y])
+    # 残差平方和の全平方和に対する比率。下限は 1e-12。値が全て同じときは 1
+    share = max(float(residual / total), 1e-12) if total else 1.0
 
     # パラメータは、区間ごとの平均と、共通の分散
-    model = misfit(groups) + penalty(len(groups) + 1)
-    null = misfit([y]) + penalty(2)
-    return model - null
+    return n * math.log(share) + penalty(len(groups) + 1) - penalty(2)
 ```
 
 - 行数 `n` に数えるのは、目的変数が欠損でない行である。説明変数の欠損は `_missing_` という 1 つの区間にする。
 - 上の関数は平方和を誤差なく計算する。パッケージは浮動小数点数のまま、丸め誤差が小さくなる手順で計算する。値が
-  ばらつきに比べて大きくても、桁を失わない（#254）。
-- 残差平方和の下限は `1e-10` とする。区間の平均が全ての値と一致しても、対数を計算できる。
+  ばらつきに比べて大きくても、桁を失わない（#254）。二乗が浮動小数点数の範囲を外れないように、先に 2 の累乗を掛けて
+  絶対値の最大を 1 程度にする。
+- 残差平方和の下限は「全平方和 × `1e-12`」とする。区間の平均が全ての値と一致しても、対数を計算できる。ΔAIC は
+  残差平方和と全平方和の比だけで決まるので、目的変数の単位によらない（H-0035）。
+- 目的変数の値が全て同じとき（全平方和が 0）は、比を 1 とする。ΔAIC は罰則の差だけになり、決定係数は 0 になる。
 - `"aicc"` は、行数がパラメータの数に比べて少ないと ΔAIC が無限大になる。行数が 3 以下では NaN になる。
 
 目的変数がカテゴリのときの ΔAIC とは計算式が違うので、両者の大きさは比較しない。
@@ -152,6 +158,7 @@ pycatdap/
 │   ├── __init__.py         # backend を選ぶ
 │   ├── _colors.py          # Plotly が受け付ける色の書き方を読む
 │   ├── _contrast.py        # セルの色に合わせて文字を黒か白にする
+│   ├── _kwargs.py          # 使わない引数を警告する（H-0036）
 │   ├── matplotlib.py
 │   └── plotly.py
 ├── error/                  # モデルの誤差分析（§5.8、H-0002）
@@ -1353,7 +1360,7 @@ ax = pycatdap.plot_target(df, "Survived", "Class")
 
 ## 7. 実装計画
 
-v0.2.0 から v1.2.0 までの計画は完了した。経緯と今後の計画は [PLAN.md](PLAN.md) にある。
+v0.2.0 から v1.3.0 までの計画は完了した。経緯と今後の計画は [PLAN.md](PLAN.md) にある。
 
 ---
 

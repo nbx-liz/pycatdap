@@ -584,7 +584,8 @@ def test_multiclass_calibration_on_given_axes(axes: Any) -> None:
     y = np.array([0, 1, 2] * 20)
     proba = np.eye(3)[y] * 0.7 + 0.1
 
-    out = mpl.multiclass_calibration_curve(y, proba, ax=axes, label="ignored")
+    with pytest.warns(FutureWarning, match="'label'"):
+        out = mpl.multiclass_calibration_curve(y, proba, ax=axes, label="ignored")
 
     texts = [t.get_text() for t in out.get_legend().get_texts()]
     assert texts == ["perfect", "class 0", "class 1", "class 2"]

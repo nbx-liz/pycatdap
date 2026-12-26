@@ -37,6 +37,7 @@ If you need the same bins in every release, pass `bins=` with explicit boundarie
 | Name | Deprecated in | Removed in | Use instead |
 |---|---|---|---|
 | `pycatdap.plotting` | 1.0.0 | 2.0.0 at the earliest | `pycatdap.plot.matplotlib` |
+| Keyword arguments that a plot function ignores (`FutureWarning`) | 1.3.0 | 2.0.0 (`TypeError`) | Remove the argument from the call |
 
 ## Supported versions
 
