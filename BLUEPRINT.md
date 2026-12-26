@@ -158,6 +158,7 @@ pycatdap/
 │   ├── __init__.py         # backend を選ぶ
 │   ├── _colors.py          # Plotly が受け付ける色の書き方を読む
 │   ├── _contrast.py        # セルの色に合わせて文字を黒か白にする
+│   ├── _kwargs.py          # 使わない引数を警告する（H-0036）
 │   ├── matplotlib.py
 │   └── plotly.py
 ├── error/                  # モデルの誤差分析（§5.8、H-0002）

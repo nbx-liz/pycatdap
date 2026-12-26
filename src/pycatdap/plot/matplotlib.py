@@ -14,6 +14,7 @@ import numpy.typing as npt
 import pandas as pd
 
 from pycatdap.plot._contrast import over, text_color
+from pycatdap.plot._kwargs import warn_ignored_kwargs
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -159,7 +160,9 @@ def mosaic_plot(
     ax : Axes or None
         Matplotlib axes.  Created if ``None``.
     **kwargs
-        Passed to the underlying plot function.
+        Passed to the statsmodels function. Without statsmodels they are
+        ignored, with a ``FutureWarning``; pycatdap 2.0 will raise a
+        ``TypeError``.
 
     Returns
     -------
@@ -171,10 +174,12 @@ def mosaic_plot(
         _fig: Figure
         _fig, ax = plt.subplots()
 
+    has_statsmodels = False
     # Flatten table to dict for statsmodels mosaic
     try:
         import statsmodels.graphics.mosaicplot as _sm
 
+        has_statsmodels = True
         sm_mosaic = _sm.mosaic
 
         data_dict: dict[tuple[str, str], float] = {}
@@ -185,7 +190,12 @@ def mosaic_plot(
                 )
         sm_mosaic(data_dict, ax=ax, **kwargs)
     except ImportError:
-        # Fallback: simple proportional rectangles
+        # Fallback: simple proportional rectangles. A label or a callback can
+        # raise the error too; the arguments were not ignored then.
+        if not has_statsmodels:
+            warn_ignored_kwargs(
+                "mosaic_plot without statsmodels", kwargs, backend="matplotlib"
+            )
         _draw_simple_mosaic(table, ax)
 
     ax.set_title("Mosaic Plot")
@@ -335,7 +345,9 @@ def plot_target(
     ax : Axes or None
         Matplotlib axes; created if ``None``.
     **kwargs
-        Forwarded to the underlying matplotlib call.
+        Forwarded to the underlying matplotlib call. ``'violin'``, ``'box'``
+        and ``'hist'`` ignore them, with a ``FutureWarning``; pycatdap 2.0
+        will raise a ``TypeError``.
 
     Returns
     -------
@@ -360,6 +372,10 @@ def plot_target(
     resolved = _resolve_target_kind(
         kind, target_kind, expl_kind, continuous_default="violin"
     )
+    if resolved in {"violin", "box", "hist"}:
+        warn_ignored_kwargs(
+            f"plot_target with kind={resolved!r}", kwargs, backend="matplotlib"
+        )
 
     if ax is None:
         _fig: Figure
@@ -1065,7 +1081,7 @@ def plot_confusion_by_slice(
     n_cols: int = 3,
     normalize: str | None = "true",
     cmap: str = "Blues",
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> Figure:
     """Per-category small-multiples of confusion matrices.
 
@@ -1092,11 +1108,15 @@ def plot_confusion_by_slice(
         Per-panel normalization; default ``"true"`` (row-normalized).
     cmap : str
         Matplotlib colormap.
+    **kwargs
+        Not used. They emit a ``FutureWarning``; pycatdap 2.0 will raise a
+        ``TypeError``.
 
     Returns
     -------
     matplotlib.figure.Figure
     """
+    warn_ignored_kwargs("plot_confusion_by_slice", kwargs, backend="matplotlib")
     plt = _import_matplotlib()
 
     if var not in df.columns:
@@ -1275,7 +1295,7 @@ def residual_by_category(
     *,
     bins: int | None = None,
     ax: Axes | None = None,
-    **kwargs: Any,  # noqa: ARG001
+    **kwargs: Any,
 ) -> Axes:
     """Box plot of residuals stratified by a categorical variable.
 
@@ -1285,7 +1305,28 @@ def residual_by_category(
     Returns ``Axes`` (single panel). Categorical or pre-binned ``var``
     yields one box per category, ordered alphabetically (Categorical
     dtype preserves declared order).
+
+    Parameters
+    ----------
+    df : DataFrame
+        Source frame. ``len(df)`` must equal the length of ``y_true``.
+    y_true, y_pred : array-like
+        Aligned regression targets and predictions.
+    var : str
+        Column in ``df`` to stratify by.
+    bins : int or None
+        Bin count for a continuous ``var``.
+    ax : Axes or None
+        Matplotlib axes; created if ``None``.
+    **kwargs
+        Not used. They emit a ``FutureWarning``; pycatdap 2.0 will raise a
+        ``TypeError``.
+
+    Returns
+    -------
+    Axes
     """
+    warn_ignored_kwargs("residual_by_category", kwargs, backend="matplotlib")
     plt = _import_matplotlib()
 
     if var not in df.columns:
@@ -1600,7 +1641,13 @@ def multiclass_calibration_curve(
 
     line_kwargs: dict[str, Any] = {"marker": "o", "linestyle": "-"}
     line_kwargs.update(kwargs)
-    line_kwargs.pop("label", None)
+    if "label" in line_kwargs:
+        # Each curve is labelled with its class.
+        warn_ignored_kwargs(
+            "multiclass_calibration_curve",
+            {"label": line_kwargs.pop("label")},
+            backend="matplotlib",
+        )
     for cls, table in tables.items():
         if table.empty:
             continue

@@ -542,6 +542,8 @@ class ErrorAnalysisResult:
             Forwarded to :func:`pycatdap.error.plot_confusion`
             (``labels``, ``normalize``, ``ax``, ``cmap``, ``show_values``
             for matplotlib; ``colorscale`` for plotly).
+            An argument that the backend ignores emits a
+            ``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``.
 
         Raises
         ------
@@ -584,6 +586,8 @@ class ErrorAnalysisResult:
         **kwargs
             Forwarded to :func:`pycatdap.error.residual_plot`
             (``kind``, ``color_by``, ``ax``).
+            An argument that the backend ignores emits a
+            ``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``.
 
         Raises
         ------
@@ -638,6 +642,8 @@ class ErrorAnalysisResult:
         **kwargs
             Forwarded to :func:`pycatdap.error.calibration_curve`
             (e.g. ``ax=`` for matplotlib).
+            An argument that the backend ignores emits a
+            ``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``.
 
         Raises
         ------
