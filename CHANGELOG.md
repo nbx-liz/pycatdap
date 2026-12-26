@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-27
+
+数値の目的変数の ΔAIC が、値の単位によって変わる不具合を直した。グラフ関数が使わない引数を渡されると、警告を出す
+ようになった。更新の前に確認する点は 2 つある。区間の平均が全ての値とほぼ一致する列などで、ΔAIC と決定係数の値が
+変わる。警告に出た引数は、pycatdap 2.0 でエラーになる。
+
 ### Deprecated
 
 - グラフ関数が使わないキーワード引数を渡されると、その名前を示す `FutureWarning` を出すようになった

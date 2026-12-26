@@ -41,6 +41,7 @@ wait for the next release under "Unreleased".
 | v1.0.0 | Stable public API and [versioning policy](versioning.md), corrected automatic bins ([#185](https://github.com/nbx-liz/pycatdap/issues/185)), complete reference and how-to guides | ✅ released |
 | v1.1.0 | Faster `optimal_binning`, meaning of `pool=0` ([#186](https://github.com/nbx-liz/pycatdap/issues/186)), order of `drift_ranking` ([#187](https://github.com/nbx-liz/pycatdap/issues/187)), pysubgroup 0.x and 2 (H-0030, [#195](https://github.com/nbx-liz/pycatdap/issues/195)), pandas 2.2.1 as the minimum (H-0031, [#213](https://github.com/nbx-liz/pycatdap/issues/213)) | ✅ released |
 | v1.2.0 | Order of bins ([#242](https://github.com/nbx-liz/pycatdap/issues/242)), `base_aic` with a missing response ([#241](https://github.com/nbx-liz/pycatdap/issues/241)), precision of a numeric response ([#254](https://github.com/nbx-liz/pycatdap/issues/254)), restructured documentation ([#233](https://github.com/nbx-liz/pycatdap/issues/233)) with new guides ([#252](https://github.com/nbx-liz/pycatdap/issues/252)) | ✅ released |
+| v1.3.0 | ΔAIC of a numeric response independent of the unit (H-0035, [#255](https://github.com/nbx-liz/pycatdap/issues/255)), warning about keyword arguments that a plot function ignores (H-0036, [#250](https://github.com/nbx-liz/pycatdap/issues/250)) | ✅ released |
 
 ## Cross-cutting themes
 
