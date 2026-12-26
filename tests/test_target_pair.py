@@ -616,3 +616,27 @@ class TestPlotTargetDispatch:
 
         ax = pycatdap.plot_target(cat_df, target="y", explanatory="x", kind="mosaic")
         assert isinstance(ax, Axes)
+
+
+@pytest.mark.parametrize("level", [1e8, 1.7e9, -1e12])
+def test_level_of_a_numeric_target_does_not_matter(level: float) -> None:
+    """A constant added to the target changes only the means (#254)."""
+    y = pd.Series([0.0, 1.0, 2.0, 4.0, 3.0, 5.0, 9.0, 8.0])
+    x = list("aabbccdd")
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + offset, "x": x}), target="y", explanatory="x"
+        )
+        for offset in (0.0, level)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    # By hand: the residual sum of squares is 5 and the total one is 72.
+    assert base.r_squared == pytest.approx(1 - 5 / 72)
+    assert shifted.r_squared == pytest.approx(base.r_squared)
+    assert shifted.delta_aic == pytest.approx(base.delta_aic)
+    pd.testing.assert_series_equal(
+        shifted.bin_stats["target_std"], base.bin_stats["target_std"]
+    )
+    assert list(base.bin_stats["target_std"]) == [0.5, 1.0, 1.0, 0.5]
+    assert list(shifted.bin_stats["target_mean"] - level) == [0.5, 3.0, 4.0, 8.5]

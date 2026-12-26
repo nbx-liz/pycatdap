@@ -122,10 +122,11 @@ def compute_rss(
     k_means = int(np.count_nonzero(valid))
 
     sum_y = np.bincount(group_idx, weights=y, minlength=minlength)
-    sum_y2 = np.bincount(group_idx, weights=y * y, minlength=minlength)
-    term2 = np.zeros_like(sum_y)
-    term2[valid] = (sum_y[valid] ** 2) / counts[valid]
-    rss = float(np.sum(sum_y2 - term2))
+    means = np.zeros_like(sum_y)
+    means[valid] = sum_y[valid] / counts[valid]
+    # Not sum(y^2) - sum(y)^2 / n: that loses the digits of a small spread at a
+    # high level, for example of times in seconds.
+    rss = float(np.sum((y - means[group_idx]) ** 2))
     rss = max(rss, EPSILON_RSS)
     return rss, k_means
 

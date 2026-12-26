@@ -658,14 +658,12 @@ def _build_bin_stats(
     n_bins = len(labels)
     counts = np.bincount(codes, minlength=n_bins)
     sums = np.bincount(codes, weights=y, minlength=n_bins)
-    sum_sq = np.bincount(codes, weights=y * y, minlength=n_bins)
     valid = counts > 0
     means = np.full(n_bins, np.nan)
     means[valid] = sums[valid] / counts[valid]
-    var = np.zeros(n_bins, dtype=float)
-    var[valid] = sum_sq[valid] / counts[valid] - means[valid] ** 2
-    var = np.maximum(var, 0.0)
-    stds = np.sqrt(var)
+    sum_sq = np.bincount(codes, weights=(y - means[codes]) ** 2, minlength=n_bins)
+    stds = np.zeros(n_bins, dtype=float)
+    stds[valid] = np.sqrt(sum_sq[valid] / counts[valid])
     return pd.DataFrame(
         {
             "count": counts.astype(int),
