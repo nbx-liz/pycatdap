@@ -730,11 +730,15 @@ def test_neighbouring_floats_at_a_high_level(steps: list[int], x: str) -> None:
 
 def test_small_values_count_beside_very_large_ones() -> None:
     """The total sum of squares keeps the small rows after the large ones."""
-    y = [2.0**26, -(2.0**26), *[1.0] * 1000, *[-1.0] * 1000]
-    x = ["a", "a", *["b"] * 1000, *["c"] * 1000]
+    y = np.repeat([2.0**26, -(2.0**26), 1.0, -1.0], [1, 1, 100_000, 100_000])
+    x = np.repeat(["a", "b", "c"], [2, 100_000, 100_000])
     result = pycatdap.target_summary(
-        pd.DataFrame({"y": y, "x": x}), target="y", explanatory="x"
+        pd.DataFrame({"y": y, "x": x}), target="y", explanatory="x", criterion="aic"
     )
     assert isinstance(result, pycatdap.RegressionTargetSummary)
-    # By hand: 2^53 within the group a, and 2000 more in total.
-    assert result.r_squared == pytest.approx(2000 / (2**53 + 2000), rel=1e-3, abs=0)
+    # By hand: 2^53 within the group a, and 200,000 more in total.
+    share = 200_000 / (2**53 + 200_000)
+    assert result.r_squared == pytest.approx(share, rel=1e-4, abs=0)
+    # Two more parameters cost 4; the fit gives back 4.4e-6.
+    expected = 200_002 * np.log1p(-share)
+    assert result.delta_aic - 4 == pytest.approx(expected, rel=1e-2, abs=0)
