@@ -640,3 +640,51 @@ def test_level_of_a_numeric_target_does_not_matter(level: float) -> None:
     )
     assert list(base.bin_stats["target_std"]) == [0.5, 1.0, 1.0, 0.5]
     assert list(shifted.bin_stats["target_mean"] - level) == [0.5, 3.0, 4.0, 8.5]
+
+
+def test_many_rows_at_a_high_level_keep_their_spread() -> None:
+    """The rounded sum of many large values does not reach the result (#254)."""
+    y = np.repeat([0.0, 1.0, 4.0, 4.0], 20_000)
+    x = np.repeat(["a", "b"], 40_000)
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + level, "x": x}), target="y", explanatory="x"
+        )
+        for level in (0.0, -1e12)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    # By hand: the residual sum of squares is 10,000 and the total one 255,000.
+    assert base.r_squared == pytest.approx(1 - 10_000 / 255_000)
+    assert shifted.r_squared == pytest.approx(base.r_squared)
+    assert shifted.delta_aic == pytest.approx(base.delta_aic)
+    assert list(shifted.bin_stats["target_std"]) == [0.5, 0.0]
+    assert list(shifted.bin_stats["target_mean"] + 1e12) == [0.5, 4.0]
+
+
+@pytest.mark.parametrize("level", [-300.0, 1e12])
+def test_numeric_target_statistics_match_numpy(level: float) -> None:
+    """The results equal those from the values of each group on its own.
+
+    With 1e12, the groups differ so much in level that a correction with one
+    common level would lose the digits of the small groups.
+    """
+    rng = np.random.default_rng(0)
+    groups = {
+        "a": rng.normal(0.0, 0.01, 50),
+        "b": rng.normal(20.0, 5.0, 70),
+        "c": level + np.repeat([0.0, 2.0], 15),
+    }
+    rows = [(value, name) for name, values in groups.items() for value in values]
+    df = pd.DataFrame(rows, columns=["y", "x"]).sample(frac=1, random_state=0)
+    result = pycatdap.target_summary(df, target="y", explanatory="x", criterion="aic")
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    for name, values in groups.items():
+        row = result.bin_stats.loc[name]
+        assert row["count"] == len(values)
+        assert row["target_mean"] == pytest.approx(np.mean(values), rel=1e-9)
+        assert row["target_std"] == pytest.approx(np.std(values), rel=1e-9)
+    n = len(df)
+    ratio = sum(len(v) * np.var(v) for v in groups.values()) / (n * np.var(df["y"]))
+    assert result.r_squared == pytest.approx(1 - ratio, rel=1e-9)
+    assert result.delta_aic == pytest.approx(n * np.log(ratio) + 2 * (4 - 2), rel=1e-9)

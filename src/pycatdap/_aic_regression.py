@@ -80,6 +80,51 @@ def _penalty(k: int, n: int, criterion: Criterion) -> float:
     raise ValueError(msg)
 
 
+def group_moments(
+    y: npt.NDArray[np.float64],
+    group_idx: npt.NDArray[np.intp],
+    n_groups: int,
+) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """Count, mean and sum of squared deviations of each group.
+
+    The deviations are taken from the group means, and the means are corrected
+    once. The plain formulas lose the digits of a small spread at a high level,
+    for example of times in seconds (#254).
+
+    Parameters
+    ----------
+    y : ndarray of float64
+    group_idx : ndarray of intp
+        Non-negative group code per observation, below *n_groups*.
+    n_groups : int
+
+    Returns
+    -------
+    counts : ndarray of intp
+    means : ndarray of float64
+        NaN for a group without observations.
+    squares : ndarray of float64
+        0 for a group without observations.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> y = np.array([1.0, 3.0, 5.0]) + 1e9
+    >>> counts, means, squares = group_moments(y, np.array([0, 0, 2]), 3)
+    >>> counts.tolist(), (means - 1e9).tolist(), squares.tolist()
+    ([2, 0, 1], [2.0, nan, 5.0], [2.0, 0.0, 0.0])
+    """
+    counts = np.bincount(group_idx, minlength=n_groups)
+    divisor = np.where(counts > 0, counts, np.nan)
+    means = np.bincount(group_idx, weights=y, minlength=n_groups) / divisor
+    # The sum of many large values is rounded; the sum of the deviations is not.
+    rest = y - means[group_idx]
+    means = means + np.bincount(group_idx, weights=rest, minlength=n_groups) / divisor
+    rest = (y - means[group_idx]) ** 2
+    squares = np.bincount(group_idx, weights=rest, minlength=n_groups)
+    return counts, means, squares.astype(np.float64)
+
+
 def compute_rss(
     y: npt.NDArray[np.float64],
     group_idx: npt.NDArray[np.intp],
@@ -117,17 +162,9 @@ def compute_rss(
     if len(y) == 0:
         return EPSILON_RSS, 0
     minlength = int(group_idx.max()) + 1 if len(group_idx) > 0 else 1
-    counts = np.bincount(group_idx, minlength=minlength)
-    valid = counts > 0
-    k_means = int(np.count_nonzero(valid))
-
-    sum_y = np.bincount(group_idx, weights=y, minlength=minlength)
-    means = np.zeros_like(sum_y)
-    means[valid] = sum_y[valid] / counts[valid]
-    # Not sum(y^2) - sum(y)^2 / n: that loses the digits of a small spread at a
-    # high level, for example of times in seconds.
-    rss = float(np.sum((y - means[group_idx]) ** 2))
-    rss = max(rss, EPSILON_RSS)
+    counts, _, squares = group_moments(y, group_idx, minlength)
+    k_means = int(np.count_nonzero(counts))
+    rss = max(float(np.sum(squares)), EPSILON_RSS)
     return rss, k_means
 
 
