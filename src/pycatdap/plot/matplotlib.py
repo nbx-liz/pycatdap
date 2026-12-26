@@ -946,8 +946,12 @@ def _drawn_background(ax: Axes) -> list[float]:
     from matplotlib.colors import to_rgba
     from matplotlib.patches import Patch
 
-    # The figure of a subfigure is the whole figure; that of a figure is itself.
-    patches: list[Patch] = [ax.figure.figure.patch, ax.figure.patch]
+    # A subfigure lies on its parent, up to the whole figure, which has none.
+    patches: list[Patch] = []
+    layer: Any = ax.figure
+    while layer is not None:
+        patches.insert(0, layer.patch)
+        layer = getattr(layer, "_parent", None)
     if ax.axison and ax.get_frame_on():
         patches.append(ax.patch)
     shown = [1.0, 1.0, 1.0]

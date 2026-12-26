@@ -419,6 +419,40 @@ def test_matplotlib_background_without_the_patch_of_the_axes(case: str) -> None:
 
 
 @needs_matplotlib
+def test_matplotlib_translucent_figure_is_drawn_once() -> None:
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+    # One layer of 20 % black on a white page is a pale grey.
+    ax = plt.figure(facecolor=(0, 0, 0, 0.2)).subplots()
+    ax.set_frame_on(False)
+
+    mpl.plot_confusion(
+        truth, guess, ax=ax, cmap=ListedColormap([(1, 1, 1, 0), (1, 1, 1, 1)])
+    )
+
+    assert [t.get_color() for t in ax.texts] == [BLACK] * 4
+
+
+@needs_matplotlib
+def test_matplotlib_background_of_the_outer_subfigure() -> None:
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+
+    truth, guess = _labels([[60, 40], [40, 60]])
+    outer = plt.figure().subfigures(facecolor="black")
+    ax = outer.subfigures(facecolor="none").subplots()
+    ax.set_frame_on(False)
+
+    mpl.plot_confusion(
+        truth, guess, ax=ax, cmap=ListedColormap([(1, 1, 1, 0), (1, 1, 1, 1)])
+    )
+
+    assert [t.get_color() for t in ax.texts] == [BLACK, WHITE, WHITE, BLACK]
+
+
+@needs_matplotlib
 def test_matplotlib_opacity_given_by_the_caller() -> None:
     truth, guess = _labels([[60, 40], [40, 60]])
 
