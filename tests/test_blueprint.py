@@ -279,10 +279,10 @@ def test_public_modules_are_those_of_the_versioning_policy() -> None:
         for _, token in _section("6")
         if token.type == "inline" and token.content.startswith("公開する名前は")
     ]
-    # The whole list has one form, so nothing in it can be overlooked.
+    # The whole sentence has one form, so no name in it can be overlooked.
     declared = re.match(
         r"公開する名前は、`(\w+)` と、その公開モジュール"
-        r"（(`[\w.]+`(?:\s*/\s*`[\w.]+`)*)）の",
+        r"（(`[\w.]+`(?:\s*/\s*`[\w.]+`)*)）の `__all__` にあるものである。",
         paragraph.content,
     )
     assert line is not None and declared is not None
