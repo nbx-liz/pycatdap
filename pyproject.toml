@@ -83,7 +83,7 @@ notebooks = [
 ]
 bench = [
     # Dev-only performance benchmarking (run via ``make bench``; never in
-    # ``make ci``). pytest-benchmark depends only on py-cpuinfo + pytest, so it
+    # ``make ci``). pytest-benchmark depends only on py-cpuinfo2 + pytest, so it
     # carries NO numpy/pandas version cap and cannot poison uv's universal lock.
     # The explicit pytest floor matches the ``dev`` group so ``uv sync
     # --only-group bench`` resolves a consistent pytest.
