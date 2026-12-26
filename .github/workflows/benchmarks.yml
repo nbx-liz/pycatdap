@@ -7,10 +7,10 @@ name: Benchmarks
 # Two modes:
 #   - schedule / workflow_dispatch: run the FULL suite, append history to the
 #     gh-pages BRANCH (dev/bench/), and comment on regressions only.
-#   - pull_request (touching src or the benchmark plumbing): run the non-slow
+#   - pull_request (touching src, uv.lock or the benchmark plumbing): run the non-slow
 #     subset, compare against the gh-pages baseline WITHOUT writing history, and
 #     leave a delta commit comment on the PR head commit (same-repo PRs only;
-#     fork PRs get a read-only validate run with no comment).
+#     PRs of forks and of Dependabot get a read-only validate run with no comment).
 #
 # Trend history + dashboard live in the `gh-pages` BRANCH only. The repo's public
 # Pages site is served from the GitHub Actions artifact (mkdocs, docs.yml:
@@ -33,6 +33,7 @@ on:
       - "benchmarks/**"
       - "Makefile"
       - "pyproject.toml"
+      - "uv.lock" # an update of pytest can break pytest-benchmark
 
 permissions:
   contents: write # gh-pages push + commit comment (schedule/dispatch)
@@ -96,7 +97,8 @@ jobs:
           # PR-delta comment: a commit comment on the PR head with the full
           # comparison table. Restricted to same-repo PRs — fork PRs get a
           # read-only GITHUB_TOKEN and cannot comment, so they just validate.
-          comment-always: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          # The same holds for the PRs of Dependabot.
+          comment-always: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
           fail-on-alert: false # NEVER block — comment only
 
       - name: Upload raw benchmark JSON
