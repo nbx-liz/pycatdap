@@ -52,11 +52,11 @@ Chinstrap       4         56       8
 Gentoo          7          1     111
 ```
 
-`error.plot_confusion(truth, guess, normalize="true")` draws the same table as a figure.
+`error.plot_confusion(truth, guess)` draws this table. With `normalize="true"`, the figure shows the share of each true class instead of the counts. The figures on this page need `pip install "pycatdap[plot]"`.
 
 ### Analyse one class at a time
 
-`multiclass_confusion_label` gives one label per class. For each class, it treats that class as positive and all others as negative.
+`multiclass_confusion_label` gives one label per class. For each class, it treats that class as positive and all others as negative. It covers the classes that occur in the truth. If the model knows more classes, name them all with `classes`.
 
 ```python
 labels = error.multiclass_confusion_label(truth, guess)
@@ -185,11 +185,11 @@ variable  delta_aic
   island        9.0
 ```
 
-No column is below zero, so the data do not show a group with larger errors. `abs_residual_pool` sorts the sizes into bins if you need a label instead of a number, and [`discover_error_slices`](find-error-slices.md#regression-models) searches groups defined by several columns.
+No column is below zero. The mean error does differ a little between the groups, but not enough to justify the extra parameters. `abs_residual_pool` sorts the sizes into bins if you need a label instead of a number, and [`discover_error_slices`](find-error-slices.md#regression-models) searches groups defined by several columns.
 
 ### Check whether the level is right
 
-Sort the predictions into groups of equal size and compare the means:
+Sort the predictions, cut them at their quartiles and compare the means. Equal predictions stay together, so the groups differ a little in size:
 
 ```python
 table = error.regression_calibration_table(mass, predicted, n_quantiles=4)
@@ -207,7 +207,7 @@ print("mean gap:", round(gap), "g")
 mean gap: 99 g
 ```
 
-If the interval from `ci_low` to `ci_high` leaves out `pred_mean`, the predictions of that group are off by more than chance explains. Here that is the case for the lightest, the third and the heaviest group. The predictions are too low at both ends and too high in between, so a straight line does not fit. `regression_calibration_curve` draws the table.
+`ci_low` and `ci_high` are an approximate 95 % confidence interval for the actual mean. If it leaves out `pred_mean`, that is a sign that the predictions of the group are off. Here that is the case for the lightest, the third and the heaviest group. The predictions are too low at both ends and too high in between, which suggests that a straight line does not fit. The line was fitted to the same penguins. Use rows that the model has not seen to judge how it does on new data. `regression_calibration_curve` draws the table.
 
 ## Which function for which question
 

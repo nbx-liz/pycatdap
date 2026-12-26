@@ -35,7 +35,7 @@ response
 Survived -174.9 -432.5 -17.6       NaN
 ```
 
-`catdap1` draws no figure. Call [`pycatdap.plot`](../reference/plot.md) on the result instead.
+`catdap1` draws no figure. `pycatdap.plot.aic_comparison_plot(result, "Survived")` draws the ΔAIC of one response, and the other functions of [`pycatdap.plot`](../reference/plot.md) draw more. Figures need `pip install "pycatdap[plot]"`.
 
 | R | pycatdap |
 |---|---|
@@ -97,25 +97,31 @@ print(best.variables, round(best.aic, 1))
 | `pool`: `0` | no direct match. Cut the column into equally wide bins with `pandas.cut` and use `2` |
 | `pool`: `2` | `2`: categorical |
 | `pool`: negative, for the response | cut the response first, or use `target_summary` with `target_bins` |
-| `accuracy` | `accuracy`, one value per column. `None` takes the smallest gap in the data |
+| `accuracy` | `accuracy`, one value per column. `None` takes the smallest gap in the data, but makes at most about 256 bins |
 | `nvar` | `nvar`: the best columns that take part in combinations |
-| `additional.output` | `result.subsets` holds every combination that was searched |
+| `additional.output`: more combinations to report | `result.subsets` holds every combination that was searched |
 | `missingmark` | replace the code by a missing value first: `df["x"].mask(df["x"] >= 300)` |
 | `pa1`, `pa2`, `pa3` | not needed |
-| `print.level`, `plot`, `gray.shade` | nothing is printed or drawn. Use the results and `pycatdap.plot` |
+| `print.level`, `plot`, `gray.shade` | nothing is printed or drawn. Use the results and the functions of `pycatdap.plot` |
 
 | R result | pycatdap |
 |---|---|
 | `aic`, `aic.order` | `aic` (a sorted table), `aic_order` (names) |
 | `base.aic` | `base_aic` |
 | `subset` | `subsets`, with `variables`, `n_vars`, `n_categories` and `aic` |
-| `interval` | `intervals`: the inner boundaries |
+| `interval`, with both ends of the range | `intervals`: only the boundaries inside the range |
 | `tway.table` | `tway_tables` |
 | `ctable` | [make the table](#the-table-of-the-best-combination) from the columns |
 
 ### Get the same bins as in R
 
-Take the boundaries from the `interval` component of the R result and pass them to `target_summary`:
+The `interval` component of the R result starts with the smallest value and ends with the largest. Leave out these two, and pass the rest to `target_summary`. With the two ends, extra categories can arise, and the ΔAIC changes.
+
+```r
+# R: Petal.Length is column 3
+ends <- result$interval[[3]]
+ends[-c(1, length(ends))]
+```
 
 ```python
 same = pycatdap.target_summary(
@@ -128,7 +134,7 @@ print(round(same.delta_aic, 1))
 -262.1
 ```
 
-The boundaries here are only an example. pycatdap puts a value that is equal to a boundary into the lower bin.
+The boundaries here are only an example. A value that is equal to a boundary belongs to the lower bin in pycatdap and to the upper bin in R.
 
 ### The table of the best combination
 
@@ -143,7 +149,18 @@ print(best.variables, table.shape)
 ('Sex', 'Class', 'Age') (2, 14)
 ```
 
-Bin the numeric columns with `pandas.cut` and the boundaries in `result.intervals` before you build the table.
+Bin the numeric columns before you build the table. `pandas.cut` drops the values outside the boundaries it gets, so add an open end on both sides:
+
+```python
+cuts = result.intervals["Petal.Length"]
+edges = [-float("inf"), *cuts, float("inf")]
+length = pd.cut(iris["Petal.Length"], edges)
+print(pd.crosstab(iris["Species"], length).to_numpy().sum(), "of", len(iris), "rows")
+```
+
+```text title="Output"
+150 of 150 rows
+```
 
 ## Figures
 

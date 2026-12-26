@@ -97,7 +97,7 @@ If you pass `bins`, there is no search. An integer gives bins of equal width, an
 
 `catdap2` also scores several columns together. A combination is treated as one column whose categories are the combinations found in the data. The search has two steps:
 
-1. Rank all columns by their own ΔAIC. Numeric columns are binned here, once, and keep these bins.
+1. Rank all columns by their own ΔAIC. Columns with `pool=1` are binned here, once, and keep these bins. By default, `pool` is 2 for every column, and each distinct number counts as a category.
 2. Score **every** combination of two or more of the best `nvar` columns.
 
 Within the best `nvar` columns, nothing is missed. A column outside them is never tried in a combination, even if it would be useful together with another. Without `nvar`, all columns take part, and the number of combinations doubles with each column: 10 columns give 1,013 combinations, 20 give 1,048,555.
