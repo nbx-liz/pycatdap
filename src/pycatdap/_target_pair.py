@@ -33,7 +33,11 @@ import numpy.typing as npt
 import pandas as pd
 
 from pycatdap._aic import compute_delta_aic
-from pycatdap._aic_regression import Criterion, compute_delta_aic_regression
+from pycatdap._aic_regression import (
+    Criterion,
+    compute_delta_aic_regression,
+    group_moments,
+)
 from pycatdap._pooling import optimal_binning
 from pycatdap.eda import _detect_kind
 
@@ -656,16 +660,8 @@ def _build_bin_stats(
 ) -> pd.DataFrame:
     """Per-bin count / target_mean / target_std table (regression mode)."""
     n_bins = len(labels)
-    counts = np.bincount(codes, minlength=n_bins)
-    sums = np.bincount(codes, weights=y, minlength=n_bins)
-    sum_sq = np.bincount(codes, weights=y * y, minlength=n_bins)
-    valid = counts > 0
-    means = np.full(n_bins, np.nan)
-    means[valid] = sums[valid] / counts[valid]
-    var = np.zeros(n_bins, dtype=float)
-    var[valid] = sum_sq[valid] / counts[valid] - means[valid] ** 2
-    var = np.maximum(var, 0.0)
-    stds = np.sqrt(var)
+    counts, means, squares = group_moments(y, codes, n_bins)
+    stds = np.sqrt(squares / np.maximum(counts, 1))
     return pd.DataFrame(
         {
             "count": counts.astype(int),
