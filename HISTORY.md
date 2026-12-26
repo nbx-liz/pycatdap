@@ -5389,6 +5389,8 @@ Gate-category: none
 
 - `BLUEPRINT.md`、`PLAN.md`、`CONTRIBUTING.md`、`docs/`、`tests/`。
 - `src/` は docstring だけが変わる。
+- テストは仕様書の見出しとコードを `markdown-it-py` で読む。`twine` を通じて開発環境に入っていたものを、
+  `dev` グループに明記する。パッケージの依存は増えない。
 
 ### Compatibility
 
