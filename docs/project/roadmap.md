@@ -16,7 +16,9 @@ This page provides an English summary.
 ## Release milestones
 
 All planned features for exploratory analysis and model error analysis have
-shipped. Version 1.0.0 fixes the public API.
+shipped. Version 1.0.0 fixed the public API. Later versions correct errors and
+extend the documentation. The [changelog](changelog.md) lists the changes that
+wait for the next release under "Unreleased".
 
 | Version | Theme | Status |
 |---|---|---|
@@ -46,6 +48,7 @@ shipped. Version 1.0.0 fixes the public API.
 - **Quality** — ✅ all closed: quality gates [#34](https://github.com/nbx-liz/pycatdap/issues/34), benchmarks [#29](https://github.com/nbx-liz/pycatdap/issues/29), R-test CI promotion [#30](https://github.com/nbx-liz/pycatdap/issues/30)
 - **Interop** — ✅ all closed: DivExplorer [#32](https://github.com/nbx-liz/pycatdap/issues/32), pysubgroup [#31](https://github.com/nbx-liz/pycatdap/issues/31)
 
-## Meta issue
+## Open work
 
-Track overall progress on [Issue #11](https://github.com/nbx-liz/pycatdap/issues/11).
+- The [issue tracker](https://github.com/nbx-liz/pycatdap/issues) lists known errors and proposals.
+- The use of pycatdap inside LizyStudio is planned in [LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579).

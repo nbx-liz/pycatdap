@@ -7,7 +7,9 @@ Use this guide when you have a ΔAIC from pycatdap and need to decide what it me
 ΔAIC compares two models of the response: one that uses the explanatory variable, and one that does not.
 
 - **Below zero**: the variable improves the model. More negative is better.
-- **Zero or above**: the improvement in fit does not pay for the extra parameters. Treat the variable as uninformative.
+- **Zero or above**: the improvement in fit does not pay for the extra parameters. The data do not show that the variable informs the response.
+
+For a categorical column, you can use the sign as it is. For a numeric column with automatic bins, a negative value alone is not enough; see [Allow for optimised bins](#allow-for-optimised-bins).
 
 ```python
 import pycatdap
@@ -53,7 +55,45 @@ A difference of one or two between two variables is not a reason to prefer one o
 
 ## Allow for optimised bins
 
-For a numeric column, pycatdap chooses the bin boundaries that lower the AIC. The boundaries come from the same data that the ΔAIC then describes, and the penalty does not count that search. The ΔAIC of a numeric column is therefore somewhat optimistic, most of all when the result has many bins. [Choose bins for a numeric column](choose-binning.md) shows how to check this.
+For a numeric column and a categorical response, pycatdap chooses the bin boundaries that lower the AIC. The boundaries come from the same data that the ΔAIC then describes, and the penalty does not count that search. **The result is often negative even when the column has nothing to do with the response**:
+
+```python
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+for decimals in (0, 1, 2):
+    values, bins = [], []
+    for _ in range(20):
+        noise = pd.DataFrame(
+            {
+                "y": rng.choice(["a", "b"], 200),
+                "x": (rng.normal(size=200) * 10).round(decimals),
+            }
+        )
+        r = pycatdap.target_summary(noise, target="y", explanatory="x")
+        values.append(r.delta_aic)
+        bins.append(len(r.intervals) + 1)
+    print(
+        f"{decimals} decimals: median delta AIC {np.median(values):6.1f}, "
+        f"median bins {np.median(bins):4.1f}, negative {sum(v < 0 for v in values)} of 20"
+    )
+```
+
+```text title="Output"
+0 decimals: median delta AIC  -13.1, median bins 13.0, negative 20 of 20
+1 decimals: median delta AIC  -33.9, median bins 44.0, negative 20 of 20
+2 decimals: median delta AIC  -37.7, median bins 43.0, negative 20 of 20
+```
+
+`x` is random here, so an honest answer would be zero or above. The more distinct values the column has, the more freedom the search has.
+
+Before you conclude that a numeric column matters, do one of these:
+
+- Reuse the boundaries on rows that did not take part in the search. [Choose bins for a numeric column](choose-binning.md#check-for-too-many-bins) shows how.
+- Set the boundaries yourself, or ask for a small number of equally wide bins.
+
+This does not concern a numeric response that `target_summary` analyses as a number, with a `RegressionTargetSummary` as the result. There, the column gets up to ten quantile bins that do not depend on the response. The caution does apply to a numeric response with only one or two distinct values, such as 0 and 1, and to one that you cut with `target_bins`: both are analysed as categories.
 
 ## Find out which categories matter
 

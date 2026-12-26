@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - 旧版の誤った説明を除いた。ΔAIC が向きで変わる、部分集合が AIC の順に並ぶ、年齢の区間が自動で最適になる、の 3 点。
   - チュートリアル 10〜14 を 2 本 (モデルの誤差、確率と誤差の群とドリフト) にまとめた。低く予測した群の残差が
     0 の線の下に出るという誤りも除いた。
+- `BLUEPRINT.md` を公開済みのコードに合わせ、引数、結果の項目、モジュールの一覧がコードと一致することを
+  テストで確かめるようにした (H-0034)。目的変数が数値のときの ΔAIC の計算方法も加えた。
+- 数値の列を自動で区間に分けると、目的変数と無関係な列でも ΔAIC が負になりやすいことを
+  [Interpret ΔAIC values](https://nbx-liz.github.io/pycatdap/how-to/interpret-delta-aic/) に書いた。
+  以前の説明は、この影響を小さく書いていた。
+- ロードマップ、クイックスタート、`PLAN.md`、`CONTRIBUTING.md` の古い記述を直した。
 
 ### Removed
 

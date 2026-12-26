@@ -5359,3 +5359,61 @@ Gate-category: none
 ### Migration
 
 seaborn を使っている場合は、`pip install seaborn` で直接入れる。
+
+## 2026-12-26: 仕様書を公開済みのコードに合わせ、テストで一致を保つ
+
+- ID: `H-0034`
+- Status: `accepted`
+- Scope: `docs`
+- Related: [#251](https://github.com/nbx-liz/pycatdap/issues/251)、[#233](https://github.com/nbx-liz/pycatdap/issues/233)、H-0032
+
+Gate-category: none
+
+### Purpose
+
+`BLUEPRINT.md` は最上位の文書だが、公開済みのコードと食い違う箇所が多い。
+
+- §4 と §6〜§9 が、v0.1 の頃の計画のまま残っている。
+- §5 の関数の引数と結果の項目に、名前、順序、既定値が違うものや、載っていないものがある。
+- 目的変数が数値のときの AIC の式がない。
+
+原因は、コードを変えても仕様書の記述を確かめる仕組みがないことである。H-0032 は §3.2 の図だけを直した。
+
+### Proposal
+
+- `BLUEPRINT.md` をコードに合わせる。目的変数が数値のときの式を §2.4 に加える。
+- §5 に書いた関数の引数、結果の項目、モジュールの一覧がコードと一致することを、テストで確かめる。
+- `PLAN.md`、`CONTRIBUTING.md`、サイトの古い記述も直す。
+
+### Impact
+
+- `BLUEPRINT.md`、`PLAN.md`、`CONTRIBUTING.md`、`docs/`、`tests/`。
+- `src/` は docstring だけが変わる。
+- テストは仕様書の見出しとコードを `markdown-it-py` で読む。`twine` を通じて開発環境に入っていたものを、
+  `dev` グループに明記する。パッケージの依存は増えない。
+
+### Compatibility
+
+動作と公開 API は変わらない。仕様の変更ではなく、公開済みの動作を記録する。
+
+### Alternatives Considered
+
+- **A1: 一度だけ直し、テストを加えない** — 次の変更で再び食い違う。却下。
+- **A2: §5 を削除し、サイトの API リファレンスに任せる** — リファレンスは docstring から作られるため、
+  コードが誤っていても一致する。仕様書が基準にならない。却下。
+
+### Acceptance Criteria
+
+1. §5 の引数、結果の項目、モジュールの一覧がコードと違うときに、テストが失敗する。
+2. `pycatdap`、`pycatdap.error`、`pycatdap.plot` が公開する全ての関数と結果のクラスが §5 にある。
+3. §2.4 に書いた関数の値が、`target_summary` の ΔAIC と一致する。
+
+### Decision
+
+- Date: `2026-12-26`
+- Result: `accepted`
+- Notes: 文書を最新にして整合性を保つことは、maintainer の指示による。
+
+### Migration
+
+不要。

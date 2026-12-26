@@ -30,8 +30,10 @@ $$
 
 Interpretation:
 
-- $\Delta AIC < 0$ → $F$ is **informative** about $E$
-- $\Delta AIC \geq 0$ → $F$ adds no information beyond model complexity
+- $\Delta AIC < 0$ → the model that uses $F$ is the better one
+- $\Delta AIC \geq 0$ → the gain in fit does not pay for the extra parameters
+
+[Interpret ΔAIC values](../how-to/interpret-delta-aic.md) shows how to read the size, and when a negative value is not enough.
 
 ## Zero-frequency convention
 
@@ -41,9 +43,9 @@ CATDAP follows the convention $0 \cdot \ln(0) = 0$. The internal `_safe_xlogy` h
 
 Unlike Cramér's V or mutual information, AIC explicitly trades **information gain** against **model complexity** (the $2(C_E - 1)C_F$ penalty). This makes it especially well-suited to:
 
-- Variable selection — you don't need a separate p-value threshold
+- Variable selection — variables with different numbers of categories share one scale, and there is no threshold to choose
 - Comparing models with different numbers of parameters
-- Continuous-variable pooling — the AIC of different bin counts can be directly compared
+- Bins of a numeric column — the AIC of different bin counts can be compared directly
 
 ## References
 

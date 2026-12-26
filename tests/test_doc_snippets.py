@@ -48,6 +48,21 @@ def test_required_pages_are_collected() -> None:
     assert sum("how-to" in p.parts for p in PAGES) >= 7
 
 
+def test_page_shows_that_automatic_bins_fit_random_data() -> None:
+    """The caution on automatic bins rests on this example (H-0034)."""
+    text = (doc_snippets.ROOT / "docs/how-to/interpret-delta-aic.md").read_text("utf-8")
+    # A page with a requirement is skipped where the package is not installed.
+    assert "snippet: requires" not in text
+    (example,) = [s for s in doc_snippets.parse(text) if "rng.normal" in s.code]
+    lines = (example.expected or "").splitlines()
+    assert [line.split(":")[0] for line in lines] == [
+        "0 decimals",
+        "1 decimals",
+        "2 decimals",
+    ]
+    assert all(line.endswith("negative 20 of 20") for line in lines)
+
+
 def test_stale_output_is_reported(tmp_path: Path) -> None:
     page = tmp_path / "page.md"
     page.write_text(

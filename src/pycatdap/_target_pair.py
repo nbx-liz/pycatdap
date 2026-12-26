@@ -778,7 +778,7 @@ def target_summary(
         effect, so boundaries found on another dataset can be reused.
     target_bins : int, sequence, "quantile", "equal_width", "fd", or None
         Optional discretization of a continuous target (H-0005 fallback
-        path). Ignored when target is already categorical.
+        path). A ``ValueError`` is raised for a categorical target.
     criterion : {"aic", "aicc", "bic"}
         Penalty family used in regression mode. Ignored in categorical
         mode. Default ``"bic"`` (Yao 1988 recommendation for changepoint

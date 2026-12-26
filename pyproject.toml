@@ -70,6 +70,8 @@ dev = [
     "build",
     "pandas-stubs",
     "vulture",
+    # Reads the headings and code blocks of BLUEPRINT.md in the tests.
+    "markdown-it-py>=3.0",
     "pre-commit>=4.0",
     "matplotlib>=3.7",
 ]
