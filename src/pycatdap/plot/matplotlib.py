@@ -13,6 +13,8 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from pycatdap.plot._contrast import over, text_color
+
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -939,6 +941,26 @@ def _build_confusion_matrix(
     return matrix, label_strs
 
 
+def _drawn_background(ax: Axes) -> list[float]:
+    """RGB colour behind the contents of ``ax``: matplotlib leaves out some patches."""
+    from matplotlib.colors import to_rgba
+    from matplotlib.patches import Patch
+
+    # A subfigure lies on its parent, up to the whole figure, which has none.
+    patches: list[Patch] = []
+    layer: Any = ax.figure
+    while layer is not None:
+        patches.insert(0, layer.patch)
+        layer = getattr(layer, "_parent", None)
+    if ax.axison and ax.get_frame_on():
+        patches.append(ax.patch)
+    shown = [1.0, 1.0, 1.0]
+    for patch in patches:
+        if patch.get_visible():
+            shown = over(to_rgba(patch.get_facecolor()), shown)
+    return shown
+
+
 def plot_confusion(
     y_true: npt.NDArray[Any] | pd.Series,
     y_pred: npt.NDArray[Any] | pd.Series,
@@ -1002,25 +1024,29 @@ def plot_confusion(
         ax.tick_params(axis="x", rotation=45)
 
     if show_values:
-        if normalize:
-            threshold = matrix[np.isfinite(matrix)].max() / 2.0 if matrix.size else 0.5
-            fmt = ".2f"
-        else:
-            threshold = matrix.max() / 2.0 if matrix.size else 0.0
-            fmt = ".0f"
+        fmt = ".2f" if normalize else ".0f"
+        background = _drawn_background(ax)
+        given: Any = image.get_alpha()
+        opacity = np.broadcast_to(1.0 if given is None else given, matrix.shape)
+
+        def drawn(rgba: Sequence[float], alpha: float) -> list[float]:
+            return over([*rgba[:3], rgba[3] * alpha], background)
+
         for i in range(n):
             for j in range(n):
                 value = matrix[i, j]
                 if not np.isfinite(value):
                     continue
-                color = "white" if value > threshold else "black"
+                alpha = float(opacity[i, j])
+                cell = drawn(image.cmap(image.norm(value)), alpha)
+                middle = drawn(image.cmap(0.5), alpha)
                 ax.text(
                     j,
                     i,
                     format(value, fmt),
                     ha="center",
                     va="center",
-                    color=color,
+                    color=text_color(cell, middle),
                     fontsize=9,
                 )
 

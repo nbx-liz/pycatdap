@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `plot_confusion` と `plot_confusion_by_slice` で、薄い色のセルの値が白い文字になって読めない
+  ことがあったのを直した (#235)。文字の色を、セルの実際の色に合わせて決める。
 - `target_summary` と `plot_target` の `bins` に、データの範囲外の境界を渡しても `ValueError` に
   ならないようにした (#228)。範囲外の境界は集計に影響しない。あるデータで求めた境界を別のデータに
   使う手順([ビンの選び方](https://nbx-liz.github.io/pycatdap/how-to/choose-binning/))が、範囲の
