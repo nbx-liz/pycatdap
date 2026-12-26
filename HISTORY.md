@@ -5494,3 +5494,73 @@ Gate-category: none
 ### Migration
 
 不要。小さい値を避けるために目的変数を定数倍していた場合は、その必要がなくなる。
+
+## 2026-12-26: グラフ関数が無視する引数を渡されたら警告する
+
+- ID: `H-0036`
+- Status: `accepted`
+- Scope: `plot`
+- Related: [#250](https://github.com/nbx-liz/pycatdap/issues/250)
+
+Gate-category: none
+
+### Purpose
+
+グラフ関数は `**kwargs` を受け取るが、一部は中身を使わず、何も知らせない。`plot_confusion_by_slice(..., vmin=0)` は
+成功したように見えるが、図は変わらない。引数名の書き間違いにも気付けない。
+
+`**kwargs` を使わない関数は次のとおり。
+
+- Plotly 版: 16 個の全ての関数。
+- matplotlib 版: `plot_confusion_by_slice` と `residual_by_category`。
+
+matplotlib 版の残りの 14 個は引数を描画の関数に渡すが、次の場合は使わない。
+
+- `plot_target` のバイオリン図、箱ひげ図、ヒストグラム。
+- statsmodels がないときの `mosaic_plot`。
+- `multiclass_calibration_curve` の `label=`。曲線ごとにクラスの名前を付けるためである。
+
+### Proposal
+
+- 上の関数と場合では、使わない引数を渡されたら `FutureWarning` を 1 回出す。文面で、関数の名前、無視した引数の名前、v2.0 で
+  エラーになることを知らせる。図はこれまでどおり描く。
+- 警告の位置は、利用者が関数を呼んだ行にする。`pycatdap.plot`、`pycatdap.error` の関数や、結果オブジェクトのメソッドを
+  通して呼んだときも同じである。
+- v2.0 で `TypeError` に変える。
+- docstring の「Plotly では `**kwargs` を無視する」という説明を合わせ、`docs/project/versioning.md` に予定を書く。
+
+### Impact
+
+- `pycatdap.plot` と `pycatdap.error` のグラフ関数、`ErrorAnalysisResult` のグラフのメソッド。
+- パッケージの中からの呼び出しでは警告は出ない。テスト全体を実行して、無視される引数を渡す呼び出しがないことを確かめた。
+
+### Compatibility
+
+- 引数と戻り値は変わらない。これまで動いた呼び出しは、警告が出るだけで動き続ける。
+- 警告をエラーとして扱う設定 (`python -W error` など) では、無視される引数を渡す呼び出しが例外になる。
+- 同じ引数で `backend=` だけを切り替えるコードでは、matplotlib だけの引数 (`ax=` など) を渡すと Plotly で警告が出る。
+
+### Alternatives Considered
+
+- **A1: すぐに `TypeError` にする** — 今動いている呼び出しが 1.x の途中で壊れる。却下。
+- **A2: 各パネルの描画に引数を渡す** — `plot_confusion_by_slice` では実現できるが、Plotly の関数では引数の渡し先が
+  決まらない。却下。
+- **A3: `DeprecationWarning` にする** — 標準の設定では、利用者が直接書いたスクリプト以外で表示されない。却下。
+
+### Acceptance Criteria
+
+1. 対象の 18 個の関数に知らない引数を渡すか、上の 3 つの場合に引数を渡すと、引数の名前を含む `FutureWarning` が 1 回だけ出て、図が返る。
+2. 警告の位置は、直接呼んだときも、`pycatdap.plot`、`pycatdap.error`、結果オブジェクトのメソッドを通したときも、
+   利用者のファイルになる。
+3. 知らない引数を渡さなければ、対象の関数は警告を出さない。
+4. matplotlib 版の残りの 14 個の関数は、上の 3 つの場合を除き、これまでどおり引数を描画の関数に渡し、警告を出さない。
+
+### Decision
+
+- Date: `2026-12-26`
+- Result: `accepted`
+- Notes: 1.x で警告し v2.0 でエラーにすることと `FutureWarning` は、maintainer が #250 で決定。
+
+### Migration
+
+警告に出た引数を呼び出しから外す。`backend=` を切り替えるコードでは、matplotlib だけの引数を Plotly に渡さない。
