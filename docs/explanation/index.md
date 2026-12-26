@@ -4,8 +4,10 @@ Understanding-oriented discussion of pycatdap's design and mathematical foundati
 
 ## Available
 
+- **[How the calculation works](how-it-works.md)** — from the data to the ΔAIC, with examples to run
 - **[AIC Foundations](aic-foundations.md)** — the AIC statistic for contingency tables and the CATDAP convention `0 * ln(0) = 0`
 - **[Architecture](architecture.md)** — module structure, data classes, and design principles
+- **[Glossary](glossary.md)** — the terms of the documentation and of the reports
 
 ## See also
 

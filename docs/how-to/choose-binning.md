@@ -106,3 +106,8 @@ Without `pool`, every column is treated as categorical (`2`).
 In the R package, `pool = 0` keeps the bins equally wide. `pool=0` in pycatdap does not. For equally wide bins, cut the column first, for example with `pandas.cut`, and use `2`.
 
 Use `2` for integer codes without an order, such as a region number. `target_summary` and `target_analysis` treat every numeric column with more than two values as numeric; convert such a column with `df["region"].astype(str)` first.
+
+## Related pages
+
+- [How the calculation works](../explanation/how-it-works.md#the-bins-of-a-numeric-column) shows the search step by step.
+- [Move from the R package](migrate-from-r.md) compares the arguments.

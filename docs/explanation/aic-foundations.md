@@ -47,6 +47,8 @@ Unlike Cramér's V or mutual information, AIC explicitly trades **information ga
 - Comparing models with different numbers of parameters
 - Bins of a numeric column — the AIC of different bin counts can be compared directly
 
+[How the calculation works](how-it-works.md) shows the formulas at work on data.
+
 ## References
 
 - Akaike, H. (1973). Information theory and an extension of the maximum likelihood principle. In *2nd International Symposium on Information Theory* (pp. 267–281). Akadémiai Kiadó.

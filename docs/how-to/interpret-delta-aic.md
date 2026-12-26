@@ -115,7 +115,9 @@ A residual above about 2 marks a cell with more rows than independence would giv
 
 ## Related pages
 
+- [How the calculation works](../explanation/how-it-works.md) repeats it by hand.
 - [AIC foundations](../explanation/aic-foundations.md) gives the formulas.
+- [Read a report](read-reports.md) goes through the HTML reports.
 - [FAQ](../faq.md) covers p-values and causal claims.
 
 [^ba]: Burnham, K. P., & Anderson, D. R. (2002). *Model Selection and Multimodel Inference* (2nd ed.). Springer.
