@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
+import re
 import sys
 import warnings
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -341,6 +344,92 @@ def test_a_directory_named_like_the_package_is_user_code() -> None:
         exec(code, {"warn": warn_ignored_kwargs})
 
     assert [w.filename for w in ours] == [filename]
+
+
+_CALLER_SOURCE = """\
+import pycatdap.plot
+from pycatdap.plot import matplotlib as backend
+
+
+def direct(df):
+    return backend.plot_target(df, "cat", "num", kind="box", gid="x")
+
+
+def dispatched(df):
+    return pycatdap.plot.plot_target(df, "cat", "num", kind="box", gid="x")
+"""
+
+
+@pytest.mark.parametrize(("function", "line"), [("direct", 6), ("dispatched", 10)])
+def test_a_caller_named_like_the_import_system_is_reported(
+    tmp_path: Path, function: str, line: int
+) -> None:
+    # ``warnings.warn`` skips a frame whose path has "importlib" and "_bootstrap".
+    path = tmp_path / "importlib_notes" / "_bootstrap_analysis.py"
+    path.parent.mkdir()
+    path.write_text(_CALLER_SOURCE, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("bootstrap_analysis", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    with _record() as ours:
+        getattr(module, function)(_DF)
+
+    assert [(w.filename, w.lineno) for w in ours] == [(str(path), line)]
+
+
+def test_default_filter_shows_the_warning_once_per_line() -> None:
+    # The helper alone: pandas and matplotlib enter ``catch_warnings`` while they
+    # draw, which makes Python forget the locations that it has already shown.
+    from pycatdap.plot._kwargs import warn_ignored_kwargs
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("default")
+        for _ in range(3):
+            warn_ignored_kwargs("f", {"x": 1}, backend="plotly")
+        assert len(caught) == 1
+        warn_ignored_kwargs("f", {"x": 1}, backend="plotly")
+
+    assert [w.filename for w in caught] == [__file__, __file__]
+    assert caught[0].lineno != caught[1].lineno
+
+
+def test_module_filter_matches_the_calling_module() -> None:
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        warnings.filterwarnings("ignore", module=re.escape(__name__))
+        pycatdap.plot_target(_DF, "cat", "num", kind="box", gid=_MARK)
+
+    assert [w for w in caught if "ignores" in str(w.message)] == []
+
+
+def test_warning_without_a_frame_outside_the_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pycatdap.plot import _kwargs
+
+    # Every path starts with the empty prefix, so no frame is outside.
+    monkeypatch.setattr(_kwargs, "_PACKAGE_PREFIX", "")
+    with _record() as ours:
+        _kwargs.warn_ignored_kwargs("f", {"x": 1}, backend="plotly")
+
+    assert [(w.filename, w.lineno) for w in ours] == [("sys", 1)]
+
+
+def test_import_error_of_a_mosaic_callback_does_not_warn() -> None:
+    pytest.importorskip("statsmodels")
+
+    def labelizer(_key: Any) -> str:
+        raise ImportError("raised by the callback")
+
+    with _record() as ours:
+        ax = pycatdap.plot.mosaic_plot(_TABLE, labelizer=labelizer)
+
+    assert ours == []
+    assert ax.get_title() == "Mosaic Plot"
+    # Only the fallback names the axes.
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("Explanatory", "Response")
 
 
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])

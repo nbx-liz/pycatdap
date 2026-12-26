@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import os
+import sys
 import warnings
 from collections.abc import Mapping
 from typing import Any
@@ -12,18 +13,31 @@ from typing import Any
 _PACKAGE_PREFIX = os.path.dirname(os.path.dirname(__file__)) + os.sep
 
 
-def _caller_stacklevel() -> int:
-    """``stacklevel`` of the first frame outside pycatdap, seen from the caller.
+def _warn_at_caller(message: str) -> None:
+    """Emit a ``FutureWarning`` at the first frame outside pycatdap.
 
-    ``warnings.warn(skip_file_prefixes=...)`` needs Python 3.12.
+    ``warnings.warn`` cannot do this: ``skip_file_prefixes`` needs Python 3.12,
+    and ``stacklevel`` does not count a frame whose path contains both
+    ``importlib`` and ``_bootstrap``, even if it is a file of the user. Like
+    ``warnings.warn``, this uses the module name and the warning registry of the
+    frame, and reports ``sys`` if there is no such frame.
     """
     frame = inspect.currentframe()
-    frame = frame.f_back if frame is not None else None
-    level = 1
     while frame is not None and frame.f_code.co_filename.startswith(_PACKAGE_PREFIX):
         frame = frame.f_back
-        level += 1
-    return level
+    if frame is None:
+        namespace, filename, lineno = vars(sys), "sys", 1
+    else:
+        namespace = frame.f_globals
+        filename, lineno = frame.f_code.co_filename, frame.f_lineno
+    warnings.warn_explicit(
+        message,
+        FutureWarning,
+        filename,
+        lineno,
+        module=namespace.get("__name__", "<string>"),
+        registry=namespace.setdefault("__warningregistry__", {}),
+    )
 
 
 def warn_ignored_kwargs(
@@ -45,9 +59,7 @@ def warn_ignored_kwargs(
         return
     plural = "s" if len(kwargs) > 1 else ""
     names = ", ".join(repr(name) for name in sorted(kwargs))
-    warnings.warn(
+    _warn_at_caller(
         f"{function} ({backend} backend) ignores the keyword argument{plural} "
-        f"{names}. pycatdap 2.0 will raise a TypeError.",
-        FutureWarning,
-        stacklevel=_caller_stacklevel(),
+        f"{names}. pycatdap 2.0 will raise a TypeError."
     )

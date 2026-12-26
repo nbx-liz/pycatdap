@@ -160,8 +160,9 @@ def mosaic_plot(
     ax : Axes or None
         Matplotlib axes.  Created if ``None``.
     **kwargs
-        Passed to the statsmodels function. The fallback ignores them, with a
-        ``FutureWarning``; pycatdap 2.0 will raise a ``TypeError``.
+        Passed to the statsmodels function. Without statsmodels they are
+        ignored, with a ``FutureWarning``; pycatdap 2.0 will raise a
+        ``TypeError``.
 
     Returns
     -------
@@ -173,25 +174,27 @@ def mosaic_plot(
         _fig: Figure
         _fig, ax = plt.subplots()
 
-    # Flatten table to dict for statsmodels mosaic
     try:
         import statsmodels.graphics.mosaicplot as _sm
-
-        sm_mosaic = _sm.mosaic
-
+    except ImportError:
+        warn_ignored_kwargs(
+            "mosaic_plot without statsmodels", kwargs, backend="matplotlib"
+        )
+        _draw_simple_mosaic(table, ax)
+    else:
+        # Flatten table to dict for statsmodels mosaic
         data_dict: dict[tuple[str, str], float] = {}
         for row_label in table.index:
             for col_label in table.columns:
                 data_dict[(str(row_label), str(col_label))] = float(
                     table.loc[row_label, col_label]
                 )
-        sm_mosaic(data_dict, ax=ax, **kwargs)
-    except ImportError:
-        # Fallback: simple proportional rectangles
-        warn_ignored_kwargs(
-            "mosaic_plot without statsmodels", kwargs, backend="matplotlib"
-        )
-        _draw_simple_mosaic(table, ax)
+        try:
+            _sm.mosaic(data_dict, ax=ax, **kwargs)
+        except ImportError:
+            # Raised while drawing, e.g. by a callback in ``kwargs``. The
+            # arguments were used, so the fallback comes without the warning.
+            _draw_simple_mosaic(table, ax)
 
     ax.set_title("Mosaic Plot")
     return ax
