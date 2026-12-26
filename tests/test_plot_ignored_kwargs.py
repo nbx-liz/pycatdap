@@ -432,6 +432,20 @@ def test_import_error_of_a_mosaic_callback_does_not_warn() -> None:
     assert (ax.get_xlabel(), ax.get_ylabel()) == ("Explanatory", "Response")
 
 
+def test_import_error_of_a_table_label_gives_the_mosaic_fallback() -> None:
+    class Label:
+        def __str__(self) -> str:
+            raise ImportError("raised by the label")
+
+    table = pd.DataFrame([[30]], index=[Label()], columns=["a"])
+    with _record() as ours:
+        ax = pycatdap.plot.mosaic_plot(table)
+
+    assert ours == []
+    assert len(ax.patches) == 1
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("Explanatory", "Response")
+
+
 @pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
 def test_invalid_input_keeps_its_exception(backend: str) -> None:
     module = _backend(backend)

@@ -174,27 +174,29 @@ def mosaic_plot(
         _fig: Figure
         _fig, ax = plt.subplots()
 
+    has_statsmodels = False
+    # Flatten table to dict for statsmodels mosaic
     try:
         import statsmodels.graphics.mosaicplot as _sm
-    except ImportError:
-        warn_ignored_kwargs(
-            "mosaic_plot without statsmodels", kwargs, backend="matplotlib"
-        )
-        _draw_simple_mosaic(table, ax)
-    else:
-        # Flatten table to dict for statsmodels mosaic
+
+        has_statsmodels = True
+        sm_mosaic = _sm.mosaic
+
         data_dict: dict[tuple[str, str], float] = {}
         for row_label in table.index:
             for col_label in table.columns:
                 data_dict[(str(row_label), str(col_label))] = float(
                     table.loc[row_label, col_label]
                 )
-        try:
-            _sm.mosaic(data_dict, ax=ax, **kwargs)
-        except ImportError:
-            # Raised while drawing, e.g. by a callback in ``kwargs``. The
-            # arguments were used, so the fallback comes without the warning.
-            _draw_simple_mosaic(table, ax)
+        sm_mosaic(data_dict, ax=ax, **kwargs)
+    except ImportError:
+        # Fallback: simple proportional rectangles. A label or a callback can
+        # raise the error too; the arguments were not ignored then.
+        if not has_statsmodels:
+            warn_ignored_kwargs(
+                "mosaic_plot without statsmodels", kwargs, backend="matplotlib"
+            )
+        _draw_simple_mosaic(table, ax)
 
     ax.set_title("Mosaic Plot")
     return ax
