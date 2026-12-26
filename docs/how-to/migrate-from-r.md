@@ -115,7 +115,7 @@ print(best.variables, round(best.aic, 1))
 
 ### Get the same bins as in R
 
-The `interval` component of the R result starts with the smallest value and ends with the largest. Leave out these two, and pass the rest to `target_summary`. With the two ends, extra categories can arise, and the ΔAIC changes.
+The `interval` component of the R result starts with the smallest value and ends with the largest. Leave out these two:
 
 ```r
 # R: Petal.Length is column 3
@@ -123,18 +123,22 @@ ends <- result$interval[[3]]
 ends[-c(1, length(ends))]
 ```
 
+Cut the column with these boundaries and an open end on both sides. `right=False` puts a value that is equal to a boundary into the upper bin, as R does.
+
 ```python
+edges = [-float("inf"), 2.5, 5.0, float("inf")]
+length = pd.cut(iris["Petal.Length"], edges, right=False)
 same = pycatdap.target_summary(
-    iris, target="Species", explanatory="Petal.Length", bins=[2.5, 5.0]
+    iris.assign(length=length), target="Species", explanatory="length"
 )
 print(round(same.delta_aic, 1))
 ```
 
 ```text title="Output"
--262.1
+-267.5
 ```
 
-The boundaries here are only an example. A value that is equal to a boundary belongs to the lower bin in pycatdap and to the upper bin in R.
+The boundaries here are only an example. `target_summary` also takes boundaries as `bins=[2.5, 5.0]`, but it puts a value that is equal to a boundary into the lower bin. The result then differs if such values exist, as they do here at 5.0.
 
 ### The table of the best combination
 

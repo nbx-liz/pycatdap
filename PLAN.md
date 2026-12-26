@@ -29,7 +29,7 @@ pycatdap は CATDAP (Katsura & Sakamoto, 1980) の Python 実装を起点に、
 ### マイルストーン一覧(実績 — git tag と突合済み)
 
 EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新リリースは
-**v1.1.0**(2026-12-25)。下表は実際の git tag / CHANGELOG と一致する。
+**v1.2.0**(2026-12-26)。下表は実際の git tag / CHANGELOG と一致する。
 
 | Version | テーマ | 主要 Issue | 状態 |
 |---|---|---|---|
@@ -52,16 +52,16 @@ EDA + ML 誤差分析アーク(Phase A→M)は **全て出荷済み**。最新�
 | v0.14.0 | 性能ベンチマーク(H-0021/22/23) + `optimal_binning` 自動ビン数上限(H-0024) + GPL データ同梱解除(H-0025、BREAKING) | [#29](https://github.com/nbx-liz/pycatdap/issues/29), [#161](https://github.com/nbx-liz/pycatdap/issues/161), [#164](https://github.com/nbx-liz/pycatdap/issues/164), [#156](https://github.com/nbx-liz/pycatdap/issues/156) | ✅ released 2026-06-07 |
 | v1.0.0 | 公開 API の確定(H-0026/27)、自動ビニングの修正、文書・CI の拡充 | [#33](https://github.com/nbx-liz/pycatdap/issues/33), [#185](https://github.com/nbx-liz/pycatdap/issues/185) | ✅ released 2026-12-25 |
 | v1.1.0 | `optimal_binning` の高速化、`pool=0` の意味、`drift_ranking` の順序、pysubgroup 0.x と 2 の両対応(H-0030)、pandas の下限を 2.2.1 に(H-0031) | [#186](https://github.com/nbx-liz/pycatdap/issues/186), [#187](https://github.com/nbx-liz/pycatdap/issues/187), [#195](https://github.com/nbx-liz/pycatdap/issues/195), [#213](https://github.com/nbx-liz/pycatdap/issues/213) | ✅ released 2026-12-25 |
+| v1.2.0 | 区間の並び順、`base_aic`、数値の目的変数の精度などの修正、`tutorial` extra の削除(H-0033)、ドキュメントの再構成(H-0032)と仕様書の最新化(H-0034)、手引きと解説の追加 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#239](https://github.com/nbx-liz/pycatdap/issues/239), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242), [#254](https://github.com/nbx-liz/pycatdap/issues/254), [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233), [#251](https://github.com/nbx-liz/pycatdap/issues/251), [#252](https://github.com/nbx-liz/pycatdap/issues/252) | ✅ released 2026-12-26 |
 
 ### マイルストーン一覧(今後の計画 — 2026-12-26 更新)
 
-次の版には、v1.1.0 の後に `develop` に入った次の変更を含める。
+次の版の内容は決めていない。判断を待つ課題は次の 2 つである。
 
 | テーマ | Issue | 内容 |
 |---|---|---|
-| 不具合の修正 | [#228](https://github.com/nbx-liz/pycatdap/issues/228), [#235](https://github.com/nbx-liz/pycatdap/issues/235), [#241](https://github.com/nbx-liz/pycatdap/issues/241), [#242](https://github.com/nbx-liz/pycatdap/issues/242), [#254](https://github.com/nbx-liz/pycatdap/issues/254) | 範囲外の境界、混同行列の文字色、目的変数に欠損があるときの `base_aic`、区間の並び順、値が大きい数値の目的変数のスコア |
-| 依存の整理 | [#239](https://github.com/nbx-liz/pycatdap/issues/239) | 使われていない seaborn と `tutorial` extra の削除(H-0033) |
-| ドキュメント | [#229](https://github.com/nbx-liz/pycatdap/issues/229), [#232](https://github.com/nbx-liz/pycatdap/issues/232), [#233](https://github.com/nbx-liz/pycatdap/issues/233), [#251](https://github.com/nbx-liz/pycatdap/issues/251) | 信用リスクの事例(#229)、リンク切れとデータの注記(#232)、チュートリアルの再構成(#233)、仕様書などの最新化(#251、H-0034) |
+| 描画の引数 | [#250](https://github.com/nbx-liz/pycatdap/issues/250) | 描画関数が、知らない引数をエラーにせず無視する |
+| 小さい値の目的変数 | [#255](https://github.com/nbx-liz/pycatdap/issues/255) | 値がとても小さい数値の目的変数で、ΔAIC が単位に左右される |
 
 LizyStudio との統合([LizyStudio#579](https://github.com/nbx-liz/LizyStudio/issues/579))は別に計画する。
 
