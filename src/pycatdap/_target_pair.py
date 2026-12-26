@@ -539,6 +539,9 @@ def labels_in_order(x: pd.Series, text: pd.Series) -> list[str]:
     values = pd.Series(x.to_numpy(dtype=object), index=text.to_numpy()).dropna()
     if any(isinstance(value, str) for value in values):
         return labels
+    # Python compares True with a number, but they are different kinds.
+    if len({isinstance(value, bool | np.bool_) for value in values}) > 1:
+        return labels
     values = values[~values.index.duplicated()]
     try:
         return sorted(labels, key=lambda k: (k not in values, values.get(k, 0)))

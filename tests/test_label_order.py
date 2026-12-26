@@ -109,6 +109,15 @@ def test_target_outside_the_bins_is_not_lost_with_pandas_2() -> None:
     assert float(str(counts.index[0]).strip("(").split(",")[0]) == -5
 
 
+@pytest.mark.parametrize("flag", [False, np.False_])
+def test_numbers_and_booleans_together_keep_the_text_order(flag: Any) -> None:
+    """False is not a number between the others, although Python compares them."""
+    x = pd.Series([2, 10, flag], dtype=object)
+    df = pd.DataFrame({"y": ["a", "b", "a"], "x": x})
+    counts = pycatdap.target_summary(df, "y", "x").counts
+    assert list(counts.columns) == ["10", "2", "False"]
+
+
 @pytest.mark.parametrize("values", [[2, 10, "2"], ["2", 10, 2]])
 def test_a_number_and_a_text_with_the_same_label(values: list[Any]) -> None:
     data = pd.DataFrame({"y": ["a", "b", "a"], "x": pd.Series(values, dtype=object)})
