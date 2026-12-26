@@ -87,9 +87,10 @@ def group_moments(
 ) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """Count, mean and sum of squared deviations of each group.
 
-    The deviations are taken from the group means, and the means are corrected
-    once. The plain formulas lose the digits of a small spread at a high level,
-    for example of times in seconds (#254).
+    The group means are computed in two steps: a rounded mean, and the mean of
+    the deviations from it. The squares use the deviations, not the values. The
+    plain formulas lose the digits of a small spread at a high level, for
+    example of times in seconds (#254).
 
     Parameters
     ----------
@@ -117,12 +118,17 @@ def group_moments(
     counts = np.bincount(group_idx, minlength=n_groups)
     divisor = np.where(counts > 0, counts, np.nan)
     means = np.bincount(group_idx, weights=y, minlength=n_groups) / divisor
-    # The sum of many large values is rounded; the sum of the deviations is not.
     rest = y - means[group_idx]
-    means = means + np.bincount(group_idx, weights=rest, minlength=n_groups) / divisor
-    rest = (y - means[group_idx]) ** 2
+    shift = np.bincount(group_idx, weights=rest, minlength=n_groups) / divisor
+    # Not y - (means + shift): that sum is rounded to the digits of the level.
+    rest = (rest - shift[group_idx]) ** 2
     squares = np.bincount(group_idx, weights=rest, minlength=n_groups)
-    return counts, means, squares.astype(np.float64)
+    return counts, means + shift, squares.astype(np.float64)
+
+
+def _compute_tss(y: npt.NDArray[np.float64]) -> float:
+    """Total sum of squared deviations, floored at ``EPSILON_RSS``."""
+    return compute_rss(y, np.zeros(len(y), dtype=np.intp))[0]
 
 
 def compute_rss(
@@ -231,9 +237,7 @@ def compute_gaussian_null_aic(
     n = len(y)
     if n == 0:
         return float("inf")
-    mean = float(np.mean(y))
-    tss = float(np.sum((y - mean) ** 2))
-    tss = max(tss, EPSILON_RSS)
+    tss = _compute_tss(y)
     return float(n * np.log(tss / n) + _penalty(2, n, criterion))
 
 
@@ -275,9 +279,7 @@ def compute_delta_aic_regression(
     if n == 0:
         return float("inf"), 0.0
     rss, k_means = compute_rss(y, group_idx)
-    mean = float(np.mean(y))
-    tss = float(np.sum((y - mean) ** 2))
-    tss = max(tss, EPSILON_RSS)
+    tss = _compute_tss(y)
     r_squared = 1.0 - rss / tss
     r_squared = max(0.0, min(1.0, r_squared))
 

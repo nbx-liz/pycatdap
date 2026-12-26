@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -688,3 +689,40 @@ def test_numeric_target_statistics_match_numpy(level: float) -> None:
     ratio = sum(len(v) * np.var(v) for v in groups.values()) / (n * np.var(df["y"]))
     assert result.r_squared == pytest.approx(1 - ratio, rel=1e-9)
     assert result.delta_aic == pytest.approx(n * np.log(ratio) + 2 * (4 - 2), rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("steps", "x"),
+    [
+        # The rounded sum of all values shifts the overall mean.
+        ([0, 0, 0, 0, 2, 4], "aaabbb"),
+        # The means lie between two floats at this level.
+        ([0, 1, 1, 5, 6, 8], "aaabbb"),
+    ],
+)
+def test_neighbouring_floats_at_a_high_level(steps: list[int], x: str) -> None:
+    """The results stay exact for values as close as floats allow (#254)."""
+    y = np.array(steps) * 2.0**-13
+    base, shifted = (
+        pycatdap.target_summary(
+            pd.DataFrame({"y": y + level, "x": list(x)}),
+            target="y",
+            explanatory="x",
+            criterion="aic",
+        )
+        for level in (0.0, -1e12)
+    )
+    assert isinstance(base, pycatdap.RegressionTargetSummary)
+    assert isinstance(shifted, pycatdap.RegressionTargetSummary)
+    exact = [Fraction(step) for step in steps]
+    total = sum((v - sum(exact) / 6) ** 2 for v in exact)
+    within = sum(
+        (v - sum(part) / 3) ** 2 for part in (exact[:3], exact[3:]) for v in part
+    )
+    ratio = float(within / total)
+    for result in (base, shifted):
+        assert result.r_squared == pytest.approx(1 - ratio, rel=1e-12)
+        assert result.delta_aic == pytest.approx(6 * np.log(ratio) + 2, rel=1e-12)
+    np.testing.assert_allclose(
+        shifted.bin_stats["target_std"], base.bin_stats["target_std"], rtol=1e-12
+    )
