@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 import pandas as pd
 import pytest
+from markdown_it import MarkdownIt
 
 import pycatdap
 
@@ -60,19 +61,23 @@ def test_package_tree_lists_every_file() -> None:
 def _python_blocks(section: str) -> list[tuple[str, str]]:
     """Return each Python block of a section with the heading above it."""
     blocks, heading, number, depth = [], "", "", 0
-    for part in re.finditer(
-        r"^(#{1,6} [^\n]*)$|^```(\w*)\n(.*?)^```", TEXT, re.M | re.S
-    ):
-        if part[1]:
-            heading = part[1]
-            numbered = re.match(r"#+ (\d+(?=\.)(?:\.\d+)*)", heading)
-            level = heading.index(" ")
+    tokens = MarkdownIt().parse(TEXT)
+    for token, following in zip(tokens, [*tokens[1:], None], strict=True):
+        if token.type == "heading_open":
+            assert following is not None
+            heading = following.content
+            numbered = re.match(r"(\d+(?=\.)(?:\.\d+)*)", heading)
+            level = int(token.tag[1:])
             # A heading without a number belongs to the numbered one above it
             # only when it is deeper.
             if numbered or level <= depth:
                 number, depth = numbered[1] if numbered else "", level
-        elif part[2] == "python" and f"{number}.".startswith(f"{section}."):
-            blocks.append((heading, part[3]))
+        elif (
+            token.type == "fence"
+            and token.info.strip() == "python"
+            and f"{number}.".startswith(f"{section}.")
+        ):
+            blocks.append((heading, token.content))
     return blocks
 
 
@@ -231,6 +236,7 @@ RESPONSES = {
     "few rows": [[0.0, 1.0], [2.0], [3.0]],
     "three rows": [[0.0, 1.0], [2.0]],
     "high level": [[1e8, 1e8 + 1], [1e8 + 2, 1e8 + 3], [1e8 + 4, 1e8 + 5]],
+    "neighbouring floats": [[-1e12] * 3, [-1e12, -1e12 + 2**-12, -1e12 + 2**-11]],
 }
 
 
@@ -259,7 +265,8 @@ def test_public_modules_are_those_of_the_versioning_policy() -> None:
     """Section 6 names the same modules as ``docs/project/versioning.md``."""
     policy = (ROOT / "docs/project/versioning.md").read_text(encoding="utf-8")
     line = re.search(r"^`pycatdap`, .*$", policy, re.M)
-    section = re.search(r"^## 6\. .*?（(.*?)）", TEXT, re.M | re.S)
+    section = re.search(r"^公開する名前は(.*?)）", TEXT, re.M | re.S)
     assert line is not None and section is not None
-    listed = {f"pycatdap.{name}" for name in re.findall(r"`([\w.]+)`", section[1])}
-    assert listed | {"pycatdap"} == set(re.findall(r"`([\w.]+)`", line[0]))
+    root, *modules = re.findall(r"`([\w.]+)`", section[1])
+    listed = {root, *(f"{root}.{name}" for name in modules)}
+    assert listed == set(re.findall(r"`([\w.]+)`", line[0]))

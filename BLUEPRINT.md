@@ -64,6 +64,7 @@ $$
 
 ```python
 import math
+from fractions import Fraction  # 丸め誤差のない計算
 
 
 def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
@@ -80,9 +81,12 @@ def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
         return 2 * m + 2 * m * (m + 1) / (n - m - 1)
 
     def misfit(parts: list[list[float]]) -> float:
-        means = [sum(part) / len(part) for part in parts]
-        squares = sum((v - c) ** 2 for part, c in zip(parts, means) for v in part)
-        return n * math.log(max(squares, 1e-10) / n)
+        squares = Fraction(0)
+        for part in parts:
+            exact = [Fraction(value) for value in part]
+            mean = sum(exact) / len(exact)
+            squares += sum((value - mean) ** 2 for value in exact)
+        return n * math.log(max(float(squares), 1e-10) / n)
 
     # パラメータは、区間ごとの平均と、共通の分散
     model = misfit(groups) + penalty(len(groups) + 1)
@@ -91,7 +95,8 @@ def delta_aic(groups: list[list[float]], criterion: str = "bic") -> float:
 ```
 
 - 行数 `n` に数えるのは、目的変数が欠損でない行である。説明変数の欠損は `_missing_` という 1 つの区間にする。
-- パッケージは同じ値を、丸め誤差が小さくなる手順で計算する。値がばらつきに比べて大きくても、桁を失わない（#254）。
+- 上の関数は平方和を誤差なく計算する。パッケージは浮動小数点数のまま、丸め誤差が小さくなる手順で計算する。値が
+  ばらつきに比べて大きくても、桁を失わない（#254）。
 - 残差平方和の下限は `1e-10` とする。区間の平均が全ての値と一致しても、対数を計算できる。
 - `"aicc"` は、行数がパラメータの数に比べて少ないと ΔAIC が無限大になる。行数が 3 以下では NaN になる。
 
