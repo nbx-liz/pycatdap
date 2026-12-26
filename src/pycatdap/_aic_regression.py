@@ -128,7 +128,10 @@ def group_moments(
 
 def _compute_tss(y: npt.NDArray[np.float64]) -> float:
     """Total sum of squared deviations, floored at ``EPSILON_RSS``."""
-    return compute_rss(y, np.zeros(len(y), dtype=np.intp))[0]
+    # In two steps, as in group_moments. np.sum adds in pairs, so small squares
+    # are not lost beside a large one, as they would be in np.bincount.
+    rest = y - np.mean(y)
+    return max(float(np.sum((rest - np.mean(rest)) ** 2)), EPSILON_RSS)
 
 
 def compute_rss(

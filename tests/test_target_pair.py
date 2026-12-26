@@ -726,3 +726,15 @@ def test_neighbouring_floats_at_a_high_level(steps: list[int], x: str) -> None:
     np.testing.assert_allclose(
         shifted.bin_stats["target_std"], base.bin_stats["target_std"], rtol=1e-12
     )
+
+
+def test_small_values_count_beside_very_large_ones() -> None:
+    """The total sum of squares keeps the small rows after the large ones."""
+    y = [2.0**26, -(2.0**26), *[1.0] * 1000, *[-1.0] * 1000]
+    x = ["a", "a", *["b"] * 1000, *["c"] * 1000]
+    result = pycatdap.target_summary(
+        pd.DataFrame({"y": y, "x": x}), target="y", explanatory="x"
+    )
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    # By hand: 2^53 within the group a, and 2000 more in total.
+    assert result.r_squared == pytest.approx(2000 / (2**53 + 2000), rel=1e-3, abs=0)
