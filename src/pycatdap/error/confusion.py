@@ -55,6 +55,8 @@ def plot_confusion(
     **kwargs
         Backend-specific keyword arguments (e.g. ``ax``, ``cmap``,
         ``colorscale``, ``show_values``).
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -112,6 +114,8 @@ def plot_confusion_by_slice(
         Plotting backend.
     **kwargs
         Backend-specific keyword arguments.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------

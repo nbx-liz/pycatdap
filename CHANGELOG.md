@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Deprecated
+
+- グラフ関数が使わないキーワード引数を渡されると、その名前を示す `FutureWarning` を出すようになった
+  (#250, H-0036)。図はこれまでどおり描く。pycatdap 2.0 では `TypeError` になる。
+  - 対象は、Plotly 版の全ての関数と、matplotlib 版の `plot_confusion_by_slice`、`residual_by_category`。
+    matplotlib 版の `plot_target` のバイオリン図・箱ひげ図・ヒストグラム、statsmodels がないときの `mosaic_plot`、
+    `multiclass_calibration_curve` の `label=` も対象になる。
+  - 警告に出た引数を、呼び出しから外す。`backend=` を切り替えるコードでは、matplotlib だけの引数
+    (`ax=` など) を Plotly に渡さない。
+
 ### Fixed
 
 - 数値の目的変数の ΔAIC と決定係数が、値の単位によって変わる不具合を直した (#255, H-0035)。残差平方和の下限を、

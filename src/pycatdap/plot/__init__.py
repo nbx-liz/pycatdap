@@ -62,6 +62,8 @@ def aic_comparison_plot(
     **kwargs
         Additional keyword arguments forwarded to the chosen backend's
         implementation.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -100,6 +102,8 @@ def barplot_twoway(
         Plotting backend.
     **kwargs
         Additional keyword arguments forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -136,6 +140,8 @@ def mosaic_plot(
         Plotting backend.
     **kwargs
         Additional keyword arguments forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -178,6 +184,8 @@ def plot_variable(
         Plotting backend.
     **kwargs
         Forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -283,6 +291,8 @@ def plot_target(
         Plotting backend.
     **kwargs
         Forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -386,6 +396,8 @@ def plot_pair(
         Plotting backend.
     **kwargs
         Additional keyword arguments forwarded to :func:`plot_target`.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -439,6 +451,8 @@ def aic_heatmap(
         Plotting backend.
     **kwargs
         Forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -487,6 +501,8 @@ def association_plot(
         Plotting backend.
     **kwargs
         Forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
@@ -535,6 +551,8 @@ def plot_missing(
         Plotting backend.
     **kwargs
         Forwarded to the chosen backend.
+        An argument that the backend ignores emits a ``FutureWarning``;
+        pycatdap 2.0 will raise a ``TypeError``.
 
     Returns
     -------
