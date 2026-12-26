@@ -1,10 +1,11 @@
-# Addresses that must keep working: every page of the 1.1.0 site, and the
-# credit risk case that the changelog links to. Add a page after its release;
-# never remove one.
+# Addresses that must keep working: every page of the 1.1.0 and 1.2.0 sites.
+# Add a page after its release; never remove one.
 ./
 explanation/
 explanation/aic-foundations/
 explanation/architecture/
+explanation/glossary/
+explanation/how-it-works/
 faq/
 getting-started/installation/
 getting-started/quickstart/
@@ -14,8 +15,13 @@ how-to/ci-data-checks/
 how-to/compare-models/
 how-to/custom-measure/
 how-to/detect-drift/
+how-to/divexplorer/
 how-to/find-error-slices/
 how-to/interpret-delta-aic/
+how-to/migrate-from-r/
+how-to/multiclass-and-regression/
+how-to/pysubgroup/
+how-to/read-reports/
 how-to/scikit-learn/
 how-to/share-reports/
 interop/divexplorer/
@@ -53,3 +59,10 @@ tutorials/12-ml-error-visualization/
 tutorials/13-ml-calibration/
 tutorials/14-ml-slice-discovery-and-drift/
 tutorials/15-credit-risk-case/
+tutorials/associations/
+tutorials/calibration-slices-drift/
+tutorials/credit-risk-case/
+tutorials/first-analysis/
+tutorials/model-errors/
+tutorials/numeric-columns/
+tutorials/variable-combinations/
