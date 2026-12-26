@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 import pycatdap
+from pycatdap._aic_regression import compute_rss
 
 
 @pytest.fixture()
@@ -686,9 +687,14 @@ def test_numeric_target_statistics_match_numpy(level: float) -> None:
         assert row["target_mean"] == pytest.approx(np.mean(values), rel=1e-9)
         assert row["target_std"] == pytest.approx(np.std(values), rel=1e-9)
     n = len(df)
-    ratio = sum(len(v) * np.var(v) for v in groups.values()) / (n * np.var(df["y"]))
-    assert result.r_squared == pytest.approx(1 - ratio, rel=1e-9)
-    assert result.delta_aic == pytest.approx(n * np.log(ratio) + 2 * (4 - 2), rel=1e-9)
+    residual = sum(len(v) * np.var(v) for v in groups.values())
+    codes = df["x"].map({"a": 0, "b": 1, "c": 2}).to_numpy(dtype=np.intp)
+    rss, _ = compute_rss(df["y"].to_numpy(), codes)
+    assert rss == pytest.approx(residual, rel=1e-9)
+    # At 1e12 the share is far below the floor of H-0035.
+    share = max(residual / (n * np.var(df["y"])), 1e-12)
+    assert result.r_squared == pytest.approx(1 - share, rel=1e-9)
+    assert result.delta_aic == pytest.approx(n * np.log(share) + 2 * (4 - 2), rel=1e-9)
 
 
 @pytest.mark.parametrize(
@@ -742,3 +748,50 @@ def test_small_values_count_beside_very_large_ones() -> None:
     # Two more parameters cost 4; the fit gives back 4.4e-6.
     expected = 200_002 * np.log1p(-share)
     assert result.delta_aic - 4 == pytest.approx(expected, rel=1e-2, abs=0)
+
+
+# ---------------------------------------------------------------------------
+# The unit of a numeric target does not matter (#255, H-0035)
+# ---------------------------------------------------------------------------
+
+_UNIT_COLUMNS = {
+    "noisy": [[1.0, 2.0, 4.0], [3.0, 5.0], [9.0, 7.0, 8.0, 10.0]],
+    "perfectly explained": [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]],
+}
+
+
+def _unit_summary(
+    groups: list[list[float]], factor: float, criterion: str = "aic"
+) -> pycatdap.RegressionTargetSummary:
+    rows = [(v * factor, f"g{i}") for i, group in enumerate(groups) for v in group]
+    result = pycatdap.target_summary(
+        pd.DataFrame(rows, columns=["y", "x"]),
+        target="y",
+        explanatory="x",
+        target_bins=None,
+        criterion=criterion,
+    )
+    assert isinstance(result, pycatdap.RegressionTargetSummary)
+    return result
+
+
+@pytest.mark.parametrize("factor", [1e-300, 1e-9, 1e-6, 1e-3, 1.0, 1e6, 1e12, 1e300])
+@pytest.mark.parametrize("column", _UNIT_COLUMNS)
+def test_unit_of_a_numeric_target_does_not_matter(column: str, factor: float) -> None:
+    expected = _unit_summary(_UNIT_COLUMNS[column], 1.0)
+    result = _unit_summary(_UNIT_COLUMNS[column], factor)
+    assert result.delta_aic == pytest.approx(expected.delta_aic, rel=1e-12)
+    assert result.r_squared == pytest.approx(expected.r_squared, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("criterion", "delta_aic"),
+    [("bic", -13.179759369693791), ("aic", -13.57420852436623)],
+)
+def test_a_column_above_the_floor_keeps_its_value(
+    criterion: str, delta_aic: float
+) -> None:
+    """The literals were computed with the fixed floor of 1e-10 (before H-0035)."""
+    result = _unit_summary(_UNIT_COLUMNS["noisy"], 1.0, criterion)
+    assert result.delta_aic == pytest.approx(delta_aic, rel=1e-12)
+    assert result.r_squared == pytest.approx(0.8581081081081081, rel=1e-12)

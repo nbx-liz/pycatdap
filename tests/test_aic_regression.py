@@ -12,7 +12,8 @@ import numpy as np
 import pytest
 
 from pycatdap._aic_regression import (
-    EPSILON_RSS,
+    MIN_RSS_SHARE,
+    Criterion,
     _penalty,
     compute_delta_aic_regression,
     compute_gaussian_aic,
@@ -77,11 +78,11 @@ class TestComputeRSS:
         assert k == 1
 
     def test_perfect_predictor(self) -> None:
-        # Each row its own bin: RSS = 0, floored at EPSILON_RSS
+        # Each row its own bin: RSS = 0. The floor is applied by the AIC (H-0035)
         y = np.arange(5, dtype=float)
         idx = np.arange(5, dtype=np.intp)
         rss, k = compute_rss(y, idx)
-        assert rss == pytest.approx(EPSILON_RSS)
+        assert rss == 0.0
         assert k == 5
 
     def test_empty_groups_ignored(self) -> None:
@@ -95,7 +96,7 @@ class TestComputeRSS:
 
     def test_empty_input(self) -> None:
         rss, k = compute_rss(np.array([], dtype=float), np.array([], dtype=np.intp))
-        assert rss == EPSILON_RSS
+        assert rss == 0.0
         assert k == 0
 
 
@@ -212,6 +213,74 @@ class TestDeltaAICRegression:
 
 
 # ---------------------------------------------------------------------------
+# The floor of the RSS is a share of the TSS (H-0035)
+# ---------------------------------------------------------------------------
+
+
+class TestRelativeFloor:
+    @pytest.mark.parametrize("criterion", ["aic", "aicc", "bic"])
+    @pytest.mark.parametrize("value", [0.1, 1e9 + 0.1, 0.0])
+    def test_constant_response(self, value: float, criterion: Criterion) -> None:
+        y = np.full(7, value)
+        idx = np.array([0, 0, 0, 1, 1, 2, 2], dtype=np.intp)
+        delta, r2 = compute_delta_aic_regression(y, idx, criterion)
+        expected = _penalty(4, 7, criterion) - _penalty(2, 7, criterion)
+        assert delta == pytest.approx(expected, rel=1e-12)
+        assert r2 == 0.0
+
+    @pytest.mark.parametrize("criterion", ["aic", "aicc", "bic"])
+    @pytest.mark.parametrize("value", [0.1, 1e9 + 0.1, 0.0, 1e300, 1e-300])
+    def test_constant_response_has_finite_aic(
+        self, value: float, criterion: Criterion
+    ) -> None:
+        y = np.full(7, value)
+        idx = np.array([0, 0, 0, 1, 1, 2, 2], dtype=np.intp)
+        with np.errstate(all="raise"):
+            aic = compute_gaussian_aic(y, idx, criterion)
+            null = compute_gaussian_null_aic(y, criterion)
+        delta, _ = compute_delta_aic_regression(y, idx, criterion)
+        assert math.isfinite(aic) and math.isfinite(null)
+        assert aic - null == pytest.approx(delta, rel=1e-10)
+
+    def test_aicc_without_enough_rows_stays_inf(self) -> None:
+        y = np.full(3, 0.1)
+        idx = np.zeros(3, dtype=np.intp)
+        assert compute_gaussian_aic(y, idx, "aicc") == math.inf
+        assert compute_gaussian_null_aic(y, "aicc") == math.inf
+
+    @pytest.mark.parametrize("factor", [1e-300, 1e-9, 1.0, 1e12, 1e300])
+    @pytest.mark.parametrize(
+        "values", [[1.0, 2.0, 4.0, 3.0, 5.0, 9.0], [0.0, 0.0, 1.0, 1.0, 2.0, 2.0]]
+    )
+    def test_aic_difference_is_delta(self, values: list[float], factor: float) -> None:
+        y = np.array(values) * factor
+        idx = np.array([0, 0, 1, 1, 2, 2], dtype=np.intp)
+        delta, _ = compute_delta_aic_regression(y, idx, "aic")
+        aic = compute_gaussian_aic(y, idx, "aic")
+        null = compute_gaussian_null_aic(y, "aic")
+        assert aic - null == pytest.approx(delta, rel=1e-10)
+
+    @pytest.mark.parametrize("power", [-1060, -500, 500, 1020])
+    def test_power_of_two_does_not_change_the_result(self, power: int) -> None:
+        y = np.array([1.0, 2.0, 4.0, 3.0, 5.0, 9.0])
+        idx = np.array([0, 0, 1, 1, 2, 2], dtype=np.intp)
+        scaled = np.ldexp(y, power)
+        expected = compute_delta_aic_regression(y, idx, "aic")
+        assert compute_delta_aic_regression(scaled, idx, "aic") == expected
+        shift = 2 * len(y) * power * math.log(2)
+        assert compute_gaussian_null_aic(scaled, "aic") == pytest.approx(
+            compute_gaussian_null_aic(y, "aic") + shift, rel=1e-12
+        )
+
+    def test_perfect_fit_is_floored_at_a_share_of_the_tss(self) -> None:
+        y = np.array([0.0, 0.0, 1.0, 1.0, 2.0, 2.0])
+        idx = np.array([0, 0, 1, 1, 2, 2], dtype=np.intp)
+        delta, r2 = compute_delta_aic_regression(y, idx, "aic")
+        assert delta == pytest.approx(6 * math.log(1e-12) + 4)
+        assert r2 == 1.0 - 1e-12
+
+
+# ---------------------------------------------------------------------------
 # Cross-pair comparability (R-1)
 # ---------------------------------------------------------------------------
 
@@ -286,7 +355,8 @@ class TestAdvancedCATDAPParity:
         term2 = np.zeros_like(sum_y)
         term2[valid] = (sum_y[valid] ** 2) / counts[valid]
         rss_ref = float(np.sum(sum_y2 - term2))
-        rss_ref = max(rss_ref, EPSILON_RSS)
+        tss_ref = float(np.sum((y - y.mean()) ** 2))
+        rss_ref = max(rss_ref, MIN_RSS_SHARE * tss_ref)
         aic_ref = n * np.log(rss_ref / n) + 2 * k_ref
 
         aic_ours = compute_gaussian_aic(y, idx, "aic")
