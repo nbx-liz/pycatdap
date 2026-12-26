@@ -78,7 +78,7 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
 - 公開 API を追加したら `docs/reference/` に項目を追加する（`tests/test_docs_coverage.py` が検査）。
 - サイトの確認: `uv run --group docs mkdocs serve`
 - チュートリアルの notebook は出力を保存しない。公開サイトのビルド時に実行する。手元で実行結果も
-  確認する場合は `DOCS_EXECUTE=true` を付け、`--group notebooks --extra all --extra tutorial` を加える。
+  確認する場合は `DOCS_EXECUTE=true` を付け、`--group notebooks --extra all` を加える。
 
 ## コーディング規約
 
